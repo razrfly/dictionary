@@ -110,6 +110,13 @@ defmodule DevilsDictionary.Curation.Runtime.Packet do
   # A verified corpus, read from a dump or a static file, before a live API.
   @corpus_access [:dump, :static]
 
+  @doc "Build the opt-in substantive projection; no model dispatch or publication."
+  def evidence_for_page(page, opts) do
+    page
+    |> Candidates.evidence_for_page(opts)
+    |> DevilsDictionary.Curation.Runtime.EvidencePacket.build(opts)
+  end
+
   @doc "The packet version `build/3` and `for_page/2` write."
   def version, do: @version
 

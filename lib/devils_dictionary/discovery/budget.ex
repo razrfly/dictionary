@@ -50,7 +50,7 @@ defmodule DevilsDictionary.Discovery.Budget do
         attempts >= max_attempts ->
           Repo.rollback(:attempts_exhausted)
 
-        used >= policy.request_budget_limit ->
+        used + evidence_used(mapping.source_id, cutoff) >= policy.request_budget_limit ->
           retry_at = oldest_attempt_at(mapping.source_id, cutoff)
 
           seconds =
@@ -144,6 +144,8 @@ defmodule DevilsDictionary.Discovery.Budget do
           :count
         )
 
+      used = used + evidence_used(source.id, cutoff)
+
       if used >= policy.request_budget_limit do
         seconds =
           source.id
@@ -220,6 +222,15 @@ defmodule DevilsDictionary.Discovery.Budget do
     end)
   end
 
+  defp evidence_used(source_id, cutoff) do
+    Repo.aggregate(
+      from(a in "evidence_request_attempts",
+        where: a.source_id == ^source_id and a.attempted_at > ^cutoff
+      ),
+      :count
+    )
+  end
+
   defp seconds_until(future, now) do
     milliseconds = DateTime.diff(future, now, :millisecond)
     max(div(milliseconds + 999, 1_000), 1)
@@ -230,12 +241,11 @@ defmodule DevilsDictionary.Discovery.Budget do
   defp next_slot(_source_id, now, 0), do: now
 
   defp next_slot(source_id, now, interval_ms) do
-    latest =
-      Repo.one!(
-        from attempt in RequestAttempt,
-          where: attempt.source_id == ^source_id,
-          select: max(attempt.attempted_at)
-      )
+    [[latest]] =
+      Repo.query!(
+        "SELECT max(attempted_at) AT TIME ZONE 'UTC' FROM (SELECT attempted_at FROM discovery_request_attempts WHERE source_id=$1 UNION ALL SELECT attempted_at FROM evidence_request_attempts WHERE source_id=$1) attempts",
+        [source_id]
+      ).rows
 
     case latest do
       nil -> now
@@ -244,11 +254,13 @@ defmodule DevilsDictionary.Discovery.Budget do
   end
 
   defp oldest_attempt_at(source_id, cutoff) do
-    Repo.one!(
-      from attempt in RequestAttempt,
-        where: attempt.source_id == ^source_id and attempt.attempted_at > ^cutoff,
-        select: min(attempt.attempted_at)
-    )
+    [[at]] =
+      Repo.query!(
+        "SELECT min(attempted_at) AT TIME ZONE 'UTC' FROM (SELECT attempted_at FROM discovery_request_attempts WHERE source_id=$1 AND attempted_at>$2 UNION ALL SELECT attempted_at FROM evidence_request_attempts WHERE source_id=$1 AND attempted_at>$2) attempts",
+        [source_id, cutoff]
+      ).rows
+
+    at
   end
 
   defp config(key),

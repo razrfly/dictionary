@@ -26,10 +26,8 @@ defmodule DevilsDictionaryWeb.HealthLiveTest do
     html = render_async(live, @async_timeout)
 
     rows = Score.rows(scope: "animals", skip_parity: true)
-    summary = Score.summary(rows)
-
     assert html =~ ~s(id="scorecard")
-    assert html =~ "#{summary.passed} / #{summary.graded} graded rows pass"
+    assert_consistent_summary(html)
 
     for row <- rows do
       assert html =~ ~s(id="score-row-#{row.id}")
@@ -112,10 +110,8 @@ defmodule DevilsDictionaryWeb.HealthLiveTest do
     {:ok, live, _html} = live(ctx.conn, ~p"/ops/health?scope=emotions")
     html = render_async(live, @async_timeout)
 
-    rows = Score.rows(scope: "emotions", skip_parity: true)
-    summary = Score.summary(rows)
-
-    assert html =~ "#{summary.passed} / #{summary.graded} graded rows pass"
+    assert html =~ "on scope emotions"
+    assert_consistent_summary(html)
 
     # L3 has no root to walk in a scope with no taxonomy, and says so rather
     # than failing at 0 % against Animalia.
@@ -159,5 +155,21 @@ defmodule DevilsDictionaryWeb.HealthLiveTest do
 
     assert render_async(live, @async_timeout) =~ ~p"/sources/bierce"
     assert ctx.sources["bierce"].slug == "bierce"
+  end
+
+  # Score.rows reruns live timing probes. A fresh measurement may legitimately
+  # cross a pass/fail boundary under load; compare the headline to the snapshot
+  # it actually renders, while keeping row-ID and explicit scope assertions.
+  defp assert_consistent_summary(html) do
+    statuses =
+      html
+      |> Floki.parse_fragment!()
+      |> Floki.find("#scorecard-rows [id^=score-row-]")
+      |> Enum.map(&(Floki.text(&1) |> String.trim()))
+
+    passed = Enum.count(statuses, &(&1 == "PASS"))
+    graded = Enum.count(statuses, &(&1 in ["PASS", "FAIL"]))
+    assert graded > 0
+    assert html =~ "#{passed} / #{graded} graded rows pass"
   end
 end
