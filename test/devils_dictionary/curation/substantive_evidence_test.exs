@@ -85,15 +85,60 @@ defmodule DevilsDictionary.Curation.SubstantiveEvidenceTest do
   end
 
   test "one common cut fits every arm and records exclusions; no per-model trimming" do
-    fits = fn messages -> byte_size(Jason.encode!(messages)) < 3800 end
+    fits = fn messages ->
+      packet = messages |> List.last() |> Map.fetch!(:content) |> Jason.decode!()
+      length(packet["candidates"]) <= 4 and byte_size(Jason.encode!(messages)) < 20_000
+    end
+
     {:ok, a} = EvidencePacket.build(F.inventory(), now: F.now(), fits: [fn _ -> true end, fits])
     {:ok, b} = EvidencePacket.build(F.inventory(), now: F.now(), fits: [fits, fn _ -> true end])
     assert a.hash == b.hash
     assert a.packet["dispatch_status"] == "context_checked"
     assert Enum.all?([fits], & &1.(EvidencePacket.messages(a)))
 
-    assert {:error, :context_exceeded} ==
+    assert Enum.map(a.packet["candidates"], & &1["kind"]) |> Enum.sort() ==
+             ~w(definition news quotation visual)
+
+    assert Enum.find(a.packet["candidates"], &(&1["kind"] == "definition"))["source"] ==
+             "urban-dictionary"
+
+    assert a.packet["cut"] == "substantive-common-cut-v2"
+    assert Enum.any?(a.packet["omitted"], &(&1["reason"] == "common_context_cut"))
+
+    assert {:error, :insufficient_context_for_minimum_mix} ==
              EvidencePacket.build(F.inventory(), now: F.now(), fits: [fn _ -> false end])
+  end
+
+  test "context reduction preserves news and visuals instead of finding a text-only fit" do
+    reject_visuals = fn messages ->
+      packet = messages |> List.last() |> Map.fetch!(:content) |> Jason.decode!()
+      not Enum.any?(packet["candidates"], &(&1["kind"] == "visual"))
+    end
+
+    assert {:error, :insufficient_context_for_minimum_mix} ==
+             EvidencePacket.build(F.inventory(), now: F.now(), fits: [reject_visuals])
+  end
+
+  test "context cuts remove surplus from populous categories while preserving every available category" do
+    inv = F.inventory()
+
+    extra =
+      for i <- 1..16, do: F.item("extra-#{i}", "definition", "corpus", "Synthetic definition")
+
+    fit = fn messages ->
+      packet = messages |> List.last() |> Map.fetch!(:content) |> Jason.decode!()
+      length(packet["candidates"]) <= 8
+    end
+
+    {:ok, frozen} =
+      EvidencePacket.build(%{inv | items: inv.items ++ extra}, now: F.now(), fits: [fit])
+
+    assert length(frozen.packet["candidates"]) == 8
+
+    assert Enum.map(frozen.packet["candidates"], & &1["kind"]) |> Enum.uniq() ==
+             ~w(definition quotation news visual)
+
+    assert Enum.all?(frozen.packet["omitted"], &(&1["reason"] == "common_context_cut"))
   end
 
   test "expiry or a changed source revision fences a frozen packet" do

@@ -31,6 +31,11 @@ Baseline: `ed22b6067a6c6f644ea106726e876e42b6dacf80`. Contracts: #318 §11, #320
    one common deterministic cut. At most 24 candidates, 12 meanings, two spans
    per candidate and 600 graphemes per span. Category reservations prevent
    abundant definitions from evicting every quotation/news/visual passage.
+   Context cut v2 removes surplus candidates from the most populous category,
+   keeping at least one of every category present before context fitting. It
+   returns an explicit insufficient-context result if that minimum mix cannot
+   fit every arm; it never silently accepts a text-only fit by removing visuals
+   or news. Source priority is retained within a category.
 6. Context fitting is **not measured** unless the caller supplies fit functions
    for every arm using its complete serialized request and real token budget.
    No estimates authorize inference. The new builder has no inference calls.

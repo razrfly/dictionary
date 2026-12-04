@@ -70,7 +70,9 @@ defmodule DevilsDictionary.Curation.Runtime.EvidencePacket do
       "omitted" => omitted,
       "provider_statuses" => inventory.provider_statuses,
       "frozen_at" => DateTime.to_iso8601(now),
-      "cut" => "substantive-common-cut-v1"
+      "cut" => "substantive-common-cut-v2",
+      "minimum_context_categories" =>
+        selected |> Enum.map(& &1["kind"]) |> Enum.uniq() |> Enum.sort()
     }
 
     fits = Keyword.get(opts, :fits, [])
@@ -85,23 +87,44 @@ defmodule DevilsDictionary.Curation.Runtime.EvidencePacket do
     if Enum.all?(fits, fn fit -> fit.(messages(packet)) == true end) do
       {:ok, freeze(Map.put(packet, "dispatch_status", "context_checked"))}
     else
-      case packet["candidates"] do
-        [] ->
-          {:error, :context_exceeded}
+      items = packet["candidates"]
+      counts = Enum.frequencies_by(items, & &1["kind"])
+      category_order = %{"definition" => 0, "quotation" => 1, "news" => 2, "visual" => 3}
 
-        items ->
-          last = List.last(items)
+      removable =
+        items
+        |> Enum.with_index()
+        |> Enum.filter(fn {e, _} -> counts[e["kind"]] > 1 end)
+        |> Enum.max_by(
+          fn {e, index} ->
+            {counts[e["kind"]], -Map.get(category_order, e["kind"], 4), index}
+          end,
+          fn -> nil end
+        )
 
+      case removable do
+        {removed, index} ->
           cut(
             %{
               packet
-              | "candidates" => Enum.drop(items, -1),
+              | "candidates" => List.delete_at(items, index),
                 "omitted" =>
                   packet["omitted"] ++
-                    [%{"candidate_id" => last["candidate_id"], "reason" => "common_context_cut"}]
+                    [
+                      %{
+                        "candidate_id" => removed["candidate_id"],
+                        "reason" => "common_context_cut"
+                      }
+                    ]
             },
             fits
           )
+
+        nil when items == [] ->
+          {:error, :context_exceeded}
+
+        nil ->
+          {:error, :insufficient_context_for_minimum_mix}
       end
     end
   end
