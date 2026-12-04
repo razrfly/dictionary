@@ -39,14 +39,14 @@ defmodule DevilsDictionary.Examples.TypedNominees do
       when wanted in ["event", "work", "artifact"] do
     kind = Wikidata.kind_from_classes(metadata["wikidata_instance_of"] || [])
 
-    if Atom.to_string(kind) == wanted and verified_classes?(entity, kind),
+    if Atom.to_string(kind) == wanted and not is_nil(verified_classification(entity, kind)),
       do: {:ok, kind},
       else: :error
   end
 
   def retype_kind(_, _), do: :error
 
-  defp verified_classes?(entity, kind) do
+  defp verified_classification(entity, kind) do
     rows =
       Repo.all(
         from x in ExternalIdentifier,
@@ -55,11 +55,12 @@ defmodule DevilsDictionary.Examples.TypedNominees do
           where:
             x.object_id == ^entity.object_id and x.namespace == "wikidata" and
               x.status == :verified,
-          select: {x.external_id, r.payload}
+          select: {x.external_id, r.id, r.payload}
       )
 
-    Enum.any?(rows, fn {qid, raw} ->
-      raw["id"] == qid and Wikidata.kind_from_classes(Client.entity_ids(raw, "P31")) == kind
+    Enum.find_value(rows, fn {qid, revision_id, raw} ->
+      if raw["id"] == qid and Wikidata.kind_from_classes(Client.entity_ids(raw, "P31")) == kind,
+        do: %{"wikidata_qid" => qid, "source_record_revision_id" => revision_id}
     end)
   end
 
@@ -121,14 +122,15 @@ defmodule DevilsDictionary.Examples.TypedNominees do
 
     case retype_kind(entity, wanted) do
       {:ok, kind} ->
-        event = %{
-          "from" => "concept",
-          "to" => wanted,
-          "policy" => "wikidata-kind-v2",
-          "manifest" => manifest,
-          "classes" => entity.metadata["wikidata_instance_of"],
-          "at" => DateTime.to_iso8601(DateTime.utc_now())
-        }
+        event =
+          Map.merge(verified_classification(entity, kind), %{
+            "from" => "concept",
+            "to" => wanted,
+            "policy" => "wikidata-kind-v2",
+            "manifest" => manifest,
+            "classes" => entity.metadata["wikidata_instance_of"],
+            "at" => DateTime.to_iso8601(DateTime.utc_now())
+          })
 
         metadata =
           Map.update(entity.metadata, "classification_history", [event], &(&1 ++ [event]))
