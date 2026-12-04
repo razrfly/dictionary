@@ -718,8 +718,20 @@ defmodule DevilsDictionary.Absorb.Sources.Wikidata do
     organization: ~w(Q43229 Q4830453 Q163740 Q783794),
     work: ~w(Q386724 Q7725634 Q47461344 Q17537576 Q571),
     place: ~w(Q17334923 Q2221906 Q515 Q200250 Q486972 Q56061),
-    event: ~w(Q1656682 Q1190554 Q495307 Q752783)
+    event: ~w(Q1656682 Q1190554 Q495307 Q752783 Q645883 Q198 Q178561 Q934744 Q1255828),
+    artifact: ~w(Q8205328)
   }
+
+  @doc "Source P31 classification, version 2; no label inference."
+  def kind_from_classes(classes) do
+    Enum.find_value(
+      [:person, :organization, :event, :work, :artifact, :place],
+      :concept,
+      fn kind ->
+        if Enum.any?(Map.fetch!(@kind_classes, kind), &(&1 in classes)), do: kind
+      end
+    )
+  end
 
   defp entity_kind(_raw, scientific_name) when is_binary(scientific_name), do: :taxon
 
