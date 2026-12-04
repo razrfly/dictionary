@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -326,7 +326,15 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp validate_response(response, %{evaluation: %{reader: reader}} = frozen, opts) do
     alias DevilsDictionary.Curation.EvidenceSelection
     content = get_in(response, ["message", "content"])
-    observed = %{"output_bytes" => if(is_binary(content), do: byte_size(content), else: 0)}
+
+    observed = %{
+      "output_bytes" => if(is_binary(content), do: byte_size(content), else: 0),
+      "generation_stop" =>
+        if(response["done_reason"] in ["stop", "length"],
+          do: response["done_reason"],
+          else: "unknown"
+        )
+    }
 
     with true <-
            is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
@@ -334,7 +342,13 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- get_in(response, ["message", "tool_calls"]) in [nil, []],
          {:ok, output} <- Jason.decode(content),
          {:ok, labelled} <-
-           EvidenceSelection.validate(output, frozen, reader.(), DateTime.utc_now()) do
+           EvidenceSelection.validate_contract(
+             output,
+             frozen,
+             reader.(),
+             DateTime.utc_now(),
+             frozen.evaluation.contract
+           ) do
       {:ok,
        %{
          review: %{selected: labelled, frozen: Map.drop(frozen, [:evaluation]), reader: reader},

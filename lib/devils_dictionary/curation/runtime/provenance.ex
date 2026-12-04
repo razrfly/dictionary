@@ -121,7 +121,7 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
   # pins, and a new one is a new row.
   defp known_contract(instruction, contract) do
     if contract == Contract.version(instruction) or
-         (contract in ~w(evidence-selection-v2 evidence-selection-v3) and
+         (contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4) and
             Contract.version(instruction) == "evidence-selection-v1"),
        do: :ok,
        else: {:error, :unsupported_output_contract}

@@ -218,4 +218,50 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidationTest do
       assert empty["properties"]["selected"]["maxItems"] == 0
     end
   end
+
+  test "v4 declares its bounded output policy without shrinking the evidence inventory" do
+    alias DevilsDictionary.Curation.{EvidenceSelection}
+    alias DevilsDictionary.Curation.Runtime.EvidencePacket
+    alias DevilsDictionary.SubstantiveEvidenceFixtures, as: F
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+    %{"oneOf" => [selected, _]} = EvidenceSelection.schema(frozen, "evidence-selection-v4")
+    assert selected["properties"]["selected"]["maxItems"] == 3
+
+    choices =
+      for c <- Enum.take(frozen.packet["candidates"], 4),
+          do: %{
+            "candidate_id" => c["candidate_id"],
+            "meaning_id" => hd(c["meaning_ids"]),
+            "evidence_ids" => Enum.map(c["spans"], & &1["evidence_id"]),
+            "relation" => "literal",
+            "reason" => "Synthetic source selection."
+          }
+
+    ballot = %{"decision" => "select", "selected" => choices}
+
+    assert {:ok, _} =
+             EvidenceSelection.validate_contract(
+               ballot,
+               frozen,
+               F.inventory(),
+               F.now(),
+               "evidence-selection-v3"
+             )
+
+    assert {:error, :invalid_selection} =
+             EvidenceSelection.validate_contract(
+               ballot,
+               frozen,
+               F.inventory(),
+               F.now(),
+               "evidence-selection-v4"
+             )
+
+    assert length(selected["properties"]["selected"]["items"]["oneOf"]) ==
+             length(frozen.packet["candidates"])
+
+    assert selected["properties"]["selected"]["items"]["oneOf"]
+           |> hd()
+           |> get_in(["properties", "reason", "maxLength"]) == 200
+  end
 end

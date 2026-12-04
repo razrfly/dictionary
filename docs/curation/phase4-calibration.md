@@ -101,6 +101,15 @@ experiment. These small diagnostics cannot establish a
 winner, quality, broad coverage or qualification. Freeze any chosen changes
 before the qualification cohort is exposed; do not tune on holdouts.
 
+The v3 diagnostic also exposed output-budget exhaustion on the larger model.
+Development-only `evidence-selection-v4` caps a ballot at three selections,
+matching the current default highlight count while keeping the full available
+inventory and the 200-character reason cap. Independent runtime validation also
+checks this bound. This is a declared, newly hashed experiment, not a change to
+live policy or a qualified assignment. It keeps the 1,024-token output reserve,
+8K context, call deadline, budget and memory guards unchanged. Its quality tradeoff
+must be evaluated before freezing a qualification contract.
+
 ## Before the matrix
 
 Run full precommit in a private test partition. Demonstrate a complete real

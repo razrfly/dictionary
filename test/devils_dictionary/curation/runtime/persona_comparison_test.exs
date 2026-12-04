@@ -47,7 +47,7 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
         config!(
           dossier,
           "9b",
-          if(slug == "voltaire", do: "evidence-selection-v3", else: "evidence-selection-v1")
+          if(slug == "voltaire", do: "evidence-selection-v4", else: "evidence-selection-v1")
         )
 
       key = "evidence-#{slug}"

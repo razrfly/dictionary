@@ -66,7 +66,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   @doc "V2 enforces the existing decision/selection invariant during generation too."
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
-  def schema(packet, contract) when contract in ~w(evidence-selection-v2 evidence-selection-v3) do
+  def schema(packet, contract)
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4) do
     packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
@@ -76,7 +77,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "selected", "minItems"], 1)
 
     selected =
-      if contract == "evidence-selection-v3" and packet["candidates"] != [] do
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4) and
+           packet["candidates"] != [] do
         choices =
           Enum.map(packet["candidates"], fn candidate ->
             item = base["properties"]["selected"]["items"]
@@ -94,6 +96,11 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       else
         selected
       end
+
+    selected =
+      if contract == "evidence-selection-v4",
+        do: put_in(selected, ["properties", "selected", "maxItems"], 3),
+        else: selected
 
     abstained =
       base
@@ -126,6 +133,18 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
         end
     end
   end
+
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v4") do
+    if is_map(output) and is_list(output["selected"]) and length(output["selected"]) <= 3,
+      do: validate(output, frozen, inventory, now),
+      else: {:error, :invalid_selection}
+  end
+
+  def validate_contract(output, frozen, inventory, now, contract)
+      when contract in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3),
+      do: validate(output, frozen, inventory, now)
+
+  def validate_contract(_, _, _, _, _), do: {:error, :unsupported_output_contract}
 
   def validate(output, frozen, inventory, now) do
     with :ok <- EvidencePacket.verify(frozen, inventory, now),
