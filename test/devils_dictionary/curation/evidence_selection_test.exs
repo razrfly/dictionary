@@ -185,4 +185,27 @@ defmodule DevilsDictionary.Curation.EvidenceSelectionTest do
     assert EvidenceSelection.schema(frozen, "evidence-selection-v7") ==
              EvidenceSelection.schema(frozen, "evidence-selection-v6")
   end
+
+  test "v8 removes competing sense-comparison guidance and distinguishes fiction from reporting" do
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+    {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
+
+    [system, _] =
+      DevilsDictionary.Curation.Runtime.evidence_messages(
+        frozen,
+        dossier,
+        "evidence-selection-v8"
+      )
+
+    assert system.content =~ "Neither documents a real event"
+    assert system.content =~ "establish no facts about real campaigns"
+    assert system.content =~ "Do not infer nonviolence"
+    refute system.content =~ "Explanation contract v6"
+
+    refute system.content =~
+             "Preserve the distinction between an armed-conflict sense and a figurative campaign"
+
+    assert EvidenceSelection.schema(frozen, "evidence-selection-v8") ==
+             EvidenceSelection.schema(frozen, "evidence-selection-v5")
+  end
 end

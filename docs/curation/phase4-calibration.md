@@ -169,3 +169,16 @@ no checkout/database was copied there. The executor rejected a symlinked writabl
 root, so the newly created link was preserved under a separate name. Command and
 filesystem helpers both started afterward. Continue running project commands in
 the actual external worktree, not the empty helper directory.
+
+The v7 pair produced complete sentences but retained an unsupported nonviolence
+claim and ambiguous “documented” wording for fiction. It is not a semantic pass.
+The inherited v6 text still steered toward comparing senses while v7 required
+candidate-local support. Development `evidence-selection-v8` replaces that guidance
+with one consistent instruction: short complete reasons, concrete cited detail,
+source genre preserved, lexical examples establish usage rather than real-world
+properties, and fiction does not document actual events. It retains the v5 schema,
+three-choice bound, independent completeness check, context/output limits and all
+resource guards. Historical requests remain unchanged. V8 is still a development
+experiment: inspect and score actual output before claiming a repair. An
+interrupted f292851 precommit is not a completed full-suite result; run the full
+check on the final revision. No holdout is used to tune these changes.
