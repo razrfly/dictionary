@@ -130,7 +130,9 @@
                   "wrong",
                   "insufficient",
                   "bad_reasons",
-                  "useful_responses"
+                  "useful_responses",
+                  "supported_reasons",
+                  "insufficient_reasons"
                 ],
                 "properties": {
                   "judged_responses": {
@@ -162,6 +164,14 @@
                     "minimum": 0
                   },
                   "useful_responses": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "supported_reasons": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "insufficient_reasons": {
                     "type": "integer",
                     "minimum": 0
                   }

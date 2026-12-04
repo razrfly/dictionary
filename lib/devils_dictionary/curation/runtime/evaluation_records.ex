@@ -178,6 +178,8 @@ defmodule DevilsDictionary.Curation.Runtime.EvaluationRecords do
       "insufficient" => Enum.count(choices, &(&1["grounding"] == "insufficient")),
       "bad_reasons" =>
         Enum.count(choices, &(&1["reason_support"] in ~w(unsupported misattributed))),
+      "supported_reasons" => Enum.count(choices, &(&1["reason_support"] == "supported")),
+      "insufficient_reasons" => Enum.count(choices, &(&1["reason_support"] == "insufficient")),
       "useful_responses" => Enum.count(judgments, &(&1["ratings"]["usefulness"] in [2, 3]))
     }
   end

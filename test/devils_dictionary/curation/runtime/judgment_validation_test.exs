@@ -278,4 +278,11 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidationTest do
 
     assert selected["properties"]["selected"]["maxItems"] == 3
   end
+
+  test "unrecognized execution statuses cannot become scored records" do
+    {j, r} = sample()
+    r = put_in(r, ["result", "status"], "fabricated")
+    j = put_in(j, ["response", "status"], "fabricated")
+    refute V.valid?(j, r, ["news"], :draft)
+  end
 end

@@ -27,6 +27,7 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidation do
       (is_nil(judgment["rater"]) or is_binary(judgment["rater"])) and
       (is_nil(judgment["rated_at"]) or is_binary(judgment["rated_at"])) and
       version in ~w(persona-judgment-v1 persona-judgment-v2) and
+      valid_result_status?(result) and
       (not completed or (version == "persona-judgment-v2" and judgment["status"] == "completed")) and
       (version != "persona-judgment-v2" or judgment["status"] in ~w(draft completed)) and
       is_list(ids) and Enum.all?(ids, &is_binary/1) and length(ids) == length(Enum.uniq(ids)) and
@@ -51,6 +52,25 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidation do
   end
 
   def valid?(_, _, _, _), do: false
+
+  defp valid_result_status?(result) do
+    status = result["result"]["status"]
+    detail = result["result"]["detail"]
+
+    cond do
+      is_map(detail) ->
+        status in ~w(ok replay uncertain) and
+          detail["state"] in ~w(admitted dispatched completed failed_pre_dispatch uncertain ended_by_restart released) and
+          detail["outcome"] in ~w(accepted abstained refused runtime_error unknown never_sent) and
+          Enum.all?(~w(state outcome result refusal_reasons), &Map.has_key?(detail, &1))
+
+      is_binary(detail) ->
+        status == "refused"
+
+      true ->
+        false
+    end
+  end
 
   defp identity(row), do: {row["candidate_id"], row["meaning_id"], Enum.sort(row["evidence_ids"])}
   defp unique?(rows), do: length(rows) == length(Enum.uniq_by(rows, &identity/1))

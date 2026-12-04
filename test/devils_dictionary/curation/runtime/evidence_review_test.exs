@@ -21,6 +21,7 @@ defmodule DevilsDictionary.Curation.Runtime.EvidenceReviewTest do
 
     assert {:ok, shown} = EvidenceReview.inspect_attempt(review, 17)
     assert shown.selected == selected
+    refute inspect(:sys.get_status(review)) =~ "Synthetic explanation."
     assert hd(shown.sources)["spans"] == c["spans"]
     refute Map.has_key?(shown.receipt, :reason)
     Agent.update(clock, fn t -> DateTime.add(t, 2, :second) end)

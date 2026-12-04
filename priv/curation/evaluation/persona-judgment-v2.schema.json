@@ -78,7 +78,8 @@
               "status": {
                 "enum": [
                   "ok",
-                  "replay"
+                  "replay",
+                  "uncertain"
                 ]
               },
               "detail": {

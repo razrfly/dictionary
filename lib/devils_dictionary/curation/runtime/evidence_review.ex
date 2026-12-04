@@ -32,6 +32,15 @@ defmodule DevilsDictionary.Curation.Runtime.EvidenceReview do
   def handle_info({:expire, id}, state),
     do: {:noreply, %{state | entries: Map.delete(state.entries, id)}}
 
+  # Source payloads must not escape the review window through status/crash logs.
+  @impl true
+  def format_status(status) do
+    Map.new(status, fn
+      {key, _} when key in [:state, :message, :reason, :log] -> {key, :redacted}
+      other -> other
+    end)
+  end
+
   @impl true
   def handle_call({:forget, id}, _from, state),
     do: {:reply, :ok, %{state | entries: Map.delete(state.entries, id)}}
