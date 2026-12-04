@@ -85,7 +85,7 @@ defmodule DevilsDictionary.Curation.Runtime do
     alias DevilsDictionary.Curation.{Digest, EvidenceSelection}
 
     reader = Keyword.fetch!(opts, :inventory)
-    messages = evidence_messages(frozen, dossier)
+    messages = evidence_messages(frozen, dossier, config.output_contract_version)
 
     with false <-
            Repo.exists?(
@@ -97,7 +97,8 @@ defmodule DevilsDictionary.Curation.Runtime do
          ^config <- Repo.get(ModelConfig, config.id),
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
-         true <- config.output_contract_version == "evidence-selection-v1",
+         true <-
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -108,7 +109,7 @@ defmodule DevilsDictionary.Curation.Runtime do
            ContextChecks.measure(
              [config],
              messages,
-             EvidenceSelection.schema(frozen),
+             EvidenceSelection.schema(frozen, config.output_contract_version),
              Keyword.fetch!(opts, :context_options)
            ),
          {:ok, retries} <- retries(opts),
@@ -121,7 +122,11 @@ defmodule DevilsDictionary.Curation.Runtime do
           summary: Map.put(frozen.manifest, "seat_binding", Keyword.get(opts, :binding)),
           prompt_sha256: Digest.term(messages),
           evidence_fingerprint: frozen.hash,
-          evaluation: %{dossier: dossier, reader: reader}
+          evaluation: %{
+            dossier: dossier,
+            reader: reader,
+            contract: config.output_contract_version
+          }
         })
 
       admit_and_call(config, prepared, before, retries, opts)
@@ -137,7 +142,7 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
-  def evidence_messages(frozen, dossier) do
+  def evidence_messages(frozen, dossier, contract \\ "evidence-selection-v1") do
     [system, user] = DevilsDictionary.Curation.Runtime.EvidencePacket.messages(frozen)
 
     [
@@ -150,6 +155,7 @@ defmodule DevilsDictionary.Curation.Runtime do
       },
       user
     ]
+    |> DevilsDictionary.Curation.EvidenceSelection.guide_messages(contract)
   end
 
   @doc """
@@ -308,20 +314,28 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
-  defp call_messages(%{evaluation: %{dossier: dossier}} = frozen),
-    do: evidence_messages(frozen, dossier)
+  defp call_messages(%{evaluation: %{dossier: dossier, contract: contract}} = frozen),
+    do: evidence_messages(frozen, dossier, contract)
 
   defp call_messages(frozen), do: Packet.messages(frozen)
 
-  defp call_schema(%{evaluation: _} = frozen),
-    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen)
+  defp call_schema(%{evaluation: %{contract: contract}} = frozen),
+    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen, contract)
 
   defp call_schema(frozen), do: Contract.schema(frozen.packet)
 
   defp validate_response(response, %{evaluation: %{reader: reader}} = frozen, opts) do
     alias DevilsDictionary.Curation.EvidenceSelection
     content = get_in(response, ["message", "content"])
-    observed = %{"output_bytes" => if(is_binary(content), do: byte_size(content), else: 0)}
+
+    observed = %{
+      "output_bytes" => if(is_binary(content), do: byte_size(content), else: 0),
+      "generation_stop" =>
+        if(response["done_reason"] in ["stop", "length"],
+          do: response["done_reason"],
+          else: "unknown"
+        )
+    }
 
     with true <-
            is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
@@ -329,9 +343,16 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- get_in(response, ["message", "tool_calls"]) in [nil, []],
          {:ok, output} <- Jason.decode(content),
          {:ok, labelled} <-
-           EvidenceSelection.validate(output, frozen, reader.(), DateTime.utc_now()) do
+           EvidenceSelection.validate_contract(
+             output,
+             frozen,
+             reader.(),
+             DateTime.utc_now(),
+             frozen.evaluation.contract
+           ) do
       {:ok,
        %{
+         review: %{selected: labelled, frozen: Map.drop(frozen, [:evaluation]), reader: reader},
          outcome: if(labelled == [], do: :abstained, else: :accepted),
          result: %{
            "selected" =>
@@ -379,8 +400,10 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp validate_response(response, frozen, opts), do: Contract.validate(response, frozen, opts)
 
   defp finish(attempt, response, frozen, before, wall_ms, opts) do
+    validation = validate_response(response, frozen, opts)
+
     {outcome, result, reasons, observed} =
-      case validate_response(response, frozen, opts) do
+      case validation do
         {:ok, %{outcome: outcome, result: result, observed: observed}} ->
           {outcome, result, [], observed}
 
@@ -409,6 +432,49 @@ defmodule DevilsDictionary.Curation.Runtime do
       )
 
     maybe_pause_for_memory(before, after_memory, opts)
+
+    case {result, validation, Keyword.get(opts, :review_pid)} do
+      {{:ok, saved}, {:ok, %{review: review}}, pid} when is_pid(pid) ->
+        send(pid, {:evidence_review, saved.id, review})
+
+      _ ->
+        :ok
+    end
+
+    case {result, Keyword.get(opts, :diagnostic_pid)} do
+      {{:ok, saved}, pid} when is_pid(pid) ->
+        if Map.has_key?(frozen, :evaluation) and
+             Enum.all?(
+               frozen.packet["candidates"],
+               &(&1["source"] == "wordnet" and is_nil(&1["expires_at"]) and
+                   get_in(&1, ["permitted_use", "license"]) == "CC BY 4.0")
+             ) do
+          content = get_in(response, ["message", "content"])
+
+          parsed =
+            if is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
+              do: Jason.decode(content),
+              else: :unavailable
+
+          send(
+            pid,
+            {:evidence_diagnostic, saved.id,
+             %{
+               final_output:
+                 case parsed do
+                   {:ok, output} -> output
+                   _ -> nil
+                 end,
+               source_basis: "installed WordNet CC BY 4.0; no expiring payload",
+               generation_stop: response["done_reason"]
+             }}
+          )
+        end
+
+      _ ->
+        :ok
+    end
+
     settled(result)
   end
 

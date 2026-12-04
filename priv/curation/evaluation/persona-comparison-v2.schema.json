@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dictionary:persona-comparison-v2",
+  "title": "persona-comparison-v2",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "persona-comparison-v2"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "code_sha": {
+      "type": "string"
+    },
+    "machine_manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rubric_version": {
+      "const": "persona-rubric-v1"
+    },
+    "batch": {
+      "type": "string"
+    },
+    "persona": {
+      "type": "string"
+    },
+    "dossier_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "frozen_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "evidence_hash",
+          "evidence",
+          "context",
+          "results"
+        ]
+      }
+    },
+    "scorecard": {
+      "type": "object",
+      "required": [
+        "planned",
+        "completed",
+        "schema_and_reference_valid",
+        "failed_or_unrun",
+        "semantic_ratings"
+      ]
+    },
+    "publication": {
+      "const": "forbidden"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "completed"
+      ]
+    },
+    "cohort_role": {
+      "enum": [
+        "development",
+        "qualification_holdout"
+      ]
+    },
+    "cohort_registry_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "judgments_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "required": [
+    "version",
+    "manifest_hash",
+    "code_sha",
+    "machine_manifest_hash",
+    "rubric_version",
+    "batch",
+    "persona",
+    "dossier_hash",
+    "frozen_at",
+    "finished_at",
+    "cases",
+    "scorecard",
+    "publication",
+    "status",
+    "cohort_role",
+    "cohort_registry_hash"
+  ],
+  "additionalProperties": true,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "completed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "judgments_hash"
+        ],
+        "properties": {
+          "scorecard": {
+            "properties": {
+              "semantic_ratings": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "judged_responses",
+                  "assessable_selected_choices",
+                  "unassessable_responses",
+                  "supported",
+                  "wrong",
+                  "insufficient",
+                  "bad_reasons",
+                  "useful_responses",
+                  "supported_reasons",
+                  "insufficient_reasons"
+                ],
+                "properties": {
+                  "judged_responses": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "assessable_selected_choices": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "unassessable_responses": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "supported": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "wrong": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "insufficient": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bad_reasons": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "useful_responses": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "supported_reasons": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "insufficient_reasons": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

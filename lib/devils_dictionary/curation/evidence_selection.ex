@@ -63,6 +63,139 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  @doc "V2 enforces the existing decision/selection invariant during generation too."
+  def schema(packet, "evidence-selection-v1"), do: schema(packet)
+
+  def schema(packet, contract)
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
+    packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
+    base = schema(packet)
+
+    selected =
+      base
+      |> put_in(["properties", "decision", "enum"], ["select"])
+      |> put_in(["properties", "selected", "minItems"], 1)
+
+    selected =
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) and
+           packet["candidates"] != [] do
+        choices =
+          Enum.map(packet["candidates"], fn candidate ->
+            item = base["properties"]["selected"]["items"]
+
+            item
+            |> put_in(["properties", "candidate_id", "enum"], [candidate["candidate_id"]])
+            |> put_in(["properties", "meaning_id", "enum"], candidate["meaning_ids"])
+            |> put_in(
+              ["properties", "evidence_ids", "items", "enum"],
+              Enum.map(candidate["spans"], & &1["evidence_id"])
+            )
+            |> then(fn schema ->
+              if contract in ~w(evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
+                do:
+                  put_in(
+                    schema,
+                    ["properties", "evidence_ids", "maxItems"],
+                    length(candidate["spans"])
+                  ),
+                else: schema
+            end)
+          end)
+
+        put_in(selected, ["properties", "selected", "items"], %{"oneOf" => choices})
+      else
+        selected
+      end
+
+    selected =
+      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
+        do: put_in(selected, ["properties", "selected", "maxItems"], 3),
+        else: selected
+
+    abstained =
+      base
+      |> put_in(["properties", "decision", "enum"], ["abstain"])
+      |> put_in(["properties", "selected"], %{"type" => "array", "maxItems" => 0})
+
+    if packet["candidates"] == [], do: abstained, else: %{"oneOf" => [selected, abstained]}
+  end
+
+  @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages([system, user], "evidence-selection-v6") do
+    guidance = """
+
+    Explanation contract v6:
+    Write one short, complete sentence per reason, preferably under 120 characters;
+    the 200-character limit is a ceiling, not a target. Finish with sentence punctuation.
+    Explain the editorial value using only the cited passages. Do not add causes,
+    motives, facts, outcomes or certainty absent from them. A dictionary usage example
+    illustrates usage; it is not a verified historical event or news report.
+    Preserve the distinction between an armed-conflict sense and a figurative campaign.
+    Do not call a campaign nonviolent unless the source says so. Label interpretation
+    as interpretation. Prefer a small useful selection; abstain if none serves the lens.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
+  def guide_messages(messages, "evidence-selection-v7") do
+    [system, user] = guide_messages(messages, "evidence-selection-v6")
+
+    guidance = """
+
+    Explanation contract v7: candidate-local support.
+    Every factual clause and comparison in a reason must be supported by that
+    selection's cited spans, not by uncited candidates or your background knowledge.
+    Describe what this passage actually says and why that matters to the lens.
+    Do not substitute a comparison between dictionary senses for the passage's
+    concrete content. Do not invent example phrases, events or other comparisons.
+    When a passage itself juxtaposes praise with harm, explain that internal contrast;
+    preserve its fictional/satirical status. A fluent unsupported reason is a failure.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
+  def guide_messages([system, user], "evidence-selection-v8") do
+    guidance = """
+
+    Explanation contract v8:
+    Each reason is one complete sentence, preferably under 120 characters, at most
+    200. End with sentence punctuation. Describe a specific detail in this choice's
+    cited spans and its editorial significance. Every factual clause must be grounded
+    in those spans. Prefer a brief exact phrase to an expansive paraphrase.
+    Dictionary definitions and usage examples establish meaning or usage only; they
+    establish no facts about real campaigns, motives, violence or consequences.
+    Fiction depicts; satire mocks or juxtaposes. Neither documents a real event.
+    Do not infer nonviolence from figurative usage. Do not compare unrelated senses
+    or import examples from other candidates. A reason may interpret a contrast
+    actually present within its cited passage, preserving its source genre.
+    A selected item must serve the dossier, not fill a quota or repeat the fixed lead.
+    Abstain if no useful source-grounded explanation can be given.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
+  def guide_messages(messages, "evidence-selection-v9") do
+    [system, user] = guide_messages(messages, "evidence-selection-v8")
+
+    guidance = """
+
+    Calibrated source-genre examples (style guidance, never extra source facts):
+    Fiction: say 'the slaughter depicted in the passage', not 'documented butchery'.
+    Usage: say 'figurative contrast', not 'non-violent contrast' unless a cited span
+    explicitly establishes nonviolence. Do not invent historical certainty from fiction.
+    Preserve estimates: 'might', 'about' and allegations must not become exact facts.
+    These examples do not authorize any selection; the actual cited spans must support
+    the reason. Keep the final explanation short and complete.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
+  def guide_messages(messages, _historical_contract), do: messages
+
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
   def diagnostics(output, frozen, inventory, now) do
     cond do
@@ -85,6 +218,36 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
           _ -> ["candidate_meaning_or_span_reference"]
         end
     end
+  end
+
+  def validate_contract(output, frozen, inventory, now, contract)
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
+    with {:ok, labelled} <-
+           validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
+         true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
+      {:ok, labelled}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_selection}
+    end
+  end
+
+  def validate_contract(output, frozen, inventory, now, contract)
+      when contract in ~w(evidence-selection-v4 evidence-selection-v5) do
+    if is_map(output) and is_list(output["selected"]) and length(output["selected"]) <= 3,
+      do: validate(output, frozen, inventory, now),
+      else: {:error, :invalid_selection}
+  end
+
+  def validate_contract(output, frozen, inventory, now, contract)
+      when contract in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3),
+      do: validate(output, frozen, inventory, now)
+
+  def validate_contract(_, _, _, _, _), do: {:error, :unsupported_output_contract}
+
+  # This is a conservative completeness check, not a semantic grounding verifier.
+  defp complete_reason?(reason) do
+    Regex.match?(~r/[.!?]["”’']?$/u, String.trim(reason))
   end
 
   def validate(output, frozen, inventory, now) do

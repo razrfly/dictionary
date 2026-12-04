@@ -33,7 +33,13 @@ defmodule DevilsDictionary.Curation.Runtime.ContextChecks do
         rendered =
           Keyword.get(opts, :messages, fn _config, original -> original end).(config, messages)
 
-        actual_format = if is_function(format, 1), do: format.(messages), else: format
+        actual_format =
+          cond do
+            is_function(format, 2) -> format.(config, messages)
+            is_function(format, 1) -> format.(messages)
+            true -> format
+          end
+
         body = Ollama.request_body(config, rendered, actual_format)
 
         %{
