@@ -160,6 +160,11 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
 
       exported = records.report(report, manifest)
       assert :ok = records.validate(manifest, exported, judgments)
+      bad_evidence = put_in(exported, ["cases", Access.at(0), "evidence", "candidates"], [])
+
+      assert {:error, :evaluation_reference_mismatch} =
+               records.validate(manifest, bad_evidence, judgments)
+
       bad = put_in(exported, ["cases", Access.at(0), "results", Access.at(0), "config_id"], -1)
       assert {:error, :evaluation_reference_mismatch} = records.validate(manifest, bad, judgments)
 

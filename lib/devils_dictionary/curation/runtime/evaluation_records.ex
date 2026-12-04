@@ -101,6 +101,8 @@ defmodule DevilsDictionary.Curation.Runtime.EvaluationRecords do
     arms = Map.new(manifest["arms"], &{&1["label"], &1})
 
     record["evidence_hash"] == original["evidence_hash"] and
+      record["target"] == original["target"] and
+      record["evidence"]["candidates"] == original["candidates"] and
       unique?(record["results"], "arm") and
       Enum.sort(Enum.map(record["results"], & &1["arm"])) == Enum.sort(Map.keys(arms)) and
       Enum.all?(record["results"], fn result ->

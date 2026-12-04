@@ -113,6 +113,7 @@ defmodule DevilsDictionary.Curation.Runtime do
            ),
          {:ok, retries} <- retries(opts),
          :ok <- ready(config, opts),
+         :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          {:ok, before} <- memory_ok(opts) do
       prepared =
         Map.merge(frozen, %{
