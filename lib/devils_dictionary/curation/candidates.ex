@@ -87,6 +87,10 @@ defmodule DevilsDictionary.Curation.Candidates do
   @doc "The highlight kinds, in the order the screen groups them."
   def kinds, do: @kinds
 
+  @doc "Read-only substantive evidence projection of the same page inventory."
+  def evidence_for_page(page, opts \\ []),
+    do: DevilsDictionary.Curation.EvidenceInventory.for_page(page, opts)
+
   @doc """
   The candidates for a built `WordPage`:
 

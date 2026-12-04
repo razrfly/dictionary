@@ -104,6 +104,8 @@ defmodule DevilsDictionaryWeb.WordLive do
        record_claims: [],
        record_subjects: nil,
        record_claims_for: nil,
+       record_evidence: nil,
+       record_evidence_for: nil,
        record_params: %{},
        record_filters: %{},
        slug: nil,
@@ -272,6 +274,11 @@ defmodule DevilsDictionaryWeb.WordLive do
       else
         socket
       end
+
+    socket =
+      if socket.assigns.records? and socket.assigns.record_evidence_for != claim_scope,
+        do: assign_record_evidence(socket),
+        else: socket
 
     case socket.assigns[:follow] do
       nil ->
@@ -609,7 +616,24 @@ defmodule DevilsDictionaryWeb.WordLive do
     %{page: page, cultures: cultures, browsers: browsers, urban_dictionary: crowd} =
       socket.assigns
 
-    assign(socket, :page_sources, page_sources(page, cultures, browsers, crowd))
+    socket
+    |> assign(:page_sources, page_sources(page, cultures, browsers, crowd))
+    |> assign_record_evidence()
+  end
+
+  # Refresh on page/source changes, not while rendering a drawer patch.
+  defp assign_record_evidence(socket) do
+    if socket.assigns.records? do
+      page = socket.assigns.page
+      ids = Enum.map(page.headword.lexemes, & &1.id)
+
+      assign(socket,
+        record_evidence: DevilsDictionary.Curation.Candidates.evidence_for_page(page),
+        record_evidence_for: {socket.assigns.base, ids, socket.assigns.reading_mode}
+      )
+    else
+      socket
+    end
   end
 
   defp page_sources(page, cultures, browsers, crowd) do
@@ -1584,6 +1608,12 @@ defmodule DevilsDictionaryWeb.WordLive do
   end
 
   defp record_view(assigns) do
+    assigns =
+      assign(assigns,
+        evidence_inventory: assigns.record_evidence,
+        evidence_now: DateTime.utc_now()
+      )
+
     ~H"""
     <article id="source-record-view" class="min-w-0">
       <header class="flex flex-col gap-3 border-t border-mist-950/10 py-6 dark:border-white/10">
@@ -1624,6 +1654,10 @@ defmodule DevilsDictionaryWeb.WordLive do
           </li>
         </ul>
       </details>
+      <DevilsDictionaryWeb.EvidenceMaterials.panel
+        inventory={@evidence_inventory}
+        now={@evidence_now}
+      />
       <details
         id="record-inventory"
         class="min-w-0 border-t border-mist-950/10 py-6"

@@ -1,3 +1,12 @@
+> Phase 2 owner direction, 4 December 2026: use both Urban Dictionary and
+> Wiktionary, preferring bounded individual Urban Dictionary definitions with
+> contributor attribution and original links. Do not introduce a separate
+> provider-permission prerequisite to this bounded use. The historical browser
+> transport described below remains unchanged. The isolated opt-in server
+> evidence adapter and its remaining admission/retention work are documented in
+> [Phase 2 evidence](../curation/phase2-evidence.md); it is not deployed or an
+> automatic visit hook. No open licence is asserted.
+
 # Urban Dictionary — one browser-fetched 📱 definition, never stored
 
 Issue #136, split out of #134 Finding 3. Shipped on `codex/136-urban-dictionary`.
