@@ -94,7 +94,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
   @thumb_width 640
 
   @extmetadata ~w(License LicenseShortName LicenseUrl Artist Credit Attribution
-    ObjectName DateTimeOriginal UsageTerms)
+    ObjectName ImageDescription DateTimeOriginal UsageTerms)
 
   @impl true
   def slug, do: "commons"

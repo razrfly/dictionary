@@ -46,18 +46,7 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
   already rendered; `format` is the output JSON schema.
   """
   def chat(%ModelConfig{} = config, messages, format, opts \\ []) do
-    generation = config.generation || %{}
-
-    body =
-      %{
-        model: config.model_name,
-        messages: messages,
-        stream: false,
-        format: format,
-        options: Map.take(generation, @generation_options),
-        keep_alive: Map.get(generation, "keep_alive", "10m")
-      }
-      |> maybe_put(:think, Map.get(generation, "think"))
+    body = request_body(config, messages, format)
 
     case request(:post, "/api/chat", body, Endpoint.get(:deadline_ms, opts), opts) do
       {:ok, %Req.Response{status: 200, body: %{} = response}} ->
@@ -75,6 +64,21 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
       {:error, exception} ->
         {:error, {:uncertain, exception.__struct__}}
     end
+  end
+
+  @doc "The exact request envelope shared by dispatch and context admission."
+  def request_body(%ModelConfig{} = config, messages, format) do
+    generation = config.generation || %{}
+
+    %{
+      model: config.model_name,
+      messages: messages,
+      stream: false,
+      format: format,
+      options: Map.take(generation, @generation_options),
+      keep_alive: Map.get(generation, "keep_alive", "10m")
+    }
+    |> maybe_put(:think, Map.get(generation, "think"))
   end
 
   @doc """

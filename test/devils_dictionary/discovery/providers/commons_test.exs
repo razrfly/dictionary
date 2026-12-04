@@ -140,8 +140,16 @@ defmodule DevilsDictionary.Discovery.Providers.CommonsTest do
       )
 
     request = fn
-      "search", _ -> {:ok, %{"query" => %{"pages" => [file]}}}
-      "entities", _ -> {:ok, %{"entities" => %{"M1042" => entity(["Q4991371"])}}}
+      "search", payload ->
+        assert "ImageDescription" in String.split(
+                 payload["params"]["iiextmetadatafilter"] || "",
+                 "|"
+               )
+
+        {:ok, %{"query" => %{"pages" => [file]}}}
+
+      "entities", _ ->
+        {:ok, %{"entities" => %{"M1042" => entity(["Q4991371"])}}}
     end
 
     assert {:ok, %{items: [item]}} =

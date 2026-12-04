@@ -17,6 +17,14 @@ defmodule DevilsDictionary.Curation.Runtime.EvidencePacket do
   """
 
   def build(inventory, opts \\ []) do
+    try do
+      build_packet(inventory, opts)
+    catch
+      :insufficient_meaning_budget -> {:error, :insufficient_meaning_budget_for_minimum_mix}
+    end
+  end
+
+  defp build_packet(inventory, opts) do
     now = Keyword.fetch!(opts, :now)
     all_ids = Enum.map(inventory.meanings, & &1["meaning_id"])
 
@@ -25,10 +33,27 @@ defmodule DevilsDictionary.Curation.Runtime.EvidencePacket do
       |> Enum.sort_by(&order/1)
       |> Enum.map(fn e -> {e, Evidence.status(e, all_ids, now)} end)
 
-    usable_ids = for {e, "ok"} <- checked, id <- e["meaning_ids"], do: id
-    # A rejected source must not leak its gloss through the meaning header.
+    # Reserve meanings for the same mixed categories before applying the
+    # meaning cap. Otherwise abundant dictionary senses can erase culture.
+    available = for {e, "ok"} <- checked, do: e
+
+    reserved =
+      available
+      |> Enum.group_by(& &1["kind"])
+      |> Enum.sort_by(&elem(&1, 0))
+      |> Enum.reduce([], fn {_kind, rows}, held ->
+        candidate = Enum.find(rows, &(length(Enum.uniq(held ++ &1["meaning_ids"])) <= 12))
+        if is_nil(candidate), do: throw(:insufficient_meaning_budget)
+        Enum.uniq(held ++ candidate["meaning_ids"])
+      end)
+
+    usable_ids = Enum.flat_map(available, & &1["meaning_ids"])
+
     meanings =
-      inventory.meanings |> Enum.filter(&(&1["meaning_id"] in usable_ids)) |> Enum.take(12)
+      inventory.meanings
+      |> Enum.filter(&(&1["meaning_id"] in usable_ids))
+      |> Enum.sort_by(&{if(&1["meaning_id"] in reserved, do: 0, else: 1), &1["meaning_id"]})
+      |> Enum.take(12)
 
     ids = Enum.map(meanings, & &1["meaning_id"])
 
@@ -164,7 +189,10 @@ defmodule DevilsDictionary.Curation.Runtime.EvidencePacket do
     # Dispatch status is bookkeeping, never part of the measured request.
     [
       %{role: "system", content: @instruction},
-      %{role: "user", content: Jason.encode!(Map.delete(packet, "dispatch_status"))}
+      %{
+        role: "user",
+        content: Jason.encode!(Map.delete(packet, "dispatch_status"), escape: :html_safe)
+      }
     ]
   end
 

@@ -9,10 +9,16 @@ defmodule DevilsDictionaryWeb.EvidenceMaterials do
   def panel(assigns) do
     ids = Enum.map(assigns.inventory.meanings, & &1["meaning_id"])
 
-    {:ok, preview} =
-      DevilsDictionary.Curation.Runtime.EvidencePacket.build(assigns.inventory, now: assigns.now)
+    omissions =
+      case DevilsDictionary.Curation.Runtime.EvidencePacket.build(assigns.inventory,
+             now: assigns.now
+           ) do
+        {:ok, preview} ->
+          Map.new(preview.packet["omitted"], &{&1["candidate_id"], &1["reason"]})
 
-    omissions = Map.new(preview.packet["omitted"], &{&1["candidate_id"], &1["reason"]})
+        {:error, reason} ->
+          Map.new(assigns.inventory.items, &{&1["candidate_id"], Atom.to_string(reason)})
+      end
 
     rows =
       Enum.map(assigns.inventory.items, fn e ->
@@ -32,11 +38,14 @@ defmodule DevilsDictionaryWeb.EvidenceMaterials do
         Source passages support particular meanings. They are source material, not editorial judgments.
         Urban Dictionary is preferred for contemporary crowd definitions; Wiktionary remains available.
       </p>
+      <p class="my-2 text-sm text-mist-600" id="evidence-preview-status">
+        Bounded evidence preview. Model context has not been measured here; a final packet may omit more material.
+      </p>
       <p :if={@rows == []} id="evidence-empty">No substantive source passages are loaded.</p>
       <article
         :for={row <- @rows}
         id={"evidence-" <> row.evidence["candidate_id"]}
-        class="my-4 border-l-2 border-mist-950/10 pl-4"
+        class="my-4 max-w-[70ch] wrap-anywhere border-l-2 border-mist-950/10 pl-4"
         data-packet-status={row.model}
       >
         <h3 class="font-medium">{row.evidence["source"]} · {row.evidence["kind"]}</h3>
@@ -52,7 +61,7 @@ defmodule DevilsDictionaryWeb.EvidenceMaterials do
           <a
             :if={Evidence.safe_url?(row.evidence["permitted_use"]["license_url"])}
             href={row.evidence["permitted_use"]["license_url"]}
-            class="text-sm underline"
+            class="mr-3 text-sm underline"
           >
             {row.evidence["permitted_use"]["license"]}
           </a>
@@ -62,20 +71,25 @@ defmodule DevilsDictionaryWeb.EvidenceMaterials do
             rel="noreferrer noopener"
             class="text-sm underline underline-offset-4"
           >Original source</a>
-          <p class="mt-1 text-sm text-mist-600">
-            Published: {row.evidence["published_at"] || "not supplied"} ·
-            Observed: {row.evidence["observed_at"]} ·
-            Expires: {row.evidence["expires_at"] || "corpus revision"}
-          </p>
         <% else %>
           <p class="text-sm">Passage unavailable: {label(row.display)}.</p>
         <% end %>
+        <p class="mt-1 text-sm text-mist-600">
+          Published: {row.evidence["published_at"] || "not supplied"} ·
+          Observed: {row.evidence["observed_at"]} ·
+          Expires: {row.evidence["expires_at"] || "corpus revision"}
+        </p>
         <p class="mt-1 text-sm" data-evidence-eligibility>
           Model evidence: {label(row.model)}
         </p>
         <details :if={row.display == "ok"} class="mt-2 text-sm">
           <summary class="cursor-pointer">Meaning and evidence reference</summary>
-          <p :for={id <- row.evidence["meaning_ids"]}>{meaning_label(@inventory, id)}</p>
+          <p :for={id <- row.evidence["meaning_ids"]}>
+            {if String.starts_with?(id, "lexeme:"),
+              do: "Word-level usage; not a particular sense: ",
+              else: "Meaning: "}
+            {meaning_label(@inventory, id)}
+          </p>
           <p :for={span <- row.evidence["spans"]}>Evidence reference: {span["evidence_id"]}</p>
         </details>
       </article>
@@ -83,6 +97,8 @@ defmodule DevilsDictionaryWeb.EvidenceMaterials do
         <summary class="cursor-pointer">Source availability</summary>
         <p :for={provider <- @inventory.provider_statuses}>
           {provider["source"]}: {label(provider["status"])}
+          <span :if={provider["reason"]}> — {label(provider["reason"])}</span>
+          <span :if={provider["retry_after"]}> · Retry after {provider["retry_after"]}</span>
         </p>
       </details>
     </section>

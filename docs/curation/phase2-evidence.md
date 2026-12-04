@@ -1,104 +1,115 @@
-# Phase 2 substantive evidence: first implementation slice
+# Phase 2 evidence foundation
 
-Status: isolated implementation, not deployed; Phase 2 has not passed its exit gate.
-Baseline: `ed22b6067a6c6f644ea106726e876e42b6dacf80`. Contracts: #318 §11, #320 Phase 2.
+This implementation is isolated and is not deployed. It does not activate
+editors, inference, five-persona voting or publication. Acceptance is recorded
+against an exact head on #320; earlier failed receipts remain preserved.
+Contracts: #318 §11, #320 Phase 2, #217 and #313.
 
-## One word through the path
+## Shared source path
 
-1. Explicit `Sources.CrowdEvidence.fetch(term, lexeme_ids)` performs one bounded
-   Urban Dictionary lookup. Exact headword, existing page lexemes, contributor,
-   definition identifier and provider permalink are required. No visit hook,
-   browser forwarding, inference, new dictionary senses or publication occurs.
-2. Only the first matching individual definition's exact first 600 graphemes,
-   attribution, dates and references become a revision of an existing source
-   record. This is the owner's recorded bounded use, not an assertion of an
-   open licence. Existing browser transport is unchanged. Urban Dictionary
-   is preferred; Wiktionary evidence remains in the same inventory.
-3. `Candidates.evidence_for_page(page, now: now)` reads existing Candidates,
-   ShelfCitations and exact revisions. Definitions and quotations carry actual
-   text, not rewritten summaries. Commons now retains the provider description
-   (existing HTML-to-text extraction), separately from its title. Paths/offsets
-   refer to that stored normalized revision, not offsets in the original HTML.
-4. The materials page renders this same inventory: passages, attribution,
-   separate publication/observation/expiry dates, original source, meaning,
-   evidence references, provider gaps and packet omissions. It caches the
-   projection with the loaded page and refreshes on source updates, avoiding
-   database queries while rendering a drawer patch. The existing complete
-   records remain available beyond the bounded projection. The evidence-only
-   Candidate projection does not re-enumerate metadata-only catalog works,
-   exemplars or claim labels that cannot supply spans. It records that catalog
-   exclusion as a source status; the complete records view still offers them.
-   This avoids a redundant expensive catalog join during materials loading.
-5. `Packet.evidence_for_page(page, now: now)` is an opt-in extension, delegating
-   to `Runtime.EvidencePacket`. It preserves historical packet versions and
-   does not wire the new version into live dispatch. All models must receive
-   one common deterministic cut. At most 24 candidates, 12 meanings, two spans
-   per candidate and 600 graphemes per span. Category reservations prevent
-   abundant definitions from evicting every quotation/news/visual passage.
-   Context cut v2 removes surplus candidates from the most populous category,
-   keeping at least one of every category present before context fitting. It
-   returns an explicit insufficient-context result if that minimum mix cannot
-   fit every arm; it never silently accepts a text-only fit by removing visuals
-   or news. Source priority is retained within a category.
-6. Context fitting is **not measured** unless the caller supplies fit functions
-   for every arm using its complete serialized request and real token budget.
-   No estimates authorize inference. The new builder has no inference calls.
-7. `Evidence.verify(envelope, payload)` checks exact locators and hashes;
-   `EvidencePacket.verify(frozen, fresh_inventory, now)` fences revision,
-   restriction and expiry changes before use. Manifests exclude span text.
+`Candidates.evidence_for_page/2` projects existing sense/content revisions,
+ShelfCitations and individual crowd SourceRecord revisions. No second source
+store is introduced. Every envelope includes intended word/sense identities,
+revision and observation references, source URL, attribution, distinct dates,
+expiry and exact located/hash-checked spans. Two spans of 600 Unicode graphemes
+per candidate are the maximum. No title is substituted for missing text.
+Commons explicitly requests ImageDescription; its normalized source description
+is distinct from the file title and from media licensing.
 
-Source material is quoted JSON user data under a fixed system instruction. It
-cannot create roles, tool calls, seats or publication rules. This structural
-boundary is tested; resistance by an actual model and semantic grounding are
-not established by string/JSON tests.
+The materials view reads the same inventory and status function as the packet.
+It preserves broader displayable records, shows source failures/cooldowns,
+expiry and packet-limit omissions, and distinguishes word-level usage from a
+particular sense. Its bounded preview is explicitly not a measured dispatch.
+The projection is cached on page/source changes, with an expiry timer; opening
+plain disclosures does not rebuild the inventory or retrieve providers.
 
-## Explicit gaps, not successful empty responses
+## Bounded retrieval and retention
 
-- Missing/disabled/not-loaded sources and rejected candidate observations remain
-  visible. Title-only news and visual records have no substantive spans and
-  cannot silently become model evidence.
-- Existing provider policy remains authoritative. Corpus definitions/quotes
-  and licence-qualified Commons descriptions have bounded input paths.
-  Description-text licensing is distinct from media-file licensing; see
-  [Commons text policy](https://commons.wikimedia.org/wiki/Commons:Licensing#Text_(structured_data,_descriptions,_etc.)). Unknown
-  provider model use stays excluded; Guardian's substantive attestation adapter
-  is supported structurally but its live input eligibility is not widened here.
-- Crowd evidence is word-level usage, not proof it expresses every installed
-  sense. It does not create permanent identity claims or change #217 C1.
-- Urban Dictionary's 24-hour expiry controls eligibility. This slice does not
-  implement payload erasure/retention cleanup, cross-node retrieval admission,
-  budget/backoff/coalescing or an automatic provider job. Do not enable the
-  explicit fetch API as an automatic visit path until those controls exist.
-- Broader cohort fixtures are synthetic routing/shape tests, not live semantic
-  acceptance. A live mixed packet, richer news eligibility, on-visit identifier
-  resolution, #313 typed event minting and held-concept classification, and
-  source-view acceptance across the cohort remain Phase 2 work.
-- No five-seat ballot, consensus or publication integration is claimed here.
+A connected eligible page admits background identity and crowd jobs outside
+first paint. Canonical sorted lexeme IDs, database advisory locks, a unique
+source/scope key and generation/lease fences coalesce concurrent visits. The
+private read-only preview suppresses admission. Source kill switches are checked
+before retrieval and again before commit. The admission queue is capped at 100;
+leases are 60 seconds. Identity retrieval is at most five published QIDs in one
+request, with no parent walk, title search or inferred/manual fallback.
 
-## Preserved operational obligations
+The new request ledger shares source budget and pacing with discovery and
+quotation verification. Every attempted HTTP call is charged, identity/crowd
+transport has no hidden retries, and future visits observe explicit cooldowns:
+identity success/empty 48 hours, crowd success 24 hours, empty crowd 30 minutes,
+failed/deferred retrieval at least 60 seconds. Provider-level backoff remains
+binding. HTTP bodies are byte-capped; crowd retrieval retains one matching
+individual definition, never its full response. Current receipts record failures
+as failures, not successful empty responses.
 
-The owner-approved manual nepotism and justice fairness links are exceptions;
-see #217's [cross-reference](https://github.com/razrfly/dictionary/issues/217#issuecomment-7410416940)
-and the Phase 1 report. Automatic resolution stays identifier-only. Reviewed
-WordNet/OEWN bridges retain their namespace caveat.
+Urban Dictionary and Wiktionary both remain available, with individual Urban
+Dictionary definitions preferred. Their author, definition ID, permalink and
+observation dates are retained. The existing 24-hour crowd validity now has
+physical redaction as well as eligibility expiry: scheduled expiry jobs and the
+existing maintenance sweep redact passage text from all due historical revisions.
+Attribution, hashes, dates and audit references may survive. Backup projection
+redacts crowd passage payloads even before expiry; restoring a bundle cannot
+silently reactivate them. No production cleanup was performed for acceptance.
 
-Phase 1 demonstrated only the documented reduced-contention inference window.
-Autonomous operation needs enforceable reservation/admission/isolation; it must
-not depend on an operator manually stopping other workloads. No inference is
-needed to develop this slice. Editors remain disabled.
+Guardian remains the owner's approved bounded news-feed use: attributed native
+passages and original article links, recorded as owner-directed feed excerpts.
+This does not assert an open licence or provider permission. Existing native
+provider retention and backup redaction stay binding. Other providers' input
+policies are unchanged; unavailable or unsupported material remains excluded.
 
-The full Phase 0 backup predates the identity repairs. Evidence receipts are not
-a fresh full backup. Take a new quiet backup before destructive deployment or
-migration. Isolated restoration remains Phase 6. This slice runs migrations only
-in its private test partition, never the working database.
+## Packet and context checks
 
-## Verification
+`Runtime.EvidencePacket` remains opt-in and does not replace historical runtime
+packets. One deterministic common cut is used for every compared model. The
+24-candidate and 12-meaning limits reserve the available category mix; the
+existing context-cut v2 removes surplus, preserving at least one candidate per
+represented category. An impossible minimum mix returns an explicit refusal.
+All exclusions are recorded. Reordered input cannot change the cut.
 
-The new acceptance fixtures exercise the complete mocked retrieval → exact
-revision → materials → packet → source path, both crowd sources, all twelve
-reconciled word targets, substantive news/visual/quotation text, two-span and
-Unicode bounds, missing/expired/restricted/wrong-sense evidence, changed source
-fences, one common multi-arm context cut, provider gaps, and instruction-like
-source text. A request failure writes no source record. A repeat identical
-observation at the same timestamp adds no revision. LiveView regressions and
-full precommit checks must pass before this branch is reviewed.
+`Runtime.ContextChecks.prepare/3` uses `Ollama.request_body/3`, the same envelope
+as dispatch. The offline Python driver checks installed GGUF artifact/vocabulary,
+BPE merges and native template pins; tokenizes the full serialized request and
+the rendered prompt; reserves the configured output budget; and refuses an
+absent or unsupported tokenizer. The conservative charge is the larger of the
+two input counts. The real baseline and comparison use the same common packet.
+GGUF QWEN35 byte splitting is verified against the runtime-pinned
+[llama.cpp b11081 implementation](https://github.com/ggml-org/llama.cpp/blob/b11081/src/llama-vocab.cpp).
+HF NFC normalization is disabled to match that byte-preserving path. Native
+wrapper parity follows the exact
+[Ollama v0.34.4 renderer](https://github.com/ollama/ollama/blob/v0.34.4/model/renderers/qwen35.go).
+Tokenizer package versions are pinned in the private asset manifest.
+No model is loaded. A changed artifact, template, wrapper, topology, schema or
+budget requires measurement again. The helper is deliberately limited to the
+verified QWEN35 text-only system/user topology, not a generic tokenizer claim.
+
+`Evidence.verify/2` checks source locators and exact span hashes;
+`EvidencePacket.verify/3` checks the frozen packet against a fresh inventory,
+including restrictions, revisions and expiry before use. Manifests and token
+receipts contain hashes/references and counts, not copied passage text.
+
+`EvidenceSelection` validates bounded evidence-linked selections and labels
+editorial analogies as interpretations. Reported events retain attribution;
+unknown IDs, wrong meanings, duplicate choices and stale packets are refused.
+Provider text is untrusted JSON user data under a fixed instruction; native role
+delimiters are escaped. These are structural checks, not proof of actual model
+reasoning, persona quality or factual correctness. Later phases own those tests
+and the complete five-seat binding/ballot/consensus/publication integration.
+
+## Retained work and operating obligations
+
+The three-row farce manifest and source-typed event/work/artifact repair are
+reconciled with retained draft #313; see [typing policy](phase2-event-typing.md).
+No production nominations or reviews were written. #304 remains Phase 6 work.
+
+Approved manual nepotism and justice fairness mappings remain exceptions under
+[#217](https://github.com/razrfly/dictionary/issues/217#issuecomment-7410416940),
+not an automatic matching rule. Reviewed WordNet/OEWN namespace bridges keep
+their caveat. The full backfill is deferred; development examples are not unseen
+model-evaluation holdouts.
+
+Phase 1's reduced-contention inference envelope remains binding. Autonomous
+operation needs enforceable resource admission/isolation. The full backup
+predates identity repairs: take a fresh quiet backup before destructive deployment
+or migration. Isolated restore rehearsal remains Phase 6. This implementation
+migrates only its private test/acceptance databases and does not change the
+working configuration, database, serving revision or editor enablement.

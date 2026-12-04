@@ -390,6 +390,10 @@ defmodule DevilsDictionaryWeb.WordLive do
       |> assign(:loaded_mode, socket.assigns.reading_mode)
       |> assign_on(page)
 
+    if connected?(socket) and not demo and not records_preview_read_only?() and
+         page.headword.lexemes != [],
+       do: send(self(), :provision_word_evidence)
+
     socket
     |> assign(:page_title, title(page, slug, socket.assigns))
     |> prepare_discovery(page, demo)
@@ -627,8 +631,30 @@ defmodule DevilsDictionaryWeb.WordLive do
       page = socket.assigns.page
       ids = Enum.map(page.headword.lexemes, & &1.id)
 
+      inventory = DevilsDictionary.Curation.Candidates.evidence_for_page(page)
+      if timer = socket.assigns[:evidence_expiry_timer], do: Process.cancel_timer(timer)
+
+      expiries =
+        for item <- inventory.items,
+            is_binary(item["expires_at"]),
+            {:ok, at, _} <- [DateTime.from_iso8601(item["expires_at"])],
+            DateTime.compare(at, DateTime.utc_now()) == :gt,
+            do: at
+
+      timer =
+        if connected?(socket) and expiries != [] do
+          at = Enum.min(expiries, DateTime)
+
+          Process.send_after(
+            self(),
+            {:expire_word_evidence, ids},
+            max(DateTime.diff(at, DateTime.utc_now(), :millisecond), 1)
+          )
+        end
+
       assign(socket,
-        record_evidence: DevilsDictionary.Curation.Candidates.evidence_for_page(page),
+        evidence_expiry_timer: timer,
+        record_evidence: inventory,
         record_evidence_for: {socket.assigns.base, ids, socket.assigns.reading_mode}
       )
     else
@@ -886,6 +912,34 @@ defmodule DevilsDictionaryWeb.WordLive do
   defp state_for_outcome(state, _outcome), do: state
 
   @impl true
+  def handle_info({:expire_word_evidence, ids}, socket) do
+    current = Enum.map(socket.assigns.page.headword.lexemes, & &1.id)
+    if ids == current, do: {:noreply, assign_record_evidence(socket)}, else: {:noreply, socket}
+  end
+
+  def handle_info(:provision_word_evidence, socket) do
+    page = socket.assigns.page
+    ids = Enum.map(page.headword.lexemes, & &1.id)
+    DevilsDictionary.Sources.EvidenceLifecycle.subscribe(ids)
+    DevilsDictionary.Sources.EvidenceLifecycle.provision(page)
+    {:noreply, socket}
+  end
+
+  def handle_info({:evidence_ready, ids}, socket) do
+    if Enum.sort(ids) == Enum.sort(Enum.map(socket.assigns.page.headword.lexemes, & &1.id)) do
+      {:noreply,
+       load(
+         socket,
+         socket.assigns.slug,
+         socket.assigns.trail,
+         socket.assigns.demo,
+         socket.assigns.opening_reader
+       )}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_info(:load_record_discovery, socket) do
     if socket.assigns.records? and socket.assigns.page do
       {:noreply,

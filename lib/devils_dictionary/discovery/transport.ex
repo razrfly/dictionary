@@ -22,6 +22,7 @@ defmodule DevilsDictionary.Discovery.Transport do
 
         options =
           provider.request_options(payload)
+          |> Keyword.put_new(:into, DevilsDictionary.Sources.BoundedBody.collector(8_388_608))
           |> Keyword.merge(
             receive_timeout: Keyword.fetch!(config, :timeout_ms),
             connect_options: [timeout: Keyword.fetch!(config, :timeout_ms)],
@@ -54,7 +55,10 @@ defmodule DevilsDictionary.Discovery.Transport do
                 _other -> {:error, "malformed_response"}
               end
             else
-              {:error, "malformed_response"}
+              case Jason.decode(body) do
+                {:ok, decoded} when is_map(decoded) or is_list(decoded) -> {:ok, decoded}
+                _ -> {:error, "malformed_response"}
+              end
             end
 
           # A status the provider says means "no such page" — Wikiquote's 404

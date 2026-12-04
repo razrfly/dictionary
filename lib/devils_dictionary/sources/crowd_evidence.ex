@@ -2,24 +2,35 @@ defmodule DevilsDictionary.Sources.CrowdEvidence do
   @moduledoc """
   Explicit, bounded individual Urban Dictionary retrieval (#320 owner decision).
   Uses existing revisioned source records; never browser forwarding, a bulk
-  scrape, dictionary sense creation, inference or an automatic visit hook.
+  scrape, dictionary sense creation or inference. Admission is shared with the bounded visit worker.
   """
   alias DevilsDictionary.{Sources, Repo}
   alias DevilsDictionary.Curation.Evidence
 
-  def fetch(term, lexeme_ids, opts \\ []) when is_binary(term) and is_list(lexeme_ids) do
+  def fetch(term, ids, opts \\ []) do
+    with :ok <- validate_target(term, ids),
+         do: DevilsDictionary.Sources.EvidenceLifecycle.fetch_crowd(term, ids, opts)
+  end
+
+  def retrieve(term, lexeme_ids, opts \\ []) when is_binary(term) and is_list(lexeme_ids) do
     now = Keyword.get(opts, :now, DateTime.utc_now())
     source = Sources.get_source_by_slug("urban-dictionary")
 
     with true <- DevilsDictionary.Sources.UrbanDictionary.enabled?(),
          %{active: true} <- source,
          :ok <- validate_target(term, lexeme_ids),
+         {:ok, wait_ms} <- Keyword.fetch!(opts, :claim).("urban-dictionary:definition"),
+         :ok <- wait(wait_ms),
          {:ok, response} <-
            Req.get(
              "https://api.urbandictionary.com/v0/define",
              Keyword.merge(
-               [params: [term: term], retry: false, receive_timeout: 15_000],
-               Keyword.get(opts, :req_options, [])
+               Keyword.get(opts, :req_options, []),
+               params: [term: term],
+               retry: false,
+               redirect: false,
+               receive_timeout: 15_000,
+               into: DevilsDictionary.Sources.BoundedBody.collector(1_048_576)
              )
            ),
          {:ok, entry} <- choose(response, term) do
@@ -41,23 +52,30 @@ defmodule DevilsDictionary.Sources.CrowdEvidence do
           "display" => true,
           "model_input" => true,
           "classification" => "owner_directed_individual_attributed_definition",
-          "retention" => "bounded_span; expiry_controls_eligibility_only",
+          "retention" => "bounded_span; eligibility_expiry_and_physical_redaction",
           "validity_seconds" => 86_400,
           "license" => "Contributor content; no open license asserted"
         }
       }
 
-      Sources.upsert_record(source, %{
-        external_id: "evidence:#{term}:#{entry["defid"]}",
-        url: entry["permalink"],
-        raw: raw
-      })
+      {:ok,
+       {:record, source,
+        %{
+          external_id: "evidence:#{term}:#{entry["defid"]}",
+          url: entry["permalink"],
+          raw: raw
+        }}}
     else
       false -> {:error, :disabled}
       nil -> {:error, :not_installed}
       %{active: false} -> {:error, :disabled}
       {:error, _} = error -> error
     end
+  end
+
+  defp wait(n) do
+    if n > 0, do: Process.sleep(n)
+    :ok
   end
 
   defp validate_target(term, ids) do
@@ -76,6 +94,15 @@ defmodule DevilsDictionary.Sources.CrowdEvidence do
          matched == Enum.sort(Enum.uniq(ids)), do: :ok, else: {:error, :meaning_mismatch}
   end
 
+  defp choose(%{private: %{body_capped: true}}, _), do: {:error, :response_too_large}
+
+  defp choose(%{status: 200, body: body} = response, term) when is_binary(body) do
+    case Jason.decode(body) do
+      {:ok, decoded} -> choose(%{response | body: decoded}, term)
+      _ -> {:error, :malformed_response}
+    end
+  end
+
   defp choose(%{status: 200, body: %{"list" => entries}}, term) when is_list(entries) do
     # Provider order is preserved; no popularity/quality inference is made.
     found =
@@ -88,6 +115,22 @@ defmodule DevilsDictionary.Sources.CrowdEvidence do
       end)
 
     if found, do: {:ok, found}, else: {:error, :no_exact_definition}
+  end
+
+  defp choose(%Req.Response{status: 429} = response, _) do
+    seconds =
+      case Req.Response.get_header(response, "retry-after") do
+        [value | _] ->
+          case Integer.parse(value) do
+            {n, ""} when n > 0 and n <= 31_536_000 -> n
+            _ -> 86_400
+          end
+
+        _ ->
+          60
+      end
+
+    {:error, {:rate_limited, seconds}}
   end
 
   defp choose(%{status: status}, _) when status != 200, do: {:error, {:http_status, status}}

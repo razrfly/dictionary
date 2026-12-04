@@ -34,7 +34,7 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
       target: %{"word" => page.headword.lemma, "lexeme_ids" => candidates.scope.ids},
       meanings: meanings,
       items: items,
-      provider_statuses: coverage(sources, items)
+      provider_statuses: coverage(sources, items, candidates.scope.ids, now)
     }
   end
 
@@ -223,7 +223,13 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
 
     %{
       "display" => source.active,
-      "model_input" => corpus or source.config["evidence_model_input"] == true,
+      "model_input" =>
+        corpus or source.slug == "guardian" or source.config["evidence_model_input"] == true,
+      "use_basis" =>
+        if(source.slug == "guardian",
+          do: "owner_directed_bounded_feed_excerpt",
+          else: "source_policy"
+        ),
       "license" => source.license,
       "license_url" => source.license_url,
       "retention" => if(corpus, do: "corpus_revision", else: "existing_provider_policy")
@@ -256,7 +262,27 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
   defp kind(k) when k in [:content, :sense_definition], do: "definition"
   defp kind(_), do: "visual"
 
-  defp coverage(sources, items) do
+  defp coverage(sources, items, ids, now) do
+    fetches =
+      Repo.all(
+        from f in DevilsDictionary.Sources.EvidenceFetch,
+          where: f.lexeme_ids == ^Enum.sort(ids),
+          select: {f.source_id, f}
+      )
+      |> Map.new()
+
+    runs =
+      Repo.all(
+        from r in DevilsDictionary.Discovery.Run,
+          join: m in DevilsDictionary.Discovery.Mapping,
+          on: m.id == r.mapping_id,
+          where: m.target_object_id in ^ids and m.enabled,
+          distinct: m.source_id,
+          order_by: [asc: m.source_id, desc: r.id],
+          select: {m.source_id, r}
+      )
+      |> Map.new()
+
     slugs =
       ~w(bierce johnson wordnet wiktionary wikipedia wikidata urban-dictionary artsy) ++
         Enum.map(DevilsDictionary.Discovery.Providers.all(), & &1.slug())
@@ -264,18 +290,54 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
     for slug <- Enum.uniq(slugs) do
       source = sources[slug]
 
+      held = source && (fetches[source.id] || runs[source.id])
+      own = Enum.filter(items, &(&1["source"] == slug))
+      states = Enum.map(own, &Evidence.status(&1, &1["meaning_ids"], now))
+
       %{
         "source" => slug,
+        "reason" => held && (Map.get(held, :outcome) || Map.get(held, :error_code)),
+        "retry_after" => held && iso(Map.get(held, :retry_after) || Map.get(held, :retry_at)),
         "status" =>
           cond do
-            is_nil(source) -> "not_installed"
-            not source.active -> "disabled"
-            slug == "artsy" -> "metadata_only_not_projected"
-            slug == "wikidata" -> "identity_metadata_not_projected"
-            Enum.any?(items, &(&1["source"] == slug)) -> "loaded"
-            true -> "not_loaded"
+            is_nil(source) ->
+              "not_installed"
+
+            not source.active ->
+              "disabled"
+
+            slug == "artsy" ->
+              "metadata_only_not_projected"
+
+            held &&
+                Map.get(held, :state, Map.get(held, :status)) in ["failed", "deferred", :failed] ->
+              status(Map.get(held, :state, Map.get(held, :status)))
+
+            own != [] and Enum.all?(states, &(&1 == "expired")) ->
+              "expired"
+
+            held && Map.get(held, :state) in ["queued", "running"] ->
+              held.state
+
+            slug == "wikidata" ->
+              "identity_metadata_not_projected"
+
+            Enum.any?(items, &(&1["source"] == slug)) ->
+              "loaded"
+
+            held && Map.get(held, :state) == "empty" ->
+              "empty"
+
+            held && Map.get(held, :status) == :succeeded ->
+              "no_substantive_evidence"
+
+            true ->
+              "not_loaded"
           end
       }
     end
   end
+
+  defp iso(nil), do: nil
+  defp iso(%DateTime{} = at), do: DateTime.to_iso8601(at)
 end
