@@ -128,6 +128,76 @@ defmodule DevilsDictionary.Curation.EvidenceSelectionTest do
              )
   end
 
+  test "contract diagnostics distinguish incomplete reasons, stale packets and bad references" do
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    candidate = hd(frozen.packet["candidates"])
+
+    choice = %{
+      "candidate_id" => candidate["candidate_id"],
+      "meaning_id" => hd(candidate["meaning_ids"]),
+      "evidence_ids" => [hd(candidate["spans"])["evidence_id"]],
+      "relation" => "literal",
+      "reason" => "An unfinished explanation"
+    }
+
+    ballot = %{"decision" => "select", "selected" => [choice]}
+    assert EvidenceSelection.diagnostics(ballot, frozen, inv, F.now()) == []
+
+    assert EvidenceSelection.diagnostics(ballot, frozen, inv, F.now(), "evidence-selection-v11") ==
+             ["reason_incomplete"]
+
+    assert EvidenceSelection.diagnostics(ballot, frozen, inv, F.now(), "evidence-selection-v5") ==
+             []
+
+    bad = put_in(ballot, ["selected"], [Map.put(choice, "evidence_ids", ["invented"])])
+
+    assert EvidenceSelection.diagnostics(bad, frozen, inv, F.now(), "evidence-selection-v11") == [
+             "candidate_meaning_or_span_reference"
+           ]
+
+    assert EvidenceSelection.diagnostics(
+             ballot,
+             frozen,
+             inv,
+             DateTime.add(F.now(), 86400),
+             "evidence-selection-v11"
+           ) == ["packet_stale"]
+
+    assert {:error, :invalid_selection} =
+             EvidenceSelection.validate_contract(
+               ballot,
+               frozen,
+               inv,
+               F.now(),
+               "evidence-selection-v11"
+             )
+  end
+
+  test "v11 grammar requires completion without changing historical schema or claiming semantic proof" do
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    old = EvidenceSelection.schema(frozen, "evidence-selection-v10")
+    repaired = EvidenceSelection.schema(frozen, "evidence-selection-v11")
+
+    old_choice =
+      old["oneOf"] |> hd() |> get_in(["properties", "selected", "items", "oneOf"]) |> hd()
+
+    new_choice =
+      repaired["oneOf"] |> hd() |> get_in(["properties", "selected", "items", "oneOf"]) |> hd()
+
+    refute Map.has_key?(old_choice["properties"]["reason"], "pattern")
+    reason = new_choice["properties"]["reason"]
+    assert reason["maxLength"] == 200
+    pattern = Regex.compile!(reason["pattern"])
+    assert Regex.match?(pattern, "A complete sentence.")
+    assert Regex.match?(pattern, "A sentence ending in a quotation.\"")
+    refute Regex.match?(pattern, "An incomplete sentence")
+    # Grammar enforces completion only, not the truth of this invented statement.
+    assert Regex.match?(pattern, "An unsupported invented assertion.")
+    assert repaired["oneOf"] |> hd() |> get_in(["properties", "selected", "maxItems"]) == 3
+  end
+
   test "v6 grounds concise explanations in source genre and uses the measured request" do
     inv = F.inventory()
     {:ok, frozen} = EvidencePacket.build(inv, now: F.now())

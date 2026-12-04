@@ -1,0 +1,56 @@
+{
+  "observed_at": "2026-12-04T19:04:28.322495+00:00",
+  "source": "Open English WordNet 2025",
+  "records": [
+    {
+      "url": "https://en-word.net/id/oewn-07499405-n",
+      "word": "desire",
+      "gloss": "the feeling that accompanies an unsatisfied state",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-07443554-n",
+      "word": "earthquake",
+      "gloss": "shaking and vibration at the surface of the earth resulting from underground movement along a fault plane or from volcanic activity",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-06770936-n",
+      "word": "deception",
+      "gloss": "a misleading falsehood",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-07556441-n",
+      "word": "hope",
+      "gloss": "the general feeling that some desire will be fulfilled",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-14438384-n",
+      "word": "solitude",
+      "gloss": "the state or situation of being alone",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    }
+  ]
+}

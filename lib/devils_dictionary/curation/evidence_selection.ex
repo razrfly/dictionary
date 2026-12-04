@@ -63,6 +63,12 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def schema(packet, "evidence-selection-v11") do
+    packet
+    |> schema("evidence-selection-v10")
+    |> complete_reason_schema()
+  end
+
   @doc "V2 enforces the existing decision/selection invariant during generation too."
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
@@ -119,6 +125,25 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
     if packet["candidates"] == [], do: abstained, else: %{"oneOf" => [selected, abstained]}
   end
+
+  defp complete_reason_schema(%{"properties" => props} = node) do
+    props =
+      if Map.has_key?(props, "reason"),
+        do: Map.update!(props, "reason", &Map.put(&1, "pattern", "^.*[.!?][\"”’']?$")),
+        else: props
+
+    node
+    |> Map.put("properties", props)
+    |> Map.new(fn {k, v} -> {k, complete_reason_schema(v)} end)
+  end
+
+  defp complete_reason_schema(node) when is_map(node),
+    do: Map.new(node, fn {k, v} -> {k, complete_reason_schema(v)} end)
+
+  defp complete_reason_schema(node) when is_list(node),
+    do: Enum.map(node, &complete_reason_schema/1)
+
+  defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
   def guide_messages([system, user], "evidence-selection-v6") do
@@ -219,6 +244,30 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     [%{system | content: system.content <> guidance}, user]
   end
 
+  def guide_messages([system, user], "evidence-selection-v11") do
+    guidance = """
+
+    Source-faithful explanation contract v11:
+    Select only material that adds editorial value under this dossier. Give one short,
+    complete sentence per selection (prefer under 120 characters, maximum 200).
+    Describe the cited passage's concrete content and why it matters to this lens.
+    Avoid procedural padding about testing definitions, grounding words or bare opinion.
+    Preserve the source frame: who speaks, in what genre, and with what uncertainty.
+    Fiction depicts, satire juxtaposes, a definition defines, and a usage example
+    illustrates usage; none establishes a particular historical occurrence.
+    A report's estimate remains an estimate, including material uncertainty. Attribute
+    a speaker's account to that speaker. Allegations and denials establish a dispute,
+    not guilt or exoneration; preserve both when describing that dispute.
+    A declaration or pledge establishes an intention, not implementation or success.
+    Figurative usage does not establish literal methods. Each side of a contrast must
+    appear in this selection's cited spans. No background facts or invented motives.
+    Narrow the claim or select less when faithful explanation would exceed the limit.
+    Abstain if no useful source-faithful selection is possible. Finish with punctuation.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
@@ -245,8 +294,30 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, contract) do
+    case diagnostics(output, frozen, inventory, now) do
+      [] ->
+        cond do
+          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) and
+              length(output["selected"]) > 3 ->
+            ["selection_limit"]
+
+          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) and
+              not Enum.all?(output["selected"], &complete_reason?(&1["reason"])) ->
+            ["reason_incomplete"]
+
+          true ->
+            []
+        end
+
+      codes ->
+        codes
+    end
+  end
+
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
