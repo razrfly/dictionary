@@ -1,0 +1,103 @@
+# Phase 4 preparation and calibration
+
+This slice follows #318, #320 Phase 4 and #305 §7. It closes the scoring-validation
+review finding on Phase 3. It does not declare qualified models, promote a
+binding, enable an editor or publish a page.
+
+## Scoring contract
+
+New templates use `persona-judgment-v2`. Historical v1 drafts remain readable.
+Every required rating has a declared type/vocabulary; all selected
+(candidate, meaning, complete evidence-ID set) tuples require exactly one
+assessment. Unselected candidates, foreign spans, duplicate or omitted choices,
+modified response copies and mismatched source-inspection receipts are rejected.
+Grounding summaries must agree with the choice assessments.
+
+Draft records permit `unmeasured`. `EvaluationRecords.complete/3` requires:
+
+- Identified, dated raters and explanatory notes.
+- Completed v2 judgments with all required page and choice ratings measured.
+- Exact response/candidate/span reconciliation.
+- Explanation/source inspection receipts for selected outputs, matching the
+  attempt, packet, explanation hashes and frozen source metadata. A rating
+  cannot precede inspection.
+- Outcome-appropriate dispositions: valid abstention is judged separately from
+  an invalid/refused response; missing outputs remain failed/unassessable.
+
+Completion derives semantic counts and binds the report to the exact judgments
+hash. Forging `status: completed` cannot bypass the strict path. A completed
+**scoring record** does not imply a qualified model. Failed/unassessable
+responses remain separate; assessable-choice counts must not be presented as a
+supported fraction over all proposed choices when invalid output is unavailable.
+
+JSON schemas: `priv/curation/evaluation/persona-judgment-v2.schema.json` and
+`persona-evaluation-manifest-v2.schema.json`. Structural schemas are supplemented
+by application validation of response, source and cohort references.
+
+## Review actual explanations while sources are available
+
+Start `EvidenceReview` under a supervisor and pass its PID as `review_pid:` to
+`Compare.run_evidence`. Only after the attempt settles does the runtime send a
+validated selection, including its bounded explanation, into this memory-only
+review window. Hidden reasoning and raw model responses are not sent.
+
+`EvidenceReview.inspect_attempt(pid, attempt_id)` rechecks the fresh inventory
+and source eligibility before returning the explanation and its exact source
+spans together. Expiry, source withdrawal/change, or the bounded window prevents
+further access and removes the entry. `forget/2` also removes the memory entry.
+The returned receipt contains references/hashes, not source passages or reasons.
+Non-synthetic durable attempt results still hash explanations, preserving the
+Phase 2 source-retention policy.
+
+A reviewer must actually inspect that paired view before rating reason support.
+Retain permissible judgments, inspection receipts and references. Archive a
+review panel only when its source license explicitly permits it; an inspection
+window is not permission to retain expiring provider payloads. The bounded live
+calibration uses actual installed English WordNet passages with their recorded
+CC BY 4.0 attribution and license, read from the serving database in read-only
+mode. It does not fetch providers or alter source content. Executor AI ratings
+must be labelled as such; they are neither independent code review nor human
+calibration. Human calibration requirements in #305 remain binding.
+
+## Cohort separation
+
+`EvaluationCohorts.declare(groups, prior_development)` normalizes and checks
+three disjoint roles: `development`, `qualification_holdout`, `panel_holdout`.
+Previously used development cases cannot become holdouts. Empty holdout groups
+mean **not yet declared**, never permission to collect a holdout run. A label
+includes the hashed predeclaration; manifest validation rechecks membership.
+
+Create v2 manifests with `cohort:` from `EvaluationCohorts.label/3`. Completed
+scoring cannot use legacy manifests with an ambiguous hard-coded scope.
+Final-panel cases are refused by this seat-comparison path. Freeze the actual
+qualification cohort before collecting qualification results and keep final
+panel holdouts separate from all development/model-selection work. The original
+12 development words plus bank and solitude are already used cases, not fresh
+holdouts. This preparation does not silently select or consume new holdouts.
+
+## Investigate the 4B decision inconsistency without changing history
+
+`evidence-selection-v1` remains unchanged. Experimental
+`evidence-selection-v2` expresses the already-required decision/selection
+invariant directly in the generation grammar: select requires at least one
+selection; abstain requires an empty selection array. Independent validation is
+unchanged and still rejects inconsistent, stale, wrong-sense or invalid-ID
+output. This is a new immutable model configuration/hash and bot binding, not
+an edit to an existing model row or dossier.
+
+A development comparison may contain 4B/v1, 4B/v2 and 9B/v2 on one identical
+real-evidence snapshot, all with the same dossier, seed, temperature and limits.
+Each arm's complete schema/request is measured using the verified installed
+GGUF tokenizer and native template. This small diagnostic cannot establish a
+winner, quality, broad coverage or qualification. Freeze any chosen changes
+before the qualification cohort is exposed; do not tune on holdouts.
+
+## Before the matrix
+
+Run full precommit in a private test partition. Demonstrate a complete real
+explanation/source inspection and scored-record validation cycle. Obtain the
+required human calibration, freeze the 20-case development/qualification
+manifest and generic controls, and stage calls within the existing daily budget
+and eight-arm cap. Preserve all failures. Use the proven quiet operating window,
+restore only captured competing workloads, and confirm stopped inference and
+disabled editors afterward. The final panel holdouts remain reserved for Phase 7.

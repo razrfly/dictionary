@@ -64,6 +64,11 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
     instruction = Keyword.get(opts, :instruction_version)
 
     with :ok <- known_instruction(instruction),
+         :ok <-
+           known_contract(
+             instruction,
+             Keyword.get(opts, :output_contract_version, Contract.version(instruction))
+           ),
          {:ok, version} <- Ollama.version(opts),
          {:ok, models} <- Ollama.tags(opts),
          {:ok, digest} <- served_digest(models, model_name),
@@ -90,7 +95,8 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
         capabilities: capabilities,
         generation: generation(capabilities, Keyword.get(opts, :generation, %{})),
         instruction_version: instruction,
-        output_contract_version: Contract.version(instruction)
+        output_contract_version:
+          Keyword.get(opts, :output_contract_version, Contract.version(instruction))
       }
 
       hash = Digest.term(Map.new(attrs, fn {k, v} -> {to_string(k), v} end))
@@ -113,6 +119,14 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
 
   # The instruction is chosen, never defaulted: it is part of what the row
   # pins, and a new one is a new row.
+  defp known_contract(instruction, contract) do
+    if contract == Contract.version(instruction) or
+         (contract == "evidence-selection-v2" and
+            Contract.version(instruction) == "evidence-selection-v1"),
+       do: :ok,
+       else: {:error, :unsupported_output_contract}
+  end
+
   defp known_instruction(version) do
     if version in Packet.instruction_versions() or
          Enum.any?(DevilsDictionary.Curation.Agents.PanelDossiers.all(), fn {_slug, m} ->

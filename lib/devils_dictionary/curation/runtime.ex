@@ -97,7 +97,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          ^config <- Repo.get(ModelConfig, config.id),
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
-         true <- config.output_contract_version == "evidence-selection-v1",
+         true <- config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -108,7 +108,7 @@ defmodule DevilsDictionary.Curation.Runtime do
            ContextChecks.measure(
              [config],
              messages,
-             EvidenceSelection.schema(frozen),
+             EvidenceSelection.schema(frozen, config.output_contract_version),
              Keyword.fetch!(opts, :context_options)
            ),
          {:ok, retries} <- retries(opts),
@@ -121,7 +121,11 @@ defmodule DevilsDictionary.Curation.Runtime do
           summary: Map.put(frozen.manifest, "seat_binding", Keyword.get(opts, :binding)),
           prompt_sha256: Digest.term(messages),
           evidence_fingerprint: frozen.hash,
-          evaluation: %{dossier: dossier, reader: reader}
+          evaluation: %{
+            dossier: dossier,
+            reader: reader,
+            contract: config.output_contract_version
+          }
         })
 
       admit_and_call(config, prepared, before, retries, opts)
@@ -313,8 +317,8 @@ defmodule DevilsDictionary.Curation.Runtime do
 
   defp call_messages(frozen), do: Packet.messages(frozen)
 
-  defp call_schema(%{evaluation: _} = frozen),
-    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen)
+  defp call_schema(%{evaluation: %{contract: contract}} = frozen),
+    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen, contract)
 
   defp call_schema(frozen), do: Contract.schema(frozen.packet)
 
@@ -332,6 +336,7 @@ defmodule DevilsDictionary.Curation.Runtime do
            EvidenceSelection.validate(output, frozen, reader.(), DateTime.utc_now()) do
       {:ok,
        %{
+         review: %{selected: labelled, frozen: Map.drop(frozen, [:evaluation]), reader: reader},
          outcome: if(labelled == [], do: :abstained, else: :accepted),
          result: %{
            "selected" =>
@@ -379,8 +384,10 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp validate_response(response, frozen, opts), do: Contract.validate(response, frozen, opts)
 
   defp finish(attempt, response, frozen, before, wall_ms, opts) do
+    validation = validate_response(response, frozen, opts)
+
     {outcome, result, reasons, observed} =
-      case validate_response(response, frozen, opts) do
+      case validation do
         {:ok, %{outcome: outcome, result: result, observed: observed}} ->
           {outcome, result, [], observed}
 
@@ -409,6 +416,15 @@ defmodule DevilsDictionary.Curation.Runtime do
       )
 
     maybe_pause_for_memory(before, after_memory, opts)
+
+    case {result, validation, Keyword.get(opts, :review_pid)} do
+      {{:ok, saved}, {:ok, %{review: review}}, pid} when is_pid(pid) ->
+        send(pid, {:evidence_review, saved.id, review})
+
+      _ ->
+        :ok
+    end
+
     settled(result)
   end
 

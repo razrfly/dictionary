@@ -112,7 +112,7 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
              &(&1.dossier == dossier and
                  DevilsDictionary.Curation.SeatBinding.dossier_matches?(&1.binding, dossier) and
                  &1.config.instruction_version == dossier["template_version"] and
-                 &1.config.output_contract_version == "evidence-selection-v1")
+                 &1.config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2))
            ),
          true <-
            inventories != [] and
@@ -123,12 +123,12 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
         opts
         |> Keyword.fetch!(:context_options)
         |> Keyword.put(:now, Keyword.fetch!(opts, :now))
-        |> Keyword.put(:format, fn messages ->
+        |> Keyword.put(:format, fn config, messages ->
           messages
           |> List.last()
           |> Map.fetch!(:content)
           |> Jason.decode!()
-          |> DevilsDictionary.Curation.EvidenceSelection.schema()
+          |> DevilsDictionary.Curation.EvidenceSelection.schema(config.output_contract_version)
         end)
         |> Keyword.put(:messages, fn _config, messages ->
           [system, user] = messages
@@ -348,13 +348,15 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
   def evidence_judgments(report) do
     for c <- report.cases, r <- c.results do
       %{
-        version: "persona-judgment-v1",
+        version: "persona-judgment-v2",
+        status: "draft",
+        review_receipt: nil,
         blind_id: r.blind_id,
         case_id: c.case_id,
         evidence_hash: c.evidence_hash,
         rated_at: nil,
         rater: nil,
-        candidate_ids: Enum.map(c.evidence["candidates"], & &1["candidate_id"]),
+        candidate_ids: Enum.map(choice_judgments(r.result), & &1.candidate_id) |> Enum.uniq(),
         response: blind_response(r.result),
         choice_judgments: choice_judgments(r.result),
         ratings:

@@ -24,7 +24,7 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
     }
   end
 
-  defp config!(dossier, tag) do
+  defp config!(dossier, tag, contract \\ "evidence-selection-v1") do
     # Build an immutable test row with the substantive output contract at insertion.
     base = model_config!(%{instruction_version: dossier["template_version"], tag: tag})
     attrs = Map.from_struct(base) |> Map.drop([:__meta__, :id, :inserted_at])
@@ -33,7 +33,7 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
       Map.merge(attrs, %{
         slug: base.slug <> "-evidence",
         config_hash: DevilsDictionary.Curation.Digest.sha256(base.config_hash <> "e"),
-        output_contract_version: "evidence-selection-v1"
+        output_contract_version: contract
       })
 
     struct(DevilsDictionary.Curation.Runtime.ModelConfig, attrs) |> Repo.insert!() |> ready!()
@@ -42,7 +42,14 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
   test "five lenses compare matched evidence using the existing ledger and never publish", ctx do
     for {slug, dossier} <- PanelDossiers.all() do
       a = config!(dossier, "4b")
-      b = config!(dossier, "9b")
+
+      b =
+        config!(
+          dossier,
+          "9b",
+          if(slug == "voltaire", do: "evidence-selection-v2", else: "evidence-selection-v1")
+        )
+
       key = "evidence-#{slug}"
       bind!(service_key: key)
 
@@ -50,6 +57,10 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
         models: Enum.map([a, b], &%{"name" => &1.model_name, "digest" => &1.manifest_digest}),
         chat: fn request ->
           assert hd(request["messages"])["content"] =~ dossier["dossier"]["positive_example"]
+
+          if slug == "voltaire" and request["model"] =~ "9b",
+            do: assert(Map.has_key?(request["format"], "oneOf"))
+
           packet = request["messages"] |> List.last() |> Map.fetch!("content") |> Jason.decode!()
           news = Enum.find(packet["candidates"], &(&1["kind"] == "news"))
 
@@ -185,6 +196,44 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
 
       exported = records.report(report, manifest)
       assert :ok = records.validate(manifest, exported, judgments)
+      cohorts = DevilsDictionary.Curation.Runtime.EvaluationCohorts
+
+      {:ok, registry} =
+        cohorts.declare(%{
+          development: [inv.target["word"]],
+          qualification_holdout: [],
+          panel_holdout: []
+        })
+
+      {:ok, label} = cohorts.label(registry, "development", [inv.target["word"]])
+
+      labeled_manifest =
+        records.manifest(batch,
+          code_sha: String.duplicate("1", 40),
+          machine_manifest_hash: String.duplicate("2", 64),
+          cohort: label
+        )
+
+      labeled_report = records.report(report, labeled_manifest)
+
+      assert {:error, :evaluation_reference_mismatch} =
+               records.complete(labeled_manifest, labeled_report, judgments)
+
+      assert {:error, :evaluation_reference_mismatch} =
+               records.validate(
+                 labeled_manifest,
+                 Map.put(labeled_report, "status", "completed"),
+                 judgments
+               )
+
+      completed = complete_fixture(judgments, labeled_report)
+      assert {:ok, scored} = records.complete(labeled_manifest, labeled_report, completed)
+      assert :ok = records.validate(labeled_manifest, scored, completed)
+      forged_summary = put_in(scored, ["scorecard", "semantic_ratings", "supported"], 999)
+
+      assert {:error, :evaluation_reference_mismatch} =
+               records.validate(labeled_manifest, forged_summary, completed)
+
       bad_evidence = put_in(exported, ["cases", Access.at(0), "evidence", "candidates"], [])
 
       assert {:error, :evaluation_reference_mismatch} =
@@ -241,5 +290,68 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
     assert Enum.map(orders, &hd/1) |> Enum.sort() == arms
     assert Enum.all?(orders, &(Enum.sort(&1) == arms))
     assert orders == for(n <- 0..3, do: Compare.evidence_order(arms, 318, n))
+  end
+
+  defp complete_fixture(judgments, report) do
+    rows = Jason.decode!(Jason.encode!(judgments))
+    results = hd(report["cases"])["results"]
+
+    Enum.map(rows, fn j ->
+      result = Enum.find(results, &(&1["blind_id"] == j["blind_id"]))
+      detail = result["result"]["detail"]
+      accepted = detail["outcome"] == "accepted"
+
+      ratings =
+        if accepted,
+          do: %{
+            "grounding" => "supported",
+            "usefulness" => 2,
+            "persona_fidelity" => 2,
+            "correct_abstention" => "not_applicable",
+            "temporal_relevance" => "appropriate"
+          },
+          else: %{
+            "grounding" => "not_applicable",
+            "usefulness" => 0,
+            "persona_fidelity" => 1,
+            "correct_abstention" => "correct",
+            "temporal_relevance" => "not_applicable"
+          }
+
+      receipt =
+        if accepted,
+          do: %{
+            "attempt_id" => detail["attempt_id"],
+            "packet_hash" => j["evidence_hash"],
+            "inspected_at" => "2026-12-04T16:00:00Z",
+            "explanation_hashes" => Enum.map(detail["result"]["selected"], & &1["reason_sha256"]),
+            "source_refs" =>
+              Enum.filter(
+                hd(report["cases"])["evidence"]["candidates"],
+                &(&1["candidate_id"] in j["candidate_ids"])
+              )
+          },
+          else: nil
+
+      j
+      |> Map.merge(%{
+        "status" => "completed",
+        "rater" => "fixture:reviewer",
+        "rated_at" => "2026-12-04T16:01:00Z",
+        "notes" => "Synthetic test assessment only.",
+        "ratings" => ratings,
+        "review_receipt" => receipt
+      })
+      |> update_in(["choice_judgments"], fn choices ->
+        Enum.map(
+          choices,
+          &Map.merge(&1, %{
+            "grounding" => "supported",
+            "reason_support" => "supported",
+            "principle_refs" => ["principle:1"]
+          })
+        )
+      end)
+    end)
   end
 end

@@ -63,6 +63,25 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  @doc "V2 enforces the existing decision/selection invariant during generation too."
+  def schema(packet, "evidence-selection-v1"), do: schema(packet)
+
+  def schema(packet, "evidence-selection-v2") do
+    base = schema(packet)
+
+    selected =
+      base
+      |> put_in(["properties", "decision", "enum"], ["select"])
+      |> put_in(["properties", "selected", "minItems"], 1)
+
+    abstained =
+      base
+      |> put_in(["properties", "decision", "enum"], ["abstain"])
+      |> put_in(["properties", "selected"], %{"type" => "array", "maxItems" => 0})
+
+    %{"oneOf" => [selected, abstained]}
+  end
+
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
   def diagnostics(output, frozen, inventory, now) do
     cond do

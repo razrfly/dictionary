@@ -1,0 +1,198 @@
+defmodule DevilsDictionary.Curation.Runtime.JudgmentValidationTest do
+  use ExUnit.Case, async: true
+  alias DevilsDictionary.Curation.Runtime.JudgmentValidation, as: V
+
+  defp sample do
+    selected = %{
+      "candidate_id" => "news",
+      "meaning_id" => "sense:1",
+      "evidence_ids" => ["span:1"],
+      "reason_sha256" => String.duplicate("a", 64)
+    }
+
+    detail = %{
+      "attempt_id" => 17,
+      "state" => "completed",
+      "outcome" => "accepted",
+      "result" => %{"selected" => [selected]},
+      "refusal_reasons" => []
+    }
+
+    result = %{"result" => %{"status" => "ok", "detail" => detail}}
+
+    choice =
+      Map.merge(Map.take(selected, ~w(candidate_id meaning_id evidence_ids)), %{
+        "grounding" => "unmeasured",
+        "reason_support" => "unmeasured",
+        "principle_refs" => [],
+        "critical_flags" => []
+      })
+
+    j = %{
+      "version" => "persona-judgment-v2",
+      "status" => "draft",
+      "review_receipt" => nil,
+      "blind_id" => "blind",
+      "case_id" => "case",
+      "evidence_hash" => "hash",
+      "rated_at" => nil,
+      "rater" => nil,
+      "candidate_ids" => ["news"],
+      "response" => %{"status" => "ok", "detail" => Map.delete(detail, "attempt_id")},
+      "choice_judgments" => [choice],
+      "ratings" =>
+        Map.new(
+          ~w(grounding usefulness persona_fidelity correct_abstention temporal_relevance),
+          &{&1, "unmeasured"}
+        ),
+      "rubric" => %{},
+      "notes" => nil
+    }
+
+    {j, result}
+  end
+
+  defp completed(j) do
+    j
+    |> Map.merge(%{
+      "status" => "completed",
+      "rater" => "human:test-reviewer",
+      "rated_at" => "2026-12-04T16:00:00Z",
+      "notes" => "Reviewed supplied explanation against source.",
+      "review_receipt" => %{
+        "attempt_id" => 17,
+        "packet_hash" => "hash",
+        "inspected_at" => "2026-12-04T15:59:00Z",
+        "explanation_hashes" => [String.duplicate("a", 64)],
+        "source_refs" => [%{"candidate_id" => "news"}]
+      }
+    })
+    |> Map.put("ratings", %{
+      "grounding" => "supported",
+      "usefulness" => 2,
+      "persona_fidelity" => 2,
+      "correct_abstention" => "not_applicable",
+      "temporal_relevance" => "appropriate"
+    })
+    |> update_in(["choice_judgments"], fn [c] ->
+      [
+        Map.merge(c, %{
+          "grounding" => "supported",
+          "reason_support" => "supported",
+          "principle_refs" => ["principle:1"]
+        })
+      ]
+    end)
+  end
+
+  test "draft and completed modes distinguish partial scoring" do
+    {j, r} = sample()
+    assert V.valid?(j, r, ["news", "unselected"], :draft)
+    refute V.valid?(j, r, ["news"], :completed)
+    assert V.valid?(completed(j), r, ["news"], :completed)
+    refute V.valid?(Map.put(j, "status", "completed"), r, ["news"], :draft)
+  end
+
+  test "all required ratings are present and use declared types and vocabularies" do
+    {j, r} = sample()
+
+    for key <- ~w(grounding correct_abstention temporal_relevance usefulness persona_fidelity) do
+      refute V.valid?(update_in(j, ["ratings"], &Map.delete(&1, key)), r, ["news"], :draft)
+
+      for bad <- [nil, true, 99, "invented", %{}, []] do
+        refute V.valid?(put_in(j, ["ratings", key], bad), r, ["news"], :draft)
+      end
+
+      refute V.valid?(
+               put_in(completed(j), ["ratings", key], "unmeasured"),
+               r,
+               ["news"],
+               :completed
+             )
+    end
+  end
+
+  test "exact response selections, meanings and span sets require one assessment each" do
+    {j, r} = sample()
+    [c] = j["choice_judgments"]
+
+    for rows <- [
+          [],
+          [c, c],
+          [Map.put(c, "candidate_id", "unselected")],
+          [Map.put(c, "meaning_id", "wrong")],
+          [Map.put(c, "evidence_ids", ["alien"])],
+          [Map.put(c, "evidence_ids", ["span:1", "span:1"])]
+        ] do
+      refute V.valid?(Map.put(j, "choice_judgments", rows), r, ["news", "unselected"], :draft)
+    end
+
+    refute V.valid?(
+             Map.put(j, "candidate_ids", ["unselected"]),
+             r,
+             ["news", "unselected"],
+             :draft
+           )
+
+    refute V.valid?(
+             put_in(j, ["response", "detail", "outcome"], "abstained"),
+             r,
+             ["news"],
+             :draft
+           )
+  end
+
+  test "completed choices cannot hide unmeasured grounding or reason support" do
+    {j, r} = sample()
+
+    for key <- ~w(grounding reason_support) do
+      bad =
+        update_in(completed(j), ["choice_judgments"], fn [c] ->
+          [Map.put(c, key, "unmeasured")]
+        end)
+
+      refute V.valid?(bad, r, ["news"], :completed)
+    end
+
+    for key <- ~w(rater rated_at notes) do
+      refute V.valid?(Map.put(completed(j), key, nil), r, ["news"], :completed)
+    end
+  end
+
+  test "completed pages cannot conceal a wrong choice or a missing inspection receipt" do
+    {j, r} = sample()
+
+    bad =
+      update_in(completed(j), ["choice_judgments"], fn [c] ->
+        [Map.put(c, "grounding", "wrong")]
+      end)
+
+    refute V.valid?(bad, r, ["news"], :completed)
+    refute V.valid?(Map.put(completed(j), "review_receipt", nil), r, ["news"], :completed)
+
+    refute V.valid?(
+             put_in(completed(j), ["review_receipt", "explanation_hashes"], ["unrelated"]),
+             r,
+             ["news"],
+             :completed
+           )
+  end
+
+  test "v2 generation grammar preserves the validator invariant instead of accepting contradictory output" do
+    alias DevilsDictionary.Curation.{EvidenceSelection}
+    alias DevilsDictionary.Curation.Runtime.EvidencePacket
+    alias DevilsDictionary.SubstantiveEvidenceFixtures, as: F
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+
+    assert %{"oneOf" => [select, abstain]} =
+             EvidenceSelection.schema(frozen, "evidence-selection-v2")
+
+    assert select["properties"]["decision"]["enum"] == ["select"]
+    assert select["properties"]["selected"]["minItems"] == 1
+    assert abstain["properties"]["decision"]["enum"] == ["abstain"]
+    assert abstain["properties"]["selected"]["maxItems"] == 0
+
+    assert EvidenceSelection.schema(frozen, "evidence-selection-v1") ==
+             EvidenceSelection.schema(frozen)
+  end
+end

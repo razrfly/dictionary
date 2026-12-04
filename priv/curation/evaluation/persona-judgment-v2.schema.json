@@ -1,0 +1,444 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dictionary:persona-judgment-v2",
+  "description": "Structural contract; EvaluationRecords additionally reconciles all references and selected-choice coverage.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "version",
+      "status",
+      "blind_id",
+      "case_id",
+      "evidence_hash",
+      "rated_at",
+      "rater",
+      "candidate_ids",
+      "response",
+      "choice_judgments",
+      "ratings",
+      "rubric",
+      "notes",
+      "review_receipt"
+    ],
+    "properties": {
+      "version": {
+        "const": "persona-judgment-v2"
+      },
+      "status": {
+        "enum": [
+          "draft",
+          "completed"
+        ]
+      },
+      "blind_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "case_id": {
+        "type": "string",
+        "minLength": 1
+      },
+      "evidence_hash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "rated_at": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "format": "date-time"
+      },
+      "rater": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "candidate_ids": {
+        "type": "array",
+        "uniqueItems": true,
+        "items": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "response": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "detail"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "ok",
+                  "replay"
+                ]
+              },
+              "detail": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "state",
+                  "outcome",
+                  "result",
+                  "refusal_reasons"
+                ],
+                "properties": {
+                  "state": {
+                    "type": "string"
+                  },
+                  "outcome": {
+                    "enum": [
+                      "accepted",
+                      "abstained",
+                      "refused",
+                      "runtime_error",
+                      "unknown",
+                      "never_sent"
+                    ]
+                  },
+                  "result": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "selected": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "candidate_id",
+                            "meaning_id",
+                            "evidence_ids",
+                            "reason_sha256"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "refusal_reasons": {
+                    "type": "array"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "reason"
+            ],
+            "properties": {
+              "status": {
+                "const": "refused"
+              },
+              "reason": {
+                "type": "string"
+              }
+            }
+          }
+        ]
+      },
+      "choice_judgments": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate_id",
+            "meaning_id",
+            "evidence_ids",
+            "grounding",
+            "reason_support",
+            "principle_refs",
+            "critical_flags"
+          ],
+          "properties": {
+            "candidate_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "meaning_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "evidence_ids": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "minItems": 1
+            },
+            "grounding": {
+              "enum": [
+                "supported",
+                "wrong",
+                "insufficient",
+                "unmeasured"
+              ]
+            },
+            "reason_support": {
+              "enum": [
+                "supported",
+                "unsupported",
+                "misattributed",
+                "insufficient",
+                "unmeasured"
+              ]
+            },
+            "principle_refs": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "critical_flags": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "unsupported_reason",
+                  "misattributed_reason",
+                  "wrong_sense",
+                  "false_recency",
+                  "unsupported_character_judgment"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "ratings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grounding",
+          "usefulness",
+          "persona_fidelity",
+          "correct_abstention",
+          "temporal_relevance"
+        ],
+        "properties": {
+          "grounding": {
+            "enum": [
+              "supported",
+              "wrong",
+              "insufficient",
+              "not_applicable",
+              "unmeasured"
+            ]
+          },
+          "usefulness": {
+            "enum": [
+              0,
+              1,
+              2,
+              3,
+              "unmeasured"
+            ]
+          },
+          "persona_fidelity": {
+            "enum": [
+              0,
+              1,
+              2,
+              "not_applicable",
+              "unmeasured"
+            ]
+          },
+          "correct_abstention": {
+            "enum": [
+              "correct",
+              "incorrect",
+              "not_applicable",
+              "unmeasured"
+            ]
+          },
+          "temporal_relevance": {
+            "enum": [
+              "appropriate",
+              "stale",
+              "irrelevant",
+              "false_recency",
+              "allegation_denial_lost",
+              "not_applicable",
+              "unmeasured"
+            ]
+          }
+        }
+      },
+      "rubric": {
+        "type": "object"
+      },
+      "notes": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "review_receipt": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "attempt_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "packet_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "inspected_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "review_until": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "explanation_hashes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "source_refs": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "attempt_id",
+          "packet_hash",
+          "inspected_at",
+          "explanation_hashes",
+          "source_refs"
+        ]
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "completed"
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "rater": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "notes": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ratings": {
+              "properties": {
+                "grounding": {
+                  "not": {
+                    "const": "unmeasured"
+                  }
+                },
+                "usefulness": {
+                  "not": {
+                    "const": "unmeasured"
+                  }
+                },
+                "persona_fidelity": {
+                  "not": {
+                    "const": "unmeasured"
+                  }
+                },
+                "correct_abstention": {
+                  "not": {
+                    "const": "unmeasured"
+                  }
+                },
+                "temporal_relevance": {
+                  "not": {
+                    "const": "unmeasured"
+                  }
+                }
+              }
+            },
+            "choice_judgments": {
+              "items": {
+                "properties": {
+                  "grounding": {
+                    "not": {
+                      "const": "unmeasured"
+                    }
+                  },
+                  "reason_support": {
+                    "not": {
+                      "const": "unmeasured"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "status": {
+              "const": "completed"
+            },
+            "response": {
+              "properties": {
+                "detail": {
+                  "properties": {
+                    "outcome": {
+                      "const": "accepted"
+                    }
+                  },
+                  "required": [
+                    "outcome"
+                  ]
+                }
+              },
+              "required": [
+                "detail"
+              ]
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "review_receipt": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
