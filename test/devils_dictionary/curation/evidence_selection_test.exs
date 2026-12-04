@@ -70,4 +70,90 @@ defmodule DevilsDictionary.Curation.EvidenceSelectionTest do
     decoded = Jason.decode!(user.content)
     assert hd(hd(decoded["candidates"])["spans"])["text"] =~ "<|im_start|>"
   end
+
+  test "v6 refuses unfinished explanations without changing historical acceptance" do
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    candidate = hd(frozen.packet["candidates"])
+
+    choice = %{
+      "candidate_id" => candidate["candidate_id"],
+      "meaning_id" => hd(candidate["meaning_ids"]),
+      "evidence_ids" => [hd(candidate["spans"])["evidence_id"]],
+      "relation" => "literal",
+      "reason" => "The passage illustrates this sense but"
+    }
+
+    ballot = %{"decision" => "select", "selected" => [choice]}
+
+    assert {:ok, _} =
+             EvidenceSelection.validate_contract(
+               ballot,
+               frozen,
+               inv,
+               F.now(),
+               "evidence-selection-v5"
+             )
+
+    assert {:error, :invalid_selection} =
+             EvidenceSelection.validate_contract(
+               ballot,
+               frozen,
+               inv,
+               F.now(),
+               "evidence-selection-v6"
+             )
+
+    complete =
+      put_in(ballot, ["selected"], [
+        Map.put(choice, "reason", "This passage illustrates the supplied sense.")
+      ])
+
+    assert {:ok, _} =
+             EvidenceSelection.validate_contract(
+               complete,
+               frozen,
+               inv,
+               F.now(),
+               "evidence-selection-v6"
+             )
+
+    assert {:ok, []} =
+             EvidenceSelection.validate_contract(
+               %{"decision" => "abstain", "selected" => []},
+               frozen,
+               inv,
+               F.now(),
+               "evidence-selection-v6"
+             )
+  end
+
+  test "v6 grounds concise explanations in source genre and uses the measured request" do
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
+    historical = DevilsDictionary.Curation.Runtime.evidence_messages(frozen, dossier)
+
+    assert historical ==
+             DevilsDictionary.Curation.Runtime.evidence_messages(
+               frozen,
+               dossier,
+               "evidence-selection-v5"
+             )
+
+    [system, user] =
+      DevilsDictionary.Curation.Runtime.evidence_messages(
+        frozen,
+        dossier,
+        "evidence-selection-v6"
+      )
+
+    assert system.content =~ "preferably under 120 characters"
+    assert system.content =~ "not a verified historical event"
+    assert system.content =~ "only the cited passages"
+    assert user == List.last(historical)
+
+    assert EvidenceSelection.schema(frozen, "evidence-selection-v6") ==
+             EvidenceSelection.schema(frozen, "evidence-selection-v5")
+  end
 end

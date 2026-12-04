@@ -85,7 +85,7 @@ defmodule DevilsDictionary.Curation.Runtime do
     alias DevilsDictionary.Curation.{Digest, EvidenceSelection}
 
     reader = Keyword.fetch!(opts, :inventory)
-    messages = evidence_messages(frozen, dossier)
+    messages = evidence_messages(frozen, dossier, config.output_contract_version)
 
     with false <-
            Repo.exists?(
@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -142,7 +142,7 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
-  def evidence_messages(frozen, dossier) do
+  def evidence_messages(frozen, dossier, contract \\ "evidence-selection-v1") do
     [system, user] = DevilsDictionary.Curation.Runtime.EvidencePacket.messages(frozen)
 
     [
@@ -155,6 +155,7 @@ defmodule DevilsDictionary.Curation.Runtime do
       },
       user
     ]
+    |> DevilsDictionary.Curation.EvidenceSelection.guide_messages(contract)
   end
 
   @doc """
@@ -313,8 +314,8 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
-  defp call_messages(%{evaluation: %{dossier: dossier}} = frozen),
-    do: evidence_messages(frozen, dossier)
+  defp call_messages(%{evaluation: %{dossier: dossier, contract: contract}} = frozen),
+    do: evidence_messages(frozen, dossier, contract)
 
   defp call_messages(frozen), do: Packet.messages(frozen)
 

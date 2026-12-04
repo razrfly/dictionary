@@ -67,7 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
   def schema(packet, contract)
-      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5) do
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6) do
     packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
@@ -77,7 +77,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "selected", "minItems"], 1)
 
     selected =
-      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5) and
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6) and
            packet["candidates"] != [] do
         choices =
           Enum.map(packet["candidates"], fn candidate ->
@@ -91,7 +91,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
               Enum.map(candidate["spans"], & &1["evidence_id"])
             )
             |> then(fn schema ->
-              if contract == "evidence-selection-v5",
+              if contract in ~w(evidence-selection-v5 evidence-selection-v6),
                 do:
                   put_in(
                     schema,
@@ -108,7 +108,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       end
 
     selected =
-      if contract in ~w(evidence-selection-v4 evidence-selection-v5),
+      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6),
         do: put_in(selected, ["properties", "selected", "maxItems"], 3),
         else: selected
 
@@ -119,6 +119,26 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
     if packet["candidates"] == [], do: abstained, else: %{"oneOf" => [selected, abstained]}
   end
+
+  @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages([system, user], "evidence-selection-v6") do
+    guidance = """
+
+    Explanation contract v6:
+    Write one short, complete sentence per reason, preferably under 120 characters;
+    the 200-character limit is a ceiling, not a target. Finish with sentence punctuation.
+    Explain the editorial value using only the cited passages. Do not add causes,
+    motives, facts, outcomes or certainty absent from them. A dictionary usage example
+    illustrates usage; it is not a verified historical event or news report.
+    Preserve the distinction between an armed-conflict sense and a figurative campaign.
+    Do not call a campaign nonviolent unless the source says so. Label interpretation
+    as interpretation. Prefer a small useful selection; abstain if none serves the lens.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
+  def guide_messages(messages, _historical_contract), do: messages
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
   def diagnostics(output, frozen, inventory, now) do
@@ -144,6 +164,16 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v6") do
+    with {:ok, labelled} <-
+           validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
+         true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
+      {:ok, labelled}
+    else
+      _ -> {:error, :invalid_selection}
+    end
+  end
+
   def validate_contract(output, frozen, inventory, now, contract)
       when contract in ~w(evidence-selection-v4 evidence-selection-v5) do
     if is_map(output) and is_list(output["selected"]) and length(output["selected"]) <= 3,
@@ -156,6 +186,11 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       do: validate(output, frozen, inventory, now)
 
   def validate_contract(_, _, _, _, _), do: {:error, :unsupported_output_contract}
+
+  # This is a conservative completeness check, not a semantic grounding verifier.
+  defp complete_reason?(reason) do
+    Regex.match?(~r/[.!?]["”’']?$/u, String.trim(reason))
+  end
 
   def validate(output, frozen, inventory, now) do
     with :ok <- EvidencePacket.verify(frozen, inventory, now),

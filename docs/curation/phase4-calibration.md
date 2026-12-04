@@ -128,3 +128,23 @@ manifest and generic controls, and stage calls within the existing daily budget
 and eight-arm cap. Preserve all failures. Use the proven quiet operating window,
 restore only captured competing workloads, and confirm stopped inference and
 disabled editors afterward. The final panel holdouts remain reserved for Phase 7.
+
+## Explanation repair after development scoring
+
+The v5 real-source cycle exposed unsupported detail, a dictionary usage example
+misdescribed as documented reporting, and three reasons ending unfinished at the
+200-character limit. Experimental `evidence-selection-v6` preserves the v5
+schema and adds an explicit versioned system instruction: prefer a complete
+sentence under 120 characters, cite only supplied passages, preserve source genre
+and sense, and abstain when the lens has no useful selection. Both common-cut
+measurement and dispatch use the same request builder, including this guidance.
+The independent v6 validator refuses reasons without terminal sentence punctuation;
+this conservative completeness check cannot establish semantic support. Source
+inspection and blinded scoring still decide whether an explanation is grounded.
+Historical v1–v5 prompts, bindings, outputs and failures remain unchanged.
+
+The local command helper's startup failure was reproduced with the missing desktop
+working directory. Commands succeed with the existing external worktree specified
+explicitly; no replacement checkout or internal database is created. The preserved
+7cb6f8d full-precommit log subsequently confirmed 19 doctests and 3,502 tests,
+zero failures. That result applies to that head, not to the subsequent v6 change.

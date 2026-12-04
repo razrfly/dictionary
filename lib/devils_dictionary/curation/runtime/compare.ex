@@ -112,7 +112,7 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
              &(&1.dossier == dossier and
                  DevilsDictionary.Curation.SeatBinding.dossier_matches?(&1.binding, dossier) and
                  &1.config.instruction_version == dossier["template_version"] and
-                 &1.config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5))
+                 &1.config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6))
            ),
          true <-
            inventories != [] and
@@ -130,17 +130,9 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
           |> Jason.decode!()
           |> DevilsDictionary.Curation.EvidenceSelection.schema(config.output_contract_version)
         end)
-        |> Keyword.put(:messages, fn _config, messages ->
-          [system, user] = messages
-
-          [
-            %{
-              system
-              | content:
-                  system.content <> "\nEditorial lens:\n" <> PanelDossiers.instruction(dossier)
-            },
-            user
-          ]
+        |> Keyword.put(:messages, fn config, messages ->
+          packet = messages |> List.last() |> Map.fetch!(:content) |> Jason.decode!()
+          Runtime.evidence_messages(packet, dossier, config.output_contract_version)
         end)
 
       pages =
