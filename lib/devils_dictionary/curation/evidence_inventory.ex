@@ -12,7 +12,7 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
 
   def for_page(page, opts \\ []) do
     now = Keyword.get(opts, :now, DateTime.utc_now())
-    candidates = Candidates.for_page(page)
+    candidates = Candidates.for_page(page, evidence_only: true)
     sources = Repo.all(Source) |> Map.new(&{&1.slug, &1})
 
     base =
@@ -270,6 +270,8 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
           cond do
             is_nil(source) -> "not_installed"
             not source.active -> "disabled"
+            slug == "artsy" -> "metadata_only_not_projected"
+            slug == "wikidata" -> "identity_metadata_not_projected"
             Enum.any?(items, &(&1["source"] == slug)) -> "loaded"
             true -> "not_loaded"
           end

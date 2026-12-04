@@ -24,7 +24,11 @@ Baseline: `ed22b6067a6c6f644ea106726e876e42b6dacf80`. Contracts: #318 §11, #320
    evidence references, provider gaps and packet omissions. It caches the
    projection with the loaded page and refreshes on source updates, avoiding
    database queries while rendering a drawer patch. The existing complete
-   records remain available beyond the bounded projection.
+   records remain available beyond the bounded projection. The evidence-only
+   Candidate projection does not re-enumerate metadata-only catalog works,
+   exemplars or claim labels that cannot supply spans. It records that catalog
+   exclusion as a source status; the complete records view still offers them.
+   This avoids a redundant expensive catalog join during materials loading.
 5. `Packet.evidence_for_page(page, now: now)` is an opt-in extension, delegating
    to `Runtime.EvidencePacket`. It preserves historical packet versions and
    does not wire the new version into live dispatch. All models must receive

@@ -113,7 +113,9 @@ defmodule DevilsDictionary.Curation.Candidates do
   reason}` from the lead rule. A page with no words, or
   whose words span languages, has no scope and no candidates.
   """
-  def for_page(%{headword: %{lexemes: lexemes}} = page) do
+  def for_page(page, opts \\ [])
+
+  def for_page(%{headword: %{lexemes: lexemes}} = page, opts) do
     order =
       for(card <- page.cards, group <- card.groups, sense <- group.senses, do: sense.id)
       |> Enum.uniq()
@@ -124,7 +126,8 @@ defmodule DevilsDictionary.Curation.Candidates do
 
     if scope.language do
       definitions = definitions(page, scope)
-      exemplars = exemplars(scope)
+      evidence_only? = Keyword.get(opts, :evidence_only, false)
+      exemplars = if evidence_only?, do: [], else: exemplars(scope)
 
       %{
         scope: scope,
@@ -134,9 +137,10 @@ defmodule DevilsDictionary.Curation.Candidates do
         highlights:
           definitions ++
             quotations(scope) ++
-            works(scope) ++
+            if(evidence_only?, do: [], else: works(scope)) ++
             Enum.filter(exemplars, & &1.accepted?) ++
-            sense_definitions(scope) ++ linked_claims(scope) ++ shelves(scope),
+            sense_definitions(scope) ++
+            if(evidence_only?, do: [], else: linked_claims(scope)) ++ shelves(scope),
         nominations: Enum.count(exemplars, &(not &1.accepted?))
       }
     else
@@ -144,7 +148,7 @@ defmodule DevilsDictionary.Curation.Candidates do
     end
   end
 
-  def for_page(_page), do: empty(scope([]))
+  def for_page(_page, _opts), do: empty(scope([]))
 
   defp empty(scope),
     do: %{scope: scope, bierce?: false, leads: [], no_lead: :ok, highlights: [], nominations: 0}
