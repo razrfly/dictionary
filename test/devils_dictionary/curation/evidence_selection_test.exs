@@ -208,4 +208,42 @@ defmodule DevilsDictionary.Curation.EvidenceSelectionTest do
     assert EvidenceSelection.schema(frozen, "evidence-selection-v8") ==
              EvidenceSelection.schema(frozen, "evidence-selection-v5")
   end
+
+  test "v9 preserves calibrated fiction, usage and uncertainty distinctions" do
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+    {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
+
+    [system, user] =
+      DevilsDictionary.Curation.Runtime.evidence_messages(
+        frozen,
+        dossier,
+        "evidence-selection-v9"
+      )
+
+    assert system.content =~ "the slaughter depicted in the passage"
+    assert system.content =~ "unless a cited span"
+    assert system.content =~ "must not become exact facts"
+    assert system.content =~ "never extra source facts"
+
+    assert user ==
+             List.last(
+               DevilsDictionary.Curation.Runtime.evidence_messages(
+                 frozen,
+                 dossier,
+                 "evidence-selection-v8"
+               )
+             )
+
+    assert EvidenceSelection.schema(frozen, "evidence-selection-v9") ==
+             EvidenceSelection.schema(frozen, "evidence-selection-v5")
+
+    assert {:error, :packet_stale} =
+             EvidenceSelection.validate_contract(
+               %{"decision" => "abstain", "selected" => []},
+               frozen,
+               F.inventory(),
+               DateTime.add(F.now(), 86_400),
+               "evidence-selection-v9"
+             )
+  end
 end

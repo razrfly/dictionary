@@ -67,7 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
   def schema(packet, contract)
-      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8) do
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
     packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
@@ -77,7 +77,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "selected", "minItems"], 1)
 
     selected =
-      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8) and
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) and
            packet["candidates"] != [] do
         choices =
           Enum.map(packet["candidates"], fn candidate ->
@@ -91,7 +91,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
               Enum.map(candidate["spans"], & &1["evidence_id"])
             )
             |> then(fn schema ->
-              if contract in ~w(evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8),
+              if contract in ~w(evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
                 do:
                   put_in(
                     schema,
@@ -108,7 +108,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       end
 
     selected =
-      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8),
+      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
         do: put_in(selected, ["properties", "selected", "maxItems"], 3),
         else: selected
 
@@ -177,6 +177,23 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     [%{system | content: system.content <> guidance}, user]
   end
 
+  def guide_messages(messages, "evidence-selection-v9") do
+    [system, user] = guide_messages(messages, "evidence-selection-v8")
+
+    guidance = """
+
+    Calibrated source-genre examples (style guidance, never extra source facts):
+    Fiction: say 'the slaughter depicted in the passage', not 'documented butchery'.
+    Usage: say 'figurative contrast', not 'non-violent contrast' unless a cited span
+    explicitly establishes nonviolence. Do not invent historical certainty from fiction.
+    Preserve estimates: 'might', 'about' and allegations must not become exact facts.
+    These examples do not authorize any selection; the actual cited spans must support
+    the reason. Keep the final explanation short and complete.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
@@ -204,7 +221,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do

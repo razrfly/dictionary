@@ -182,3 +182,19 @@ resource guards. Historical requests remain unchanged. V8 is still a development
 experiment: inspect and score actual output before claiming a repair. An
 interrupted f292851 precommit is not a completed full-suite result; run the full
 check on the final revision. No holdout is used to tune these changes.
+
+The owner supplied an explicitly AI-assisted assessment of the v7 pair: the
+fiction rationale was unsupported as written, the nonviolence claim insufficient,
+overall usefulness 2/3 and fidelity 1/2. This is retained as supplied AI-assisted
+calibration, **not an independent human rating**. Corrected editorial explanations
+are separate artifacts and earn no model-performance credit. The development
+fixture `priv/curation/evaluation/calibration/source-genre-v1.json` preserves the
+source passages, original failures, assessment origin and editorial revisions.
+
+Development `evidence-selection-v9` adds these genre corrections as explicitly
+labelled style examples, never extra source facts, and requires preservation of
+estimates/uncertainty. It inherits the consistent v8 instruction, not the conflicting
+sense-comparison guidance. Actual v9 output must be inspected separately; corrections
+to an earlier output cannot qualify its original model response. No qualification
+or final-panel holdout is used. Final full precommit must follow this last change;
+incomplete intermediate test logs are retained but are not passes.
