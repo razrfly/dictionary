@@ -75,6 +75,18 @@ defmodule DevilsDictionary.Curation.Runtime.SourceFaithfulDevelopmentTest do
              DevelopmentCapture.capture(frozen, %{"message" => %{"content" => "{}"}}, 1000)
   end
 
+  test "independently budgeted repair pairs counterbalance both first-arm positions" do
+    alias DevilsDictionary.Curation.Runtime.{Compare, RepairEvidence}
+
+    orders =
+      for index <- 0..9,
+          do: Compare.evidence_order([:current, :repaired], RepairEvidence.pair_seed(index), 0)
+
+    assert Enum.count(orders, &(hd(&1) == :current)) == 5
+    assert Enum.count(orders, &(hd(&1) == :repaired)) == 5
+    assert Enum.all?(Enum.chunk_every(orders, 2), fn [a, b] -> a == Enum.reverse(b) end)
+  end
+
   test "v10 changes guidance, not schema, output bounds or independent validation" do
     {:ok, inv} = DevelopmentEvidence.inventory("war")
     {:ok, frozen} = EvidencePacket.build(inv, now: DateTime.utc_now())

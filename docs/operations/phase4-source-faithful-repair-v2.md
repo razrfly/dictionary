@@ -19,7 +19,7 @@ Same pinned direct-mode qwen3.5:9b artifact for both arms. Current v10 versus
 repaired v11. Same dossier per pair: existing Voltaire or Hitchens, unchanged.
 Same eligible evidence, native complete-request measurement for both arms.
 Generation: 8192 context, 1024 output, temperature 0, seed 195, think false,
-keep-alive 10m. Case order as declared; arm counterbalance seed 318.
+keep-alive 10m. Case order as declared; arm counterbalance uses alternating seeds 318/319 for independently budgeted pairs (five first positions per arm).
 
 One repair combines general source-faithfulness instructions with a grammar
 constraint expressing the existing sentence-completion check. It changes no

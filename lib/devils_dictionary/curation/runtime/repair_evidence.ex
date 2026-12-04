@@ -18,6 +18,8 @@ defmodule DevilsDictionary.Curation.Runtime.RepairEvidence do
         end)
   @version "source-faithful-development-v2"
 
+  def pair_seed(index) when is_integer(index) and index >= 0, do: 318 + rem(index, 2)
+
   def version, do: @version
   def hash, do: Digest.term([@data, DevilsDictionary.Curation.Runtime.DevelopmentEvidence.hash()])
   def cases, do: @data["cases"]["cases"]

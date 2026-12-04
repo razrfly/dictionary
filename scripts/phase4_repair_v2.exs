@@ -138,7 +138,7 @@ try do
     |> Jason.decode!()
 
   groups =
-    for spec <- cases do
+    for {spec, case_index} <- Enum.with_index(cases) do
       persona = spec["persona"]
       word = spec["word"]
       {:ok, dossier} = PanelDossiers.fetch(persona)
@@ -223,7 +223,7 @@ try do
       {:ok, batch} =
         Compare.freeze_evidence("p4rv2-#{word}", inventories, arms,
           now: DateTime.utc_now(),
-          seed: 318,
+          seed: RepairEvidence.pair_seed(case_index),
           context_options: context
         )
 
