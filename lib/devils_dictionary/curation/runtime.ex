@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -469,6 +469,21 @@ defmodule DevilsDictionary.Curation.Runtime do
                generation_stop: response["done_reason"]
              }}
           )
+        end
+
+      _ ->
+        :ok
+    end
+
+    case {result, Keyword.get(opts, :development_capture), Keyword.get(opts, :diagnostic_pid)} do
+      {{:ok, saved}, "source-faithful-development-v1", pid} when is_pid(pid) ->
+        case DevilsDictionary.Curation.Runtime.DevelopmentCapture.capture(
+               frozen,
+               response,
+               Endpoint.get(:max_output_bytes, opts)
+             ) do
+          {:ok, data} -> send(pid, {:development_final, saved.id, data})
+          _ -> :ok
         end
 
       _ ->

@@ -1,0 +1,14 @@
+{
+  "attribution": "Richard Nixon, Statements About the Watergate Investigations, May 22, 1973; presidential statement reproduced by the American Presidency Project. Both passages are Nixon's own words.",
+  "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+  "observed_at": "2026-12-04T18:03:07.042337Z",
+  "passages": [
+    "Already, on the basis of second- and third-hand hearsay testimony by persons either convicted or themselves under investigation in the case, I have found myself accused of involvement in activities I never heard of until I read about them in news accounts.",
+    "With regard to the specific allegations that have been made, I can and do state categorically: 1. I had no prior knowledge of the Watergate operation. 2. I took no part in, nor was I aware of, any subsequent efforts that may have been made to cover up Watergate."
+  ],
+  "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained.",
+  "published_at": "1973-05-22T00:00:00Z",
+  "retrieval_sha256": "57f656db3b8c78a4226dc7df2eca836a58e98455f457cd1ab962f6319b3a595f",
+  "source_url": "https://www.presidency.ucsb.edu/documents/statements-about-the-watergate-investigations",
+  "word": "accusation"
+}
