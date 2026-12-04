@@ -37,6 +37,56 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     }
   end
 
+  @doc "The same contract with exact visible IDs constraining structured generation."
+  def schema(%{packet: packet}), do: schema(packet)
+
+  def schema(%{"candidates" => candidates}) do
+    base = schema()
+
+    if candidates == [] do
+      base
+      |> put_in(["properties", "decision", "enum"], ["abstain"])
+      |> put_in(["properties", "selected", "maxItems"], 0)
+    else
+      props = ["properties", "selected", "items", "properties"]
+
+      base
+      |> put_in(props ++ ["candidate_id", "enum"], Enum.map(candidates, & &1["candidate_id"]))
+      |> put_in(
+        props ++ ["meaning_id", "enum"],
+        candidates |> Enum.flat_map(& &1["meaning_ids"]) |> Enum.uniq()
+      )
+      |> put_in(
+        props ++ ["evidence_ids", "items", "enum"],
+        candidates |> Enum.flat_map(& &1["spans"]) |> Enum.map(& &1["evidence_id"]) |> Enum.uniq()
+      )
+    end
+  end
+
+  @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
+  def diagnostics(output, frozen, inventory, now) do
+    cond do
+      EvidencePacket.verify(frozen, inventory, now) != :ok ->
+        ["packet_stale"]
+
+      not shape?(output) ->
+        ["output_shape"]
+
+      output["decision"] == "abstain" != (output["selected"] == []) ->
+        ["decision_inconsistent"]
+
+      length(Enum.uniq_by(output["selected"], &{&1["candidate_id"], &1["meaning_id"]})) !=
+          length(output["selected"]) ->
+        ["duplicate_selection"]
+
+      true ->
+        case label(output["selected"], frozen.packet["candidates"]) do
+          {:ok, _} -> []
+          _ -> ["candidate_meaning_or_span_reference"]
+        end
+    end
+  end
+
   def validate(output, frozen, inventory, now) do
     with :ok <- EvidencePacket.verify(frozen, inventory, now),
          true <- shape?(output),

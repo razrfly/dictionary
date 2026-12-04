@@ -38,7 +38,11 @@ defmodule DevilsDictionary.Curation.Digest do
     members
     |> Enum.sort_by(& &1.slot)
     |> Enum.map_join(",", fn m ->
-      "#{m.slot}:#{m.profile_id}:#{m.profile_version_id}:#{m.voting_weight}"
+      "#{m.slot}:#{m.profile_id}:#{m.profile_version_id}:#{m.voting_weight}" <>
+        if(Map.get(m, :model_config_id),
+          do: ":#{m.model_config_id}:#{m.bot_actor_id}:#{m.binding_hash}",
+          else: ""
+        )
     end)
     |> sha256()
   end

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dictionary:persona-judgment-v1",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "version",
+      "blind_id",
+      "case_id",
+      "evidence_hash",
+      "rated_at",
+      "rater",
+      "candidate_ids",
+      "response",
+      "choice_judgments",
+      "ratings",
+      "rubric",
+      "notes"
+    ],
+    "properties": {
+      "version": {
+        "const": "persona-judgment-v1"
+      },
+      "blind_id": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "case_id": {
+        "type": "string"
+      },
+      "evidence_hash": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+      },
+      "rated_at": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rater": {
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ratings": {
+        "type": "object",
+        "required": [
+          "grounding",
+          "usefulness",
+          "persona_fidelity",
+          "correct_abstention",
+          "temporal_relevance"
+        ]
+      },
+      "choice_judgments": {
+        "type": "array"
+      },
+      "model_config_id": false,
+      "arm": false
+    }
+  }
+}

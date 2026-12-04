@@ -28,6 +28,8 @@ defmodule DevilsDictionary.Curation.Runtime do
   receipt is the attempt.
   """
 
+  require Ecto.Query
+
   alias DevilsDictionary.Curation.Runtime.{
     Attempt,
     Authority,
@@ -71,6 +73,82 @@ defmodule DevilsDictionary.Curation.Runtime do
          {:ok, before} <- memory_ok(opts) do
       admit_and_call(config, frozen, before, retries, opts)
     end
+  end
+
+  @doc """
+  Phase 3 evidence comparison only, through the existing slot and attempt ledger.
+  Requires a fresh inventory reader and a complete-request tokenizer check.
+  Cannot dispatch as a request, benchmark, editor or publication attempt.
+  """
+  def compare_evidence(config, frozen, dossier, opts) do
+    alias DevilsDictionary.Curation.Runtime.{ContextChecks, EvidencePacket}
+    alias DevilsDictionary.Curation.{Digest, EvidenceSelection}
+
+    reader = Keyword.fetch!(opts, :inventory)
+    messages = evidence_messages(frozen, dossier)
+
+    with false <-
+           Repo.exists?(
+             Ecto.Query.from(c in DevilsDictionary.Curation.Configuration,
+               where: not is_nil(c.editor_enabled_version_id)
+             )
+           ),
+         {:ok, ^dossier} <- DevilsDictionary.Curation.Agents.PanelDossiers.fetch(dossier["slug"]),
+         ^config <- Repo.get(ModelConfig, config.id),
+         true <- Keyword.get(opts, :purpose) == :comparison,
+         true <- config.instruction_version == dossier["template_version"],
+         true <- config.output_contract_version == "evidence-selection-v1",
+         :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
+         true <-
+           is_map(Keyword.get(opts, :binding)) and
+             DevilsDictionary.Curation.SeatBinding.valid?(opts[:binding]) and
+             DevilsDictionary.Curation.SeatBinding.dossier_matches?(opts[:binding], dossier) and
+             opts[:binding].model_config_id == config.id,
+         {:ok, %{"all_fit" => true}} <-
+           ContextChecks.measure(
+             [config],
+             messages,
+             EvidenceSelection.schema(frozen),
+             Keyword.fetch!(opts, :context_options)
+           ),
+         {:ok, retries} <- retries(opts),
+         :ok <- ready(config, opts),
+         {:ok, before} <- memory_ok(opts) do
+      prepared =
+        Map.merge(frozen, %{
+          bytes: byte_size(Jason.encode!(frozen.packet)),
+          summary: Map.put(frozen.manifest, "seat_binding", Keyword.get(opts, :binding)),
+          prompt_sha256: Digest.term(messages),
+          evidence_fingerprint: frozen.hash,
+          evaluation: %{dossier: dossier, reader: reader}
+        })
+
+      admit_and_call(config, prepared, before, retries, opts)
+    else
+      true -> {:refused, :editor_enabled}
+      :error -> {:refused, :unknown_dossier}
+      nil -> {:refused, :model_config_unknown}
+      %ModelConfig{} -> {:refused, :model_config_changed}
+      false -> {:refused, :incompatible_evidence_comparison}
+      {:ok, _} -> {:refused, :context_exceeded}
+      {:error, reason} -> {:refused, reason}
+      refusal -> refusal
+    end
+  end
+
+  def evidence_messages(frozen, dossier) do
+    [system, user] = DevilsDictionary.Curation.Runtime.EvidencePacket.messages(frozen)
+
+    [
+      %{
+        system
+        | content:
+            system.content <>
+              "\nEditorial lens:\n" <>
+              DevilsDictionary.Curation.Agents.PanelDossiers.instruction(dossier)
+      },
+      user
+    ]
   end
 
   @doc """
@@ -163,6 +241,12 @@ defmodule DevilsDictionary.Curation.Runtime do
 
   # `retries_left` was checked against the database's bound before admission,
   # so recording a retry can never break the CHECK mid-call.
+  defp safe_runtime_detail(detail, %{evaluation: _}),
+    do: %{
+      "class" => "http_error",
+      "detail_sha256" => DevilsDictionary.Curation.Digest.term(detail)
+    }
+
   defp safe_runtime_detail(detail, frozen) do
     if Enum.any?(
          frozen.packet["candidates"],
@@ -180,7 +264,7 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp call(attempt, config, frozen, before, opts, retries_left) do
     started = System.monotonic_time(:millisecond)
 
-    case Ollama.chat(config, Packet.messages(frozen), Contract.schema(frozen.packet), opts) do
+    case Ollama.chat(config, call_messages(frozen), call_schema(frozen), opts) do
       {:ok, response} ->
         finish(
           attempt,
@@ -223,9 +307,67 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
+  defp call_messages(%{evaluation: %{dossier: dossier}} = frozen),
+    do: evidence_messages(frozen, dossier)
+
+  defp call_messages(frozen), do: Packet.messages(frozen)
+
+  defp call_schema(%{evaluation: _} = frozen),
+    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen)
+
+  defp call_schema(frozen), do: Contract.schema(frozen.packet)
+
+  defp validate_response(response, %{evaluation: %{reader: reader}} = frozen, opts) do
+    alias DevilsDictionary.Curation.EvidenceSelection
+    content = get_in(response, ["message", "content"])
+    observed = %{"output_bytes" => if(is_binary(content), do: byte_size(content), else: 0)}
+
+    with true <-
+           is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
+         true <- response["done"] == true and response["done_reason"] != "length",
+         true <- get_in(response, ["message", "tool_calls"]) in [nil, []],
+         {:ok, output} <- Jason.decode(content),
+         {:ok, labelled} <-
+           EvidenceSelection.validate(output, frozen, reader.(), DateTime.utc_now()) do
+      {:ok,
+       %{
+         outcome: if(labelled == [], do: :abstained, else: :accepted),
+         result: %{
+           "selected" =>
+             Enum.map(labelled, fn item ->
+               Map.put(
+                 Map.delete(item, "reason"),
+                 "reason_sha256",
+                 DevilsDictionary.Curation.Digest.sha256(item["reason"])
+               )
+             end)
+         },
+         observed: observed
+       }}
+    else
+      _ ->
+        reasons =
+          if is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts) do
+            case Jason.decode(content) do
+              {:ok, output} ->
+                EvidenceSelection.diagnostics(output, frozen, reader.(), DateTime.utc_now())
+
+              _ ->
+                ["invalid_json"]
+            end
+          else
+            ["output_transport_shape"]
+          end
+
+        {:refused, ["invalid_or_stale_evidence_selection" | reasons], observed}
+    end
+  end
+
+  defp validate_response(response, frozen, opts), do: Contract.validate(response, frozen, opts)
+
   defp finish(attempt, response, frozen, before, wall_ms, opts) do
     {outcome, result, reasons, observed} =
-      case Contract.validate(response, frozen, opts) do
+      case validate_response(response, frozen, opts) do
         {:ok, %{outcome: outcome, result: result, observed: observed}} ->
           {outcome, result, [], observed}
 

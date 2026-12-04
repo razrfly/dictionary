@@ -114,9 +114,12 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
   # The instruction is chosen, never defaulted: it is part of what the row
   # pins, and a new one is a new row.
   defp known_instruction(version) do
-    if version in Packet.instruction_versions(),
-      do: :ok,
-      else: {:error, {:unsupported_instruction_version, version}}
+    if version in Packet.instruction_versions() or
+         Enum.any?(DevilsDictionary.Curation.Agents.PanelDossiers.all(), fn {_slug, m} ->
+           m["template_version"] == version
+         end),
+       do: :ok,
+       else: {:error, {:unsupported_instruction_version, version}}
   end
 
   defp served_digest(models, model_name) do

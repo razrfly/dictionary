@@ -83,6 +83,302 @@ defmodule DevilsDictionary.Curation.Runtime.Compare do
   }
   @max_arms 8
 
+  @doc """
+  Explicit Phase 3 development manifest, outside the legacy pilot. Every batch
+  compares 2–8 immutable model arms WITHIN one persona. Its common cut is
+  measured with every complete persona request. No editor or publication path.
+  """
+  def freeze_evidence(batch_id, inventories, arms, opts) do
+    alias DevilsDictionary.Curation.Agents.PanelDossiers
+    alias DevilsDictionary.Curation.Runtime.ContextChecks
+
+    with true <- Regex.match?(@batch_format, batch_id),
+         true <- length(arms) in 2..@max_arms,
+         true <- Enum.all?(arms, &Regex.match?(@label_format, &1.label)),
+         true <-
+           Enum.all?(
+             arms,
+             &(Map.has_key?(&1, :binding) and
+                 DevilsDictionary.Curation.SeatBinding.valid?(&1.binding) and
+                 &1.binding.model_config_id == &1.config.id)
+           ),
+         true <- length(Enum.uniq_by(arms, & &1.label)) == length(arms),
+         true <- length(Enum.uniq_by(arms, & &1.config.config_hash)) == length(arms),
+         [slug] <- Enum.uniq(Enum.map(arms, & &1.dossier["slug"])),
+         {:ok, dossier} <- PanelDossiers.fetch(slug),
+         true <-
+           Enum.all?(
+             arms,
+             &(&1.dossier == dossier and
+                 DevilsDictionary.Curation.SeatBinding.dossier_matches?(&1.binding, dossier) and
+                 &1.config.instruction_version == dossier["template_version"] and
+                 &1.config.output_contract_version == "evidence-selection-v1")
+           ),
+         true <-
+           inventories != [] and
+             length(Enum.uniq_by(inventories, & &1.target)) == length(inventories) do
+      configs = Enum.map(arms, & &1.config)
+
+      context_opts =
+        opts
+        |> Keyword.fetch!(:context_options)
+        |> Keyword.put(:now, Keyword.fetch!(opts, :now))
+        |> Keyword.put(:format, fn messages ->
+          messages
+          |> List.last()
+          |> Map.fetch!(:content)
+          |> Jason.decode!()
+          |> DevilsDictionary.Curation.EvidenceSelection.schema()
+        end)
+        |> Keyword.put(:messages, fn _config, messages ->
+          [system, user] = messages
+
+          [
+            %{
+              system
+              | content:
+                  system.content <> "\nEditorial lens:\n" <> PanelDossiers.instruction(dossier)
+            },
+            user
+          ]
+        end)
+
+      pages =
+        Enum.map(inventories, fn inventory ->
+          case ContextChecks.prepare(inventory, configs, context_opts) do
+            {:ok, frozen} -> %{target: inventory.target, frozen: frozen}
+            {:error, reason} -> throw({:evidence_freeze, reason})
+          end
+        end)
+
+      {:ok,
+       %{
+         version: "persona-comparison-v1",
+         batch: batch_id,
+         seed: Keyword.fetch!(opts, :seed),
+         frozen_at: Keyword.fetch!(opts, :now),
+         persona: slug,
+         dossier_hash: PanelDossiers.hash(dossier),
+         arms: arms,
+         pages: pages
+       }}
+    else
+      _ -> {:error, :invalid_persona_comparison}
+    end
+  catch
+    {:evidence_freeze, reason} -> {:error, reason}
+  end
+
+  @doc "Deterministic rotations counterbalance matched pages without consuming global random state."
+  def evidence_order(arms, seed, page_index) do
+    <<offset::unsigned-32, _::binary>> = :crypto.hash(:sha256, to_string(seed))
+    n = rem(offset + page_index, length(arms))
+    Enum.drop(arms, n) ++ Enum.take(arms, n)
+  end
+
+  @doc "Run explicit evidence cases sequentially, recording every failed and unrun arm."
+  def run_evidence(batch, opts) do
+    with :ok <- validate_evidence_batch(batch),
+         :ok <- preflight(batch.batch) do
+      {cases, _halted} =
+        batch.pages
+        |> Enum.with_index()
+        |> Enum.map_reduce(false, fn {page, index}, halted ->
+          case_id = "#{batch.batch}:page-#{index + 1}:1"
+
+          {results, stopped} =
+            batch.arms
+            |> evidence_order(batch.seed, index)
+            |> Enum.map_reduce(halted, fn arm, stop ->
+              {result, peak_rss_bytes} =
+                if stop do
+                  {{:refused, :not_run_after_halt}, nil}
+                else
+                  DevilsDictionary.Curation.Runtime.Bench.with_peak_rss(
+                    fn ->
+                      Runtime.compare_evidence(
+                        arm.config,
+                        page.frozen,
+                        arm.dossier,
+                        Keyword.merge(opts,
+                          inventory: fn -> Keyword.fetch!(opts, :inventory).(page.target) end,
+                          binding: arm.binding,
+                          request_key: "comparison:#{case_id}:#{arm.label}",
+                          purpose: :comparison,
+                          comparison: %{arm: arm.label, case: case_id, snapshot: page.frozen.hash}
+                        )
+                      )
+                    end,
+                    opts
+                  )
+                end
+
+              accepted = match?({:ok, %{state: :completed}}, result)
+
+              {%{
+                 blind_id: Digest.sha256(case_id <> ":" <> arm.label),
+                 arm: arm.label,
+                 config_id: arm.config.id,
+                 config_hash: arm.config.config_hash,
+                 manifest_digest: arm.config.manifest_digest,
+                 binding: arm.binding,
+                 model:
+                   Map.take(arm.config, [
+                     :model_name,
+                     :weights_digest,
+                     :quantization,
+                     :runtime_version,
+                     :template_digest,
+                     :generation,
+                     :instruction_version,
+                     :output_contract_version
+                   ]),
+                 result: result,
+                 peak_tree_rss_bytes: peak_rss_bytes,
+                 switch_cost:
+                   "load_duration_ms plus end-to-end wall time; unload-only cost unmeasured"
+               }, stop or not accepted}
+            end)
+
+          {%{
+             case_id: case_id,
+             target: page.target,
+             evidence_hash: page.frozen.hash,
+             evidence: page.frozen.manifest,
+             context: page.frozen.context_receipt,
+             results: results
+           }, stopped}
+        end)
+
+      {:ok,
+       %{
+         version: batch.version,
+         batch: batch.batch,
+         seed: batch.seed,
+         persona: batch.persona,
+         dossier_hash: batch.dossier_hash,
+         frozen_at: batch.frozen_at,
+         finished_at: DateTime.utc_now(),
+         cases: cases,
+         publication: "forbidden",
+         semantic_ratings: "unmeasured: human calibration belongs to Phase 4",
+         peak_memory: "per-arm 250ms sampled process-tree RSS; null means unmeasured"
+       }}
+    end
+  end
+
+  defp validate_evidence_batch(batch) do
+    alias DevilsDictionary.Curation.{Agents.PanelDossiers, SeatBinding}
+
+    with true <- batch.version == "persona-comparison-v1" and length(batch.arms) in 2..@max_arms,
+         {:ok, dossier} <- PanelDossiers.fetch(batch.persona),
+         true <- batch.dossier_hash == PanelDossiers.hash(dossier),
+         true <-
+           Enum.all?(batch.arms, fn arm ->
+             arm.dossier == dossier and SeatBinding.valid?(arm.binding) and
+               SeatBinding.dossier_matches?(arm.binding, dossier) and
+               arm.binding.model_config_id == arm.config.id
+           end) do
+      :ok
+    else
+      _ -> {:error, :invalid_evidence_batch}
+    end
+  end
+
+  @doc "JSON-safe run export, including refusals and explicit score denominators."
+  def evidence_export(report) do
+    results = Enum.flat_map(report.cases, & &1.results)
+    completed = Enum.count(results, &match?({:ok, %{state: :completed}}, &1.result))
+
+    valid =
+      Enum.count(results, fn r ->
+        match?({:ok, %{outcome: :accepted}}, r.result) or
+          match?({:ok, %{outcome: :abstained}}, r.result)
+      end)
+
+    Map.merge(report, %{
+      scorecard: %{
+        planned: length(results),
+        completed: completed,
+        schema_and_reference_valid: valid,
+        failed_or_unrun: length(results) - valid,
+        semantic_ratings: "unmeasured",
+        latency_denominator: completed,
+        memory_denominator: completed
+      },
+      cases:
+        Enum.map(report.cases, fn c ->
+          Map.put(
+            c,
+            :results,
+            Enum.map(c.results, fn r ->
+              {status, detail} = r.result
+              Map.put(r, :result, %{status: status, detail: json_detail(detail)})
+            end)
+          )
+        end)
+    })
+  end
+
+  defp json_detail(detail) when is_map(detail), do: detail
+  defp json_detail(detail), do: inspect(detail)
+
+  defp blind_response({status, detail}) when is_map(detail),
+    do: %{status: status, detail: Map.take(detail, [:state, :outcome, :result, :refusal_reasons])}
+
+  defp blind_response({status, reason}), do: %{status: status, reason: inspect(reason)}
+
+  defp choice_judgments({:ok, %{result: %{"selected" => rows}}}) do
+    Enum.map(rows, fn row ->
+      %{
+        candidate_id: row["candidate_id"],
+        meaning_id: row["meaning_id"],
+        evidence_ids: row["evidence_ids"],
+        grounding: "unmeasured",
+        reason_support: "unmeasured",
+        principle_refs: [],
+        critical_flags: []
+      }
+    end)
+  end
+
+  defp choice_judgments(_), do: []
+
+  @doc "Blinded candidate-level judgment template; identity key stays in the private run export."
+  def evidence_judgments(report) do
+    for c <- report.cases, r <- c.results do
+      %{
+        version: "persona-judgment-v1",
+        blind_id: r.blind_id,
+        case_id: c.case_id,
+        evidence_hash: c.evidence_hash,
+        rated_at: nil,
+        rater: nil,
+        candidate_ids: Enum.map(c.evidence["candidates"], & &1["candidate_id"]),
+        response: blind_response(r.result),
+        choice_judgments: choice_judgments(r.result),
+        ratings:
+          Map.new(
+            ~w(grounding usefulness persona_fidelity correct_abstention temporal_relevance),
+            &{&1, "unmeasured"}
+          ),
+        rubric: %{
+          "usefulness" =>
+            "0 empty/irrelevant/unusable; 1 correct but lead-only or weak; 2 coherent useful sourced selection; 3 useful and illuminating across available evidence",
+          "persona_fidelity" =>
+            "0 contradicts dossier/unsupported caricature; 1 generic compatible; 2 clear supported application of a specific principle",
+          "grounding" =>
+            "supported / all proposed; retain wrong and insufficient; zero critical unsupported/misattributed reasons",
+          "correct_abstention" =>
+            "correct, incorrect or unmeasured; cite missing or inadequate evidence",
+          "temporal_relevance" =>
+            "dated relevance, stale selections, allegation/denial preservation, false recency"
+        },
+        notes: nil
+      }
+    end
+  end
+
   @doc "The batch record's version."
   def record_version, do: @record_version
 

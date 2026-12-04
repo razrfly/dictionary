@@ -9,6 +9,9 @@ defmodule DevilsDictionary.Curation.ConfigurationMember do
     field :configuration_version_id, :id
     field :profile_id, :id
     field :profile_version_id, :id
+    field :model_config_id, :id
+    field :bot_actor_id, :id
+    field :binding_hash, :string
     field :slot, :integer
     field :voting_weight, :integer, default: 1
 
