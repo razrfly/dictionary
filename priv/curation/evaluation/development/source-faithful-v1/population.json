@@ -1,0 +1,14 @@
+{
+  "attribution": "U.S. Census Bureau, Detailed Coverage Estimates for the 2020 Census Released Today, March 10, 2022; official statistical report.",
+  "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+  "observed_at": "2026-12-04T18:03:05.419133Z",
+  "passages": [
+    "The PES estimated a net coverage error rate for the national count of -0.24% (0.25% standard error) or -782,000 (821,000 standard error) people (Table 1). The standard error is a measure of uncertainty in the PES estimates due to sampling.",
+    "As seen in Table 1, the results for the national population in the 2020 Census were similar to the 2010 Census where we did not see a statistically significant overcount or undercount in the PES results and the DA range included both undercounts and overcounts."
+  ],
+  "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained.",
+  "published_at": "2022-03-10T00:00:00Z",
+  "retrieval_sha256": "150404f3e9398b9bafe22c1bd3800e10411d6dc81887f48bc7e83dea353958bd",
+  "source_url": "https://www.census.gov/library/stories/2022/03/who-was-undercounted-overcounted-in-2020-census.html",
+  "word": "population"
+}

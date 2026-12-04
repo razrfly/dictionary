@@ -67,7 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
   def schema(packet, contract)
-      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10) do
     packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
@@ -77,7 +77,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "selected", "minItems"], 1)
 
     selected =
-      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) and
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10) and
            packet["candidates"] != [] do
         choices =
           Enum.map(packet["candidates"], fn candidate ->
@@ -91,7 +91,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
               Enum.map(candidate["spans"], & &1["evidence_id"])
             )
             |> then(fn schema ->
-              if contract in ~w(evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
+              if contract in ~w(evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10),
                 do:
                   put_in(
                     schema,
@@ -108,7 +108,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       end
 
     selected =
-      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9),
+      if contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10),
         do: put_in(selected, ["properties", "selected", "maxItems"], 3),
         else: selected
 
@@ -194,6 +194,31 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     [%{system | content: system.content <> guidance}, user]
   end
 
+  def guide_messages([system, user], "evidence-selection-v10") do
+    guidance = """
+
+    Source-faithful explanation contract v10:
+    Give one complete sentence of at most 200 characters. Explain the value of the
+    selected passage, not facts imported from memory. Each factual clause must be
+    supported by that selection's cited spans, including the status of the claim.
+    Preserve SOURCE GENRE and ATTRIBUTION: fiction depicts; a speech promises;
+    a statistical report estimates; an accusation alleges; a denial is a speaker's
+    denial. None becomes an independently established historical fact merely by
+    being quoted. Identify whose assertion it is when that distinction matters.
+    Preserve ESTIMATES AND UNCERTAINTY: keep 'about', 'estimated', 'might', confidence
+    or sampling qualifications with quantities, or omit the quantity rather than
+    making it certain. A pledge is not a completed result. An allegation plus a
+    denial establishes a dispute, not guilt or exoneration. Keep both positions
+    when summarizing their dispute. Figurative usage proves neither methods nor
+    nonviolence. Do not turn a source's self-description into a neutral finding.
+    If a faithful explanation cannot fit, narrow it or abstain; never strip its
+    attribution or uncertainty to fit the limit. No quota, invented motives or
+    background knowledge may supply missing evidence. Finish the sentence.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
@@ -221,7 +246,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
