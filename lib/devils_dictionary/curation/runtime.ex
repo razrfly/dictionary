@@ -97,7 +97,8 @@ defmodule DevilsDictionary.Curation.Runtime do
          ^config <- Repo.get(ModelConfig, config.id),
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
-         true <- config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2),
+         true <-
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and

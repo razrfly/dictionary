@@ -195,4 +195,27 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidationTest do
     assert EvidenceSelection.schema(frozen, "evidence-selection-v1") ==
              EvidenceSelection.schema(frozen)
   end
+
+  test "v3 grammar binds candidate, meaning and span together and empty packets only abstain" do
+    alias DevilsDictionary.Curation.EvidenceSelection
+    alias DevilsDictionary.Curation.Runtime.EvidencePacket
+    alias DevilsDictionary.SubstantiveEvidenceFixtures, as: F
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+    %{"oneOf" => [selected, _]} = EvidenceSelection.schema(frozen, "evidence-selection-v3")
+    choices = selected["properties"]["selected"]["items"]["oneOf"]
+
+    for {schema, candidate} <- Enum.zip(choices, frozen.packet["candidates"]) do
+      assert schema["properties"]["candidate_id"]["enum"] == [candidate["candidate_id"]]
+      assert schema["properties"]["meaning_id"]["enum"] == candidate["meaning_ids"]
+
+      assert schema["properties"]["evidence_ids"]["items"]["enum"] ==
+               Enum.map(candidate["spans"], & &1["evidence_id"])
+    end
+
+    for version <- ~w(evidence-selection-v2 evidence-selection-v3) do
+      empty = EvidenceSelection.schema(%{"candidates" => []}, version)
+      assert empty["properties"]["decision"]["enum"] == ["abstain"]
+      assert empty["properties"]["selected"]["maxItems"] == 0
+    end
+  end
 end

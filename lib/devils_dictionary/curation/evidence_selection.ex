@@ -66,7 +66,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   @doc "V2 enforces the existing decision/selection invariant during generation too."
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
-  def schema(packet, "evidence-selection-v2") do
+  def schema(packet, contract) when contract in ~w(evidence-selection-v2 evidence-selection-v3) do
+    packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
     selected =
@@ -74,12 +75,32 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "decision", "enum"], ["select"])
       |> put_in(["properties", "selected", "minItems"], 1)
 
+    selected =
+      if contract == "evidence-selection-v3" and packet["candidates"] != [] do
+        choices =
+          Enum.map(packet["candidates"], fn candidate ->
+            item = base["properties"]["selected"]["items"]
+
+            item
+            |> put_in(["properties", "candidate_id", "enum"], [candidate["candidate_id"]])
+            |> put_in(["properties", "meaning_id", "enum"], candidate["meaning_ids"])
+            |> put_in(
+              ["properties", "evidence_ids", "items", "enum"],
+              Enum.map(candidate["spans"], & &1["evidence_id"])
+            )
+          end)
+
+        put_in(selected, ["properties", "selected", "items"], %{"oneOf" => choices})
+      else
+        selected
+      end
+
     abstained =
       base
       |> put_in(["properties", "decision", "enum"], ["abstain"])
       |> put_in(["properties", "selected"], %{"type" => "array", "maxItems" => 0})
 
-    %{"oneOf" => [selected, abstained]}
+    if packet["candidates"] == [], do: abstained, else: %{"oneOf" => [selected, abstained]}
   end
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."

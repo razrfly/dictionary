@@ -85,10 +85,19 @@ unchanged and still rejects inconsistent, stale, wrong-sense or invalid-ID
 output. This is a new immutable model configuration/hash and bot binding, not
 an edit to an existing model row or dossier.
 
+The first real development run retained the v1 decision contradiction, a valid
+4B/v2 abstention and a 9B/v2 source-reference refusal. No explanation was
+available to score from those outputs. Experimental `evidence-selection-v3`
+also binds each candidate's allowed meaning and span IDs in its generation
+branch. It creates new model configurations; the independent validator remains
+the acceptance authority. Empty packets can only produce an abstention.
+
 A development comparison may contain 4B/v1, 4B/v2 and 9B/v2 on one identical
 real-evidence snapshot, all with the same dossier, seed, temperature and limits.
 Each arm's complete schema/request is measured using the verified installed
-GGUF tokenizer and native template. This small diagnostic cannot establish a
+GGUF tokenizer and native template. A subsequent v3 pair may require a smaller common packet to fit its complete
+request; do not compare quality or latency across different cuts as a matched
+experiment. These small diagnostics cannot establish a
 winner, quality, broad coverage or qualification. Freeze any chosen changes
 before the qualification cohort is exposed; do not tune on holdouts.
 
