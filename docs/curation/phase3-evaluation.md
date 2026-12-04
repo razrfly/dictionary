@@ -88,7 +88,8 @@ The old pilot CLI and all its fences remain available unchanged.
    Exports retain candidate/source references and hashes, dossier and binding
    hashes, complete model settings, attempts/run IDs, timestamps, failures,
    planned/completed/valid denominators, latency, load durations and memory
-   samples. Generated reasons are hashed in durable attempt records so copying
+   samples. Generated reasons from explicitly synthetic-only packets can be retained for
+   blinded fixture scoring. Other reasons are hashed in durable attempt records so copying
    an expiring source passage into a reason cannot extend source retention.
 6. Semantic ratings (grounding, usefulness, fidelity, correct abstention and
    temporal relevance) start as **unmeasured**. A human must supply an identified,

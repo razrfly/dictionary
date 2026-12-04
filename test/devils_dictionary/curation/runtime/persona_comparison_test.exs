@@ -70,7 +70,19 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
         end
       )
 
-      inv = F.inventory()
+      base_inv = F.inventory()
+
+      inv =
+        if slug == "le-guin",
+          do: %{
+            base_inv
+            | items:
+                Enum.map(
+                  base_inv.items,
+                  &put_in(&1, ["permitted_use", "license"], "retention-control-fixture")
+                )
+          },
+          else: base_inv
 
       profile =
         Repo.insert!(%DevilsDictionary.Curation.Profile{
@@ -146,6 +158,19 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
                 r.result
               )
             )
+
+      accepted =
+        Enum.find(hd(report.cases).results, &match?({:ok, %{outcome: :accepted}}, &1.result))
+
+      {:ok, receipt} = accepted.result
+
+      if slug == "le-guin" do
+        refute Map.has_key?(hd(receipt.result["selected"]), "reason")
+        assert byte_size(hd(receipt.result["selected"])["reason_sha256"]) == 64
+      else
+        assert hd(receipt.result["selected"])["reason"] == "Synthetic supported contrast."
+        assert hd(receipt.result["selected"])["reason_retention"] == "synthetic_fixture_only"
+      end
 
       assert report.semantic_ratings =~ "unmeasured"
       assert Jason.encode!(Compare.evidence_export(report)) =~ "schema_and_reference_valid"

@@ -336,11 +336,23 @@ defmodule DevilsDictionary.Curation.Runtime do
          result: %{
            "selected" =>
              Enum.map(labelled, fn item ->
-               Map.put(
-                 Map.delete(item, "reason"),
-                 "reason_sha256",
-                 DevilsDictionary.Curation.Digest.sha256(item["reason"])
-               )
+               hashed =
+                 Map.put(
+                   Map.delete(item, "reason"),
+                   "reason_sha256",
+                   DevilsDictionary.Curation.Digest.sha256(item["reason"])
+                 )
+
+               if Enum.all?(
+                    frozen.packet["candidates"],
+                    &(get_in(&1, ["permitted_use", "license"]) == "synthetic_test")
+                  ),
+                  do:
+                    Map.merge(hashed, %{
+                      "reason" => item["reason"],
+                      "reason_retention" => "synthetic_fixture_only"
+                    }),
+                  else: hashed
              end)
          },
          observed: observed
