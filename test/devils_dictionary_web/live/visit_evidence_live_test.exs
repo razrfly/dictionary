@@ -61,6 +61,20 @@ defmodule DevilsDictionaryWeb.VisitEvidenceLiveTest do
     assert DevilsDictionary.Discovery.PageEvidence.any?([lex.object_id])
     assert has_element?(view, "#evidence-provider-gaps", "linked")
     assert has_element?(view, "#substantive-evidence")
+
+    for _ <- 1..3 do
+      send(view.pid, {:evidence_ready, [lex.object_id]})
+      render(view)
+      render(view)
+    end
+
+    topics =
+      Elixir.Registry.keys(DevilsDictionary.PubSub, view.pid)
+      |> Enum.filter(&String.starts_with?(&1, "evidence:"))
+
+    assert length(topics) == 2
+    assert length(Enum.uniq(topics)) == 2
+
     render(second)
 
     assert Repo.aggregate(

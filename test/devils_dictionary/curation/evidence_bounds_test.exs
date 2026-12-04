@@ -65,4 +65,37 @@ defmodule DevilsDictionary.Curation.EvidenceBoundsTest do
                assets: "/no/assets"
              )
   end
+
+  test "self-consistent hashes cannot authorize malformed locators" do
+    inv = F.inventory()
+    e = hd(inv.items)
+
+    for locator <- [
+          nil,
+          %{"path" => [], "start" => 0, "length" => 10},
+          %{"path" => ["text"], "start" => -1, "length" => 10},
+          %{"path" => ["text"], "start" => 0, "length" => 999}
+        ] do
+      spans =
+        Enum.map(e["spans"], fn span ->
+          span
+          |> Map.put("locator", locator)
+          |> Map.put(
+            "evidence_id",
+            DevilsDictionary.Curation.Digest.term(%{
+              "revision" => e["revision"],
+              "locator" => locator
+            })
+          )
+        end)
+
+      changed =
+        e
+        |> Map.put("spans", spans)
+        |> Map.put("evidence_sha256", DevilsDictionary.Curation.Digest.term(spans))
+
+      assert DevilsDictionary.Curation.Evidence.status(changed, ["sense:fixture"], F.now()) ==
+               "malformed_evidence"
+    end
+  end
 end

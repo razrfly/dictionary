@@ -29,18 +29,14 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
         held = Repo.get_by(EvidenceFetch, source_id: source.id, scope_key: key)
 
         cond do
-          held && held.state in ["queued", "running"] && later?(held.lease_until, now) ->
+          held && held.state in ["queued", "running"] &&
+              (active_job?(held) || later?(held.lease_until, now)) ->
             {:coalesced, held}
 
           held && later?(held.retry_after, now) && cached_payload?(held) ->
             {:cached, held}
 
-          Repo.aggregate(
-            from(f in EvidenceFetch,
-              where: f.state in ["queued", "running"] and f.lease_until > ^now
-            ),
-            :count
-          ) >= 100 ->
+          outstanding_count(now) >= 100 ->
             {:deferred, :queue_full}
 
           true ->
@@ -76,6 +72,37 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
     end
   end
 
+  defp active_job?(f) do
+    Repo.exists?(
+      from j in Oban.Job,
+        where:
+          j.worker == "DevilsDictionary.Sources.EvidenceFetchWorker" and
+            j.state in ["available", "scheduled", "executing", "retryable"],
+        where:
+          fragment("?->>'fetch_id' = ?", j.args, ^Integer.to_string(f.id)) and
+            fragment("?->>'generation' = ?", j.args, ^Integer.to_string(f.generation))
+    )
+  end
+
+  defp outstanding_count(now) do
+    [[count]] =
+      Repo.query!(
+        """
+          SELECT (SELECT count(*) FROM oban_jobs j
+            WHERE j.worker='DevilsDictionary.Sources.EvidenceFetchWorker'
+              AND j.state IN ('available','scheduled','executing','retryable')) +
+            (SELECT count(*) FROM evidence_fetches f WHERE f.state IN ('queued','running') AND f.lease_until>$1
+              AND NOT EXISTS(SELECT 1 FROM oban_jobs j
+                WHERE j.worker='DevilsDictionary.Sources.EvidenceFetchWorker'
+                  AND j.state IN ('available','scheduled','executing','retryable')
+                  AND j.args->>'fetch_id'=f.id::text AND j.args->>'generation'=f.generation::text))
+        """,
+        [now]
+      ).rows
+
+    count
+  end
+
   def fetch_crowd(term, ids, opts \\ []) do
     with {:ok, {status, fetch}} when status in [:admitted, :cached, :coalesced] <-
            admit("crowd", term, ids, Keyword.put(opts, :enqueue, false)) do
@@ -100,6 +127,9 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
         :coalesced ->
           {:error, :in_flight}
       end
+    else
+      {:ok, {:deferred, reason}} -> {:error, reason}
+      {:error, _} = error -> error
     end
   end
 
@@ -110,7 +140,7 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
       Repo.transaction(fn ->
         f = Repo.one!(from f in EvidenceFetch, where: f.id == ^id, lock: "FOR UPDATE")
 
-        if f.generation == generation && f.state == "queued" && later?(f.lease_until, now) do
+        if f.generation == generation && f.state == "queued" do
           {:run,
            Repo.update!(
              Ecto.Changeset.change(f, state: "running", lease_until: DateTime.add(now, 60))
@@ -141,7 +171,7 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
             _ -> {:error, :request_failed}
           end
 
-        finish(f, result, Keyword.get(opts, :now, DateTime.utc_now()))
+        finish(f, result, opts)
 
       _ ->
         {:error, :stale_fetch}
@@ -202,7 +232,14 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
     end)
   end
 
-  defp finish(f, result, now) do
+  defp finish(f, result, opts) do
+    clock =
+      if Keyword.has_key?(opts, :now),
+        do: fn -> Keyword.fetch!(opts, :now) end,
+        else: &DateTime.utc_now/0
+
+    now = clock.()
+
     Repo.transaction(fn ->
       current = Repo.one!(from r in EvidenceFetch, where: r.id == ^f.id, lock: "FOR UPDATE")
 
@@ -249,6 +286,11 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
             {"failed", "request_failed", nil, %{}, 60}
         end
 
+      if not later?(current.lease_until, clock.()), do: Repo.rollback(:stale_fetch)
+
+      if not Repo.get!(DevilsDictionary.Sources.Source, f.source_id).active,
+        do: Repo.rollback(:source_disabled)
+
       done =
         Repo.update!(
           Ecto.Changeset.change(current,
@@ -287,6 +329,47 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
 
       {:ok, _} ->
         {:error, :request_failed}
+
+      {:error, :identity_busy} ->
+        defer_identity_busy(f, clock.())
+
+      {:error, _} ->
+        {:error, :stale_fetch}
+    end
+  end
+
+  defp defer_identity_busy(f, now) do
+    result =
+      Repo.transaction(fn ->
+        current = Repo.one!(from r in EvidenceFetch, where: r.id == ^f.id, lock: "FOR UPDATE")
+
+        if current.generation != f.generation or current.state != "running" or
+             not later?(current.lease_until, now),
+           do: Repo.rollback(:stale_fetch)
+
+        done =
+          Repo.update!(
+            Ecto.Changeset.change(current,
+              state: "deferred",
+              outcome: "identity_busy",
+              retry_after: DateTime.add(now, 60),
+              lease_until: nil,
+              summary: %{"failure_code" => "identity_lock_busy"}
+            )
+          )
+
+        link_attempts(done, now)
+      end)
+
+    case result do
+      {:ok, _} ->
+        Phoenix.PubSub.broadcast(
+          DevilsDictionary.PubSub,
+          "evidence:" <> f.scope_key,
+          {:evidence_ready, f.lexeme_ids}
+        )
+
+        {:error, :identity_busy}
 
       {:error, _} ->
         {:error, :stale_fetch}
@@ -337,6 +420,13 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
     for kind <- ["crowd", "identity"] do
       key = Digest.term(%{ids: Enum.sort(Enum.uniq(ids)), kind: kind})
       Phoenix.PubSub.subscribe(DevilsDictionary.PubSub, "evidence:" <> key)
+    end
+  end
+
+  def unsubscribe(ids) do
+    for kind <- ["crowd", "identity"] do
+      key = Digest.term(%{ids: Enum.sort(Enum.uniq(ids)), kind: kind})
+      Phoenix.PubSub.unsubscribe(DevilsDictionary.PubSub, "evidence:" <> key)
     end
   end
 
@@ -400,6 +490,7 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
 
   defp cached_error("no_exact_definition"), do: :no_exact_definition
   defp cached_error("deferred_budget"), do: :budget_exhausted
+  defp cached_error("identity_busy"), do: :identity_busy
   defp cached_error(_), do: :request_failed
 
   defp cached_payload?(%{kind: "identity"}), do: true

@@ -54,7 +54,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
   alias DevilsDictionary.Discovery.PageEvidence
   alias DevilsDictionary.SourceIdentity.Entry
 
-  @adapter_version "commons.depicts.v1"
+  @adapter_version "commons.depicts.evidence.v2"
   @operation "depicts_qid_discovery"
 
   import DevilsDictionary.Discovery.Provider.Helpers,

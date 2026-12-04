@@ -53,7 +53,6 @@ for {key, endpoint} <- [
   Application.put_env(:devils_dictionary, key, config)
 end
 
-ctx = DevilsDictionary.Fixtures.seed_catalog!()
 unless Repo.config()[:port] == 5434, do: raise("dictionary private endpoint required")
 source_db = System.fetch_env!("DD_SOURCE_DATABASE")
 expected_cluster = System.fetch_env!("DD_EXPECTED_CLUSTER")
@@ -78,12 +77,21 @@ unless dbname == source_db and cluster == expected_cluster, do: raise("working i
 
 unless Repo.config()[:database] ==
          "devils_dictionary_test" <> System.fetch_env!("MIX_TEST_PARTITION") and
-         Repo.config()[:database] != source_db, do: raise("acceptance identity mismatch")
+         Repo.config()[:database] != source_db,
+       do: raise("acceptance identity mismatch")
 
 cohort =
   ~w(nepotism greed war love coward patience justice truth hope bestiality corruption scandal)
 
 new = ~w(bank solitude)
+
+[[target_name, target_cluster]] =
+  Repo.query!("SELECT current_database(),system_identifier::text FROM pg_control_system()", []).rows
+
+unless target_name == Repo.config()[:database] and target_cluster == expected_cluster,
+  do: raise("acceptance endpoint identity mismatch")
+
+ctx = DevilsDictionary.Fixtures.seed_catalog!()
 
 rows =
   Postgrex.query!(

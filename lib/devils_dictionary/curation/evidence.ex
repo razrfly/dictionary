@@ -100,11 +100,25 @@ defmodule DevilsDictionary.Curation.Evidence do
     is_list(spans) and length(spans) in 1..2 and
       Enum.all?(spans, fn span ->
         is_map(span) and is_binary(span["text"]) and String.length(span["text"]) in 1..600 and
+          valid_locator?(span) and
           span["sha256"] == Digest.sha256(span["text"]) and
           span["evidence_id"] ==
             Digest.term(%{"revision" => e["revision"], "locator" => span["locator"]})
       end) and e["evidence_sha256"] == Digest.term(spans)
   end
+
+  defp valid_locator?(%{
+         "locator" => %{"path" => path, "start" => start, "length" => size},
+         "text" => text,
+         "field" => field
+       }) do
+    is_list(path) and path != [] and
+      Enum.all?(path, &(is_binary(&1) or (is_integer(&1) and &1 >= 0))) and
+      is_integer(start) and start >= 0 and is_integer(size) and size in 1..600 and
+      size == String.length(text) and field == List.last(path)
+  end
+
+  defp valid_locator?(_), do: false
 
   def receipt(e) do
     e

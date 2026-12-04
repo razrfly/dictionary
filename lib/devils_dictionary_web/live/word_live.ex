@@ -919,8 +919,19 @@ defmodule DevilsDictionaryWeb.WordLive do
 
   def handle_info(:provision_word_evidence, socket) do
     page = socket.assigns.page
-    ids = Enum.map(page.headword.lexemes, & &1.id)
-    DevilsDictionary.Sources.EvidenceLifecycle.subscribe(ids)
+    ids = page.headword.lexemes |> Enum.map(& &1.id) |> Enum.uniq() |> Enum.sort()
+
+    socket =
+      if socket.assigns[:evidence_subscription_scope] == ids do
+        socket
+      else
+        if old = socket.assigns[:evidence_subscription_scope],
+          do: DevilsDictionary.Sources.EvidenceLifecycle.unsubscribe(old)
+
+        DevilsDictionary.Sources.EvidenceLifecycle.subscribe(ids)
+        assign(socket, :evidence_subscription_scope, ids)
+      end
+
     DevilsDictionary.Sources.EvidenceLifecycle.provision(page)
     {:noreply, socket}
   end

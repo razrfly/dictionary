@@ -30,8 +30,13 @@ first paint. Canonical sorted lexeme IDs, database advisory locks, a unique
 source/scope key and generation/lease fences coalesce concurrent visits. The
 private read-only preview suppresses admission. Source kill switches are checked
 before retrieval and again before commit. The admission queue is capped at 100;
-leases are 60 seconds. Identity retrieval is at most five published QIDs in one
+running leases are 60 seconds. Queued Oban generations remain coalesced through
+queue delays, and the cap counts actual outstanding jobs. Identity retrieval is at most five published QIDs in one
 request, with no parent walk, title search or inferred/manual fallback.
+
+On-visit materialization takes the complete identity lock set before source
+upserts. Newly discovered lock contention rolls the fenced transaction back and
+records an explicit identity_busy deferral; it does not retry HTTP inline.
 
 The new request ledger shares source budget and pacing with discovery and
 quotation verification. Every attempted HTTP call is charged, identity/crowd

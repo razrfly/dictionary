@@ -27,9 +27,11 @@ defmodule DevilsDictionary.Sources.EvidenceCoordinationTest do
   test "independent connections admit exactly one job for concurrent visits", c do
     parent = self()
 
+    supervisor = start_supervised!(Task.Supervisor)
+
     tasks =
       for _ <- 1..8 do
-        Task.async(fn ->
+        Task.Supervisor.async(supervisor, fn ->
           :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo, sandbox: false)
           send(parent, {:ready, self()})
 
@@ -112,6 +114,145 @@ defmodule DevilsDictionary.Sources.EvidenceCoordinationTest do
       assert payload["attribution"] == "Fixture contributor"
       refute Jason.encode!(payload) =~ secret
       assert String.starts_with?(key, "redacted-evidence:")
+    end
+  end
+
+  test "queue delay does not expire admission or grow generations", c do
+    now = DateTime.utc_now()
+
+    {:ok, {:admitted, f}} =
+      EvidenceLifecycle.admit("crowd", "coordination", [c.lex.object_id], now: now)
+
+    later = DateTime.add(now, 120)
+
+    assert {:ok, {:coalesced, same}} =
+             EvidenceLifecycle.admit("crowd", "coordination", [c.lex.object_id], now: later)
+
+    assert same.generation == f.generation
+
+    assert Repo.aggregate(
+             from(j in Oban.Job,
+               where: j.worker == "DevilsDictionary.Sources.EvidenceFetchWorker"
+             ),
+             :count
+           ) == 1
+
+    Req.Test.stub(Sources.CrowdEvidence, fn conn -> Req.Test.json(conn, %{"list" => []}) end)
+
+    assert {:error, :no_exact_definition} =
+             EvidenceLifecycle.perform(f.id, f.generation,
+               now: later,
+               req_options: [plug: {Req.Test, Sources.CrowdEvidence}]
+             )
+
+    assert Repo.get!(EvidenceFetch, f.id).state == "empty"
+  end
+
+  test "on-visit and typed nominee writers share identity locks before source rows", c do
+    qid = "Q900099"
+
+    raw =
+      put_in(
+        DevilsDictionary.Discovery.Conformance.human(qid, "Concurrent film fixture"),
+        ["claims", "P31"],
+        [%{"mainsnak" => %{"datavalue" => %{"value" => %{"id" => "Q11424"}}}, "rank" => "normal"}]
+      )
+
+    source = c.ctx.sources["wikidata"]
+    {:ok, _} = Sources.upsert_record(source, %{external_id: qid, raw: raw})
+
+    {:ok, _} =
+      Registry.create_sense(%{
+        lexeme_id: c.lex.object_id,
+        source_id: c.ctx.sources["wiktionary"].id,
+        external_key: "concurrent-published-qid",
+        gloss: "Synthetic published film identity.",
+        metadata: %{"wikidata" => [qid]}
+      })
+
+    {:ok, attrs} = DevilsDictionary.Examples.TypedNominees.classify(qid, raw)
+    parent = self()
+    supervisor = start_supervised!(Task.Supervisor)
+
+    writer =
+      Task.Supervisor.async(supervisor, fn ->
+        :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo, sandbox: false)
+
+        Repo.transaction(fn ->
+          Repo.query!("SELECT pg_advisory_xact_lock(hashtextextended($1,0))", ["wikidata:" <> qid])
+
+          send(parent, :writer_holds_qid)
+
+          receive do
+            :write -> :ok
+          end
+
+          {:ok, _} = Sources.upsert_record(source, %{external_id: qid, raw: raw})
+          DevilsDictionary.Examples.TypedNominees.mint!(qid, attrs, "work")
+        end)
+      end)
+
+    assert_receive :writer_holds_qid
+
+    visit =
+      Task.Supervisor.async(supervisor, fn ->
+        :ok = Ecto.Adapters.SQL.Sandbox.checkout(Repo, sandbox: false)
+        [[pid]] = Repo.query!("SELECT pg_backend_pid()", []).rows
+        send(parent, {:visit_backend, pid})
+
+        Repo.transaction(fn ->
+          Sources.VisitIdentity.commit([c.lex.object_id], %{qids: [qid], entities: %{qid => raw}})
+        end)
+      end)
+
+    assert_receive {:visit_backend, pid}
+    assert_blocked(pid, System.monotonic_time(:millisecond) + 5000)
+    send(writer.pid, :write)
+    assert {:ok, {_id, true}} = Task.await(writer, 10_000)
+    assert {:ok, %{"links_written" => 1}} = Task.await(visit, 10_000)
+
+    assert Repo.aggregate(
+             from(x in DevilsDictionary.Registry.ExternalIdentifier,
+               where:
+                 x.namespace == "wikidata" and x.external_id == ^qid and x.status == :verified
+             ),
+             :count
+           ) == 1
+  end
+
+  test "actual queued jobs keep the cap binding after leases would have expired", c do
+    for n <- 1..100 do
+      %{fetch_id: n, generation: 1}
+      |> Sources.EvidenceFetchWorker.new()
+      |> Oban.insert!()
+    end
+
+    now = DateTime.add(DateTime.utc_now(), 3600)
+
+    assert {:ok, {:deferred, :queue_full}} =
+             EvidenceLifecycle.admit("crowd", "coordination", [c.lex.object_id], now: now)
+
+    assert {:error, :queue_full} =
+             Sources.CrowdEvidence.fetch("coordination", [c.lex.object_id], now: now)
+
+    assert Repo.aggregate(EvidenceFetch, :count) == 0
+
+    assert Repo.aggregate(
+             from(j in Oban.Job,
+               where: j.worker == "DevilsDictionary.Sources.EvidenceFetchWorker"
+             ),
+             :count
+           ) == 100
+  end
+
+  defp assert_blocked(pid, deadline) do
+    [[blocked]] = Repo.query!("SELECT cardinality(pg_blocking_pids($1))>0", [pid]).rows
+
+    unless blocked do
+      assert System.monotonic_time(:millisecond) < deadline,
+             "visit did not reach shared identity lock"
+
+      assert_blocked(pid, deadline)
     end
   end
 end

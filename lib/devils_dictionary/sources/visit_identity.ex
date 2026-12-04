@@ -1,6 +1,7 @@
 defmodule DevilsDictionary.Sources.VisitIdentity do
   @moduledoc "Identifier-only on-visit resolution; at most five source-published absent QIDs, no parent walk."
-  alias DevilsDictionary.{Repo, Sources}
+  alias DevilsDictionary.{Repo, Sources, SourceIdentity}
+  alias DevilsDictionary.SourceIdentity.Entry
   alias DevilsDictionary.Absorb.{Linker, Materializer}
   alias DevilsDictionary.Absorb.Clients.Wikidata, as: Client
   alias DevilsDictionary.Absorb.Sources.Wikidata
@@ -51,16 +52,49 @@ defmodule DevilsDictionary.Sources.VisitIdentity do
     before = link_count(ids)
     source = Sources.get_source_by_slug!("wikidata")
 
-    for {qid, raw} <- entities do
-      {:ok, record} =
-        Sources.upsert_record(source, %{
-          external_id: qid,
-          url: "https://www.wikidata.org/wiki/" <> qid,
-          raw: Wikidata.trim(raw),
-          content_hash: SourceRecord.content_hash(raw)
-        })
+    records =
+      for {qid, raw} <- Enum.sort(entities) do
+        held = Repo.get_by(SourceRecord, source_id: source.id, external_id: qid)
 
-      {:ok, _} = Materializer.run(%{record | raw: Sources.raw(record)}, Wikidata)
+        %SourceRecord{
+          id: held && held.id,
+          source_id: source.id,
+          external_id: qid,
+          raw: Wikidata.trim(raw)
+        }
+      end
+
+    SourceIdentity.lock_entries(lock_entries(records))
+
+    stored =
+      for {qid, raw} <- Enum.sort(entities) do
+        {:ok, record} =
+          Sources.upsert_record(source, %{
+            external_id: qid,
+            url: "https://www.wikidata.org/wiki/" <> qid,
+            raw: Wikidata.trim(raw),
+            content_hash: SourceRecord.content_hash(raw)
+          })
+
+        %{record | raw: Sources.raw(record)}
+      end
+
+    # An absent source record may have been created by another writer between
+    # planning and upsert. Never block on a newly discovered key while holding
+    # record rows: rollback/defer so the other transaction can finish.
+    lock_entries(stored)
+    |> Enum.flat_map(&SourceIdentity.lock_keys/1)
+    |> Enum.uniq()
+    |> Enum.sort()
+    |> Enum.each(fn key ->
+      [[locked]] =
+        Repo.query!("SELECT pg_try_advisory_xact_lock(hashtextextended($1,0))", [key]).rows
+
+      if not locked, do: Repo.rollback(:identity_busy)
+    end)
+
+    for record <- stored do
+      {:ok, _} = Materializer.run(record, Wikidata)
     end
 
     stats = Linker.run_selected(%{lexeme_ids: ids})
@@ -72,6 +106,16 @@ defmodule DevilsDictionary.Sources.VisitIdentity do
       "links_written" => max(link_count(ids) - before, 0),
       "rungs" => Jason.decode!(Jason.encode!(stats.rungs))
     }
+  end
+
+  defp lock_entries(records) do
+    Enum.flat_map(records, fn record ->
+      {:ok, output} = Wikidata.materialize(record)
+
+      for row <- Map.get(output, :concepts, []) do
+        %Entry{identifiers: row.external_identifiers, source_record_id: record.id}
+      end
+    end)
   end
 
   defp link_count(ids) do
