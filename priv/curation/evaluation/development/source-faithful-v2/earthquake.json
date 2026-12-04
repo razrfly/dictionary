@@ -1,0 +1,13 @@
+{
+  "word": "earthquake",
+  "source_url": "https://earthquake.usgs.gov/earthquakes/events/1906calif/18april/casualties.php",
+  "retrieval_sha256": "07f10ebb7128551e0c2c5d61f0386d43431a0b30c2c744e6da02636fcd4f85ed",
+  "observed_at": "2026-12-04T19:04:28.323764+00:00",
+  "published_at": null,
+  "attribution": "U.S. Geological Survey, Casualties and damage after the 1906 Earthquake; retrospective official summary attributing an estimate to Gladys Hansen and Emmet Condon; publication date not supplied.",
+  "passages": [
+    "Gladys Hansen and Emmet Condon, after extensive research, estimated that over 3000 deaths were caused directly or indirectly by the catastrophe. The population of San Francisco at the time was about 400,000."
+  ],
+  "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown.",
+  "license": "Public-domain U.S. federal government text; hosting-site material excluded"
+}

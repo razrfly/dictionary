@@ -32,6 +32,49 @@ defmodule DevilsDictionary.Curation.Runtime.SourceFaithfulDevelopmentTest do
              DevelopmentEvidence.inventory("unseen-panel-case")
   end
 
+  test "repair comparison preserves five regression inventories and adds five declared source cases" do
+    alias DevilsDictionary.Curation.Runtime.RepairEvidence
+    cases = RepairEvidence.cases()
+    assert length(cases) == 10
+
+    for spec <- DevelopmentEvidence.cases() do
+      assert RepairEvidence.inventory(spec["word"]) == DevelopmentEvidence.inventory(spec["word"])
+    end
+
+    assert Enum.count(cases, &(&1["expected"] == "abstain")) == 2
+
+    for spec <- cases do
+      {:ok, inv} = RepairEvidence.inventory(spec["word"])
+      {:ok, frozen} = EvidencePacket.build(inv, now: DateTime.utc_now())
+      assert :ok == EvidencePacket.verify(frozen, inv, DateTime.utc_now())
+
+      if id = spec["required_candidate"],
+        do: assert(Enum.any?(frozen.packet["candidates"], &(&1["candidate_id"] == id)))
+
+      refute Jason.encode!(EvidencePacket.messages(frozen)) =~ spec["facts"]
+
+      response = %{
+        "message" => %{"content" => "{unfinished", "thinking" => "secret"},
+        "done_reason" => "length"
+      }
+
+      assert {:ok, captured} =
+               DevelopmentCapture.capture(frozen, response, 1000, RepairEvidence.version())
+
+      assert captured.dataset_hash == RepairEvidence.hash()
+      refute inspect(captured) =~ "secret"
+
+      assert {:error, :capture_not_authorized} =
+               DevelopmentCapture.capture(frozen, response, 1000, "caller-policy")
+    end
+
+    {:ok, inv} = RepairEvidence.inventory("desire")
+    {:ok, frozen} = EvidencePacket.build(inv, now: DateTime.utc_now())
+
+    assert {:error, :capture_not_authorized} =
+             DevelopmentCapture.capture(frozen, %{"message" => %{"content" => "{}"}}, 1000)
+  end
+
   test "v10 changes guidance, not schema, output bounds or independent validation" do
     {:ok, inv} = DevelopmentEvidence.inventory("war")
     {:ok, frozen} = EvidencePacket.build(inv, now: DateTime.utc_now())
