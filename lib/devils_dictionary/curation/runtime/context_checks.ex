@@ -30,7 +30,11 @@ defmodule DevilsDictionary.Curation.Runtime.ContextChecks do
   def measure(configs, messages, format, opts) do
     requests =
       Enum.map(configs, fn config ->
-        body = Ollama.request_body(config, messages, format)
+        rendered =
+          Keyword.get(opts, :messages, fn _config, original -> original end).(config, messages)
+
+        actual_format = if is_function(format, 1), do: format.(messages), else: format
+        body = Ollama.request_body(config, rendered, actual_format)
 
         %{
           body: body,
