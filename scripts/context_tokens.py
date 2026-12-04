@@ -54,6 +54,8 @@ def build(args):
                 raise ValueError("unexpected vocabulary difference")
             tokenizer.add_special_tokens([AddedToken(t, normalized=False, special=True) for t in missing])
         vocab = tokenizer.get_vocab()
+        if len(vocab) != len(tokens) or set(vocab) != set(tokens):
+            raise ValueError("vocabulary set mismatch")
         if any(vocab.get(t) != i for i,t in enumerate(tokens)):
             raise ValueError("token id mismatch")
         gm = gguf.fields["tokenizer.ggml.merges"].contents()
