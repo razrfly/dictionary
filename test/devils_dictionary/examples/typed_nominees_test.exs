@@ -84,6 +84,16 @@ defmodule DevilsDictionary.Examples.TypedNomineesTest do
   test "untyped, redirected and mismatched items never become manifest kinds" do
     assert {:permanent, _} = TypedNominees.classify("Q1", %{"id" => "Q2"})
     assert {:permanent, _} = TypedNominees.classify("Q1", %{"id" => "Q1", "claims" => %{}})
+
+    for class <- ["Q11424", "Q202866", "Q506240", "Q3305213", "Q571"] do
+      raw =
+        put_in(Conformance.human("Q900003", "Typed work fixture"), ["claims", "P31"], [
+          %{"mainsnak" => %{"datavalue" => %{"value" => %{"id" => class}}}, "rank" => "normal"}
+        ])
+
+      assert {:ok, %{kind: :work}} = TypedNominees.classify("Q900003", raw)
+    end
+
     assert :event == DevilsDictionary.Absorb.Sources.Wikidata.kind_from_classes(["Q645883"])
     assert :artifact == DevilsDictionary.Absorb.Sources.Wikidata.kind_from_classes(["Q8205328"])
   end
