@@ -151,4 +151,31 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycleTest do
 
     refute Jason.encode!(rows) =~ "secret"
   end
+
+  test "positive cooldown never extends the source passage's actual expiry", ctx do
+    now = DateTime.utc_now()
+    Req.Test.stub(CrowdEvidence, fn conn -> Req.Test.json(conn, response()) end)
+
+    {:ok, record} =
+      CrowdEvidence.fetch("love", [ctx.love.object_id],
+        now: now,
+        req_options: [plug: {Req.Test, CrowdEvidence}]
+      )
+
+    raw = Sources.raw(record) |> Map.put("expires_at", DateTime.to_iso8601(DateTime.add(now, 5)))
+
+    {:ok, _} =
+      Sources.upsert_record(ctx.crowd_source, %{external_id: record.external_id, raw: raw})
+
+    old = Repo.one!(EvidenceFetch)
+    assert DateTime.compare(old.retry_after, DateTime.add(now, 6)) == :gt
+
+    assert {:ok, {:admitted, fresh}} =
+             EvidenceLifecycle.admit("crowd", "love", [ctx.love.object_id],
+               now: DateTime.add(now, 6),
+               enqueue: false
+             )
+
+    assert fresh.generation == old.generation + 1
+  end
 end

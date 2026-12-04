@@ -33,7 +33,7 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
               (active_job?(held) || later?(held.lease_until, now)) ->
             {:coalesced, held}
 
-          held && later?(held.retry_after, now) && cached_payload?(held) ->
+          held && later?(held.retry_after, now) && cached_payload?(held, now) ->
             {:cached, held}
 
           outstanding_count(now) >= 100 ->
@@ -120,9 +120,10 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
           end
 
         :cached ->
-          if fetch.source_record_id && cached_payload?(fetch),
-            do: {:ok, Repo.get!(SourceRecord, fetch.source_record_id)},
-            else: {:error, cached_error(fetch.outcome)}
+          if fetch.source_record_id &&
+               cached_payload?(fetch, Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)),
+             do: {:ok, Repo.get!(SourceRecord, fetch.source_record_id)},
+             else: {:error, cached_error(fetch.outcome)}
 
         :coalesced ->
           {:error, :in_flight}
@@ -493,10 +494,22 @@ defmodule DevilsDictionary.Sources.EvidenceLifecycle do
   defp cached_error("identity_busy"), do: :identity_busy
   defp cached_error(_), do: :request_failed
 
-  defp cached_payload?(%{kind: "identity"}), do: true
-  defp cached_payload?(%{state: state}) when state in ["empty", "failed", "deferred"], do: true
-  defp cached_payload?(%{source_record_id: nil}), do: false
-  defp cached_payload?(f), do: is_map(Sources.raw(f.source_record_id))
+  defp cached_payload?(%{kind: "identity"}, _now), do: true
+
+  defp cached_payload?(%{state: state}, _now) when state in ["empty", "failed", "deferred"],
+    do: true
+
+  defp cached_payload?(%{source_record_id: nil}, _now), do: false
+
+  defp cached_payload?(f, now) do
+    with %{} = raw <- Sources.raw(f.source_record_id),
+         {:ok, expiry, _} <- DateTime.from_iso8601(raw["expires_at"] || "") do
+      later?(expiry, now)
+    else
+      _ -> false
+    end
+  end
+
   defp later?(nil, _), do: false
   defp later?(at, now), do: DateTime.compare(at, now) == :gt
 end
