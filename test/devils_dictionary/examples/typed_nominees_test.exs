@@ -74,6 +74,9 @@ defmodule DevilsDictionary.Examples.TypedNomineesTest do
     assert [%{"from" => "concept", "to" => "event"}] =
              Repo.reload!(held).metadata["classification_history"]
 
+    [history] = Repo.reload!(held).metadata["classification_history"]
+    assert history["wikidata_qid"] == "Q14665"
+    assert history["source_record_revision_id"] == record.current_revision.id
     revisions = Repo.aggregate(DevilsDictionary.Claims.AssertionRevision, :count)
     {:ok, second} = Seeder.run(file, scope, claim: fn _ -> flunk("repeat must not fetch") end)
     assert second.held == 3
