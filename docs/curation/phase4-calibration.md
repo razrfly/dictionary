@@ -148,3 +148,24 @@ working directory. Commands succeed with the existing external worktree specifie
 explicitly; no replacement checkout or internal database is created. The preserved
 7cb6f8d full-precommit log subsequently confirmed 19 doctests and 3,502 tests,
 zero failures. That result applies to that head, not to the subsequent v6 change.
+
+The first v6 lexical pair validly abstained on both artifacts; it cannot prove
+explanation quality. A second development pair added two exact spans of the
+actual Candide Chapter III opening (1918 edition, Gutenberg 19942), explicitly
+labelled satirical fiction, to the installed lexical inventory. The accepted v6
+reason was complete but incorrectly attributed a literal/figurative campaign
+contrast to those spans. This failed explanation is preserved.
+
+Experimental `evidence-selection-v7` adds candidate-local support: every clause
+and comparison must follow from that selection's cited spans, not background
+knowledge or uncited dictionary senses. Explain concrete passage content and its
+editorial value; preserve fiction/satire status. The independent completeness
+check and semantic review remain separate. This is a new development experiment,
+not qualification or a threshold change. Stale-source refusals retain their exact
+`packet_stale` disposition. Holdouts remain unconsumed.
+
+The helper recovery restored its missing desktop directory as an empty directory;
+no checkout/database was copied there. The executor rejected a symlinked writable
+root, so the newly created link was preserved under a separate name. Command and
+filesystem helpers both started afterward. Continue running project commands in
+the actual external worktree, not the empty helper directory.

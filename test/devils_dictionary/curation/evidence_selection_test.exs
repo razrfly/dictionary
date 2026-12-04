@@ -156,4 +156,33 @@ defmodule DevilsDictionary.Curation.EvidenceSelectionTest do
     assert EvidenceSelection.schema(frozen, "evidence-selection-v6") ==
              EvidenceSelection.schema(frozen, "evidence-selection-v5")
   end
+
+  test "v7 preserves candidate-local support guidance and stale-source refusal" do
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
+
+    [system, _] =
+      DevilsDictionary.Curation.Runtime.evidence_messages(
+        frozen,
+        dossier,
+        "evidence-selection-v7"
+      )
+
+    assert system.content =~ "selection's cited spans"
+    assert system.content =~ "not by uncited candidates"
+    assert system.content =~ "fictional/satirical status"
+
+    assert {:error, :packet_stale} =
+             EvidenceSelection.validate_contract(
+               %{"decision" => "abstain", "selected" => []},
+               frozen,
+               inv,
+               DateTime.add(F.now(), 86_400),
+               "evidence-selection-v7"
+             )
+
+    assert EvidenceSelection.schema(frozen, "evidence-selection-v7") ==
+             EvidenceSelection.schema(frozen, "evidence-selection-v6")
+  end
 end
