@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -435,6 +435,40 @@ defmodule DevilsDictionary.Curation.Runtime do
     case {result, validation, Keyword.get(opts, :review_pid)} do
       {{:ok, saved}, {:ok, %{review: review}}, pid} when is_pid(pid) ->
         send(pid, {:evidence_review, saved.id, review})
+
+      _ ->
+        :ok
+    end
+
+    case {result, Keyword.get(opts, :diagnostic_pid)} do
+      {{:ok, saved}, pid} when is_pid(pid) ->
+        if Map.has_key?(frozen, :evaluation) and
+             Enum.all?(
+               frozen.packet["candidates"],
+               &(&1["source"] == "wordnet" and is_nil(&1["expires_at"]) and
+                   get_in(&1, ["permitted_use", "license"]) == "CC BY 4.0")
+             ) do
+          content = get_in(response, ["message", "content"])
+
+          parsed =
+            if is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
+              do: Jason.decode(content),
+              else: :unavailable
+
+          send(
+            pid,
+            {:evidence_diagnostic, saved.id,
+             %{
+               final_output:
+                 case parsed do
+                   {:ok, output} -> output
+                   _ -> nil
+                 end,
+               source_basis: "installed WordNet CC BY 4.0; no expiring payload",
+               generation_stop: response["done_reason"]
+             }}
+          )
+        end
 
       _ ->
         :ok

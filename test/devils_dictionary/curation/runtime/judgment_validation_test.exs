@@ -264,4 +264,18 @@ defmodule DevilsDictionary.Curation.Runtime.JudgmentValidationTest do
            |> hd()
            |> get_in(["properties", "reason", "maxLength"]) == 200
   end
+
+  test "v5 bounds evidence references to the available span count" do
+    alias DevilsDictionary.Curation.EvidenceSelection
+    alias DevilsDictionary.Curation.Runtime.EvidencePacket
+    alias DevilsDictionary.SubstantiveEvidenceFixtures, as: F
+    {:ok, frozen} = EvidencePacket.build(F.inventory(), now: F.now())
+    %{"oneOf" => [selected, _]} = EvidenceSelection.schema(frozen, "evidence-selection-v5")
+    choices = selected["properties"]["selected"]["items"]["oneOf"]
+
+    for {schema, candidate} <- Enum.zip(choices, frozen.packet["candidates"]),
+        do: assert(schema["properties"]["evidence_ids"]["maxItems"] == length(candidate["spans"]))
+
+    assert selected["properties"]["selected"]["maxItems"] == 3
+  end
 end

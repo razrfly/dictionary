@@ -110,6 +110,15 @@ live policy or a qualified assignment. It keeps the 1,024-token output reserve,
 8K context, call deadline, budget and memory guards unchanged. Its quality tradeoff
 must be evaluated before freezing a qualification contract.
 
+The v4 development result still required shape rejection. Development-only
+`evidence-selection-v5` additionally bounds each evidence-ID array to that
+candidate's available span count; the validator already forbids repeated spans.
+This prevents generation from spending output tokens repeating the same reference.
+Opt-in parsed-final-output diagnostics are restricted to non-expiring installed
+WordNet CC BY 4.0 material. Hidden reasoning is never captured, and this exception
+cannot archive expiring provider payloads. These diagnostic results remain
+preparation evidence, not a qualification run.
+
 ## Before the matrix
 
 Run full precommit in a private test partition. Demonstrate a complete real

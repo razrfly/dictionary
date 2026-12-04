@@ -67,7 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def schema(packet, "evidence-selection-v1"), do: schema(packet)
 
   def schema(packet, contract)
-      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4) do
+      when contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5) do
     packet = if Map.has_key?(packet, :packet), do: packet.packet, else: packet
     base = schema(packet)
 
@@ -77,7 +77,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       |> put_in(["properties", "selected", "minItems"], 1)
 
     selected =
-      if contract in ~w(evidence-selection-v3 evidence-selection-v4) and
+      if contract in ~w(evidence-selection-v3 evidence-selection-v4 evidence-selection-v5) and
            packet["candidates"] != [] do
         choices =
           Enum.map(packet["candidates"], fn candidate ->
@@ -90,6 +90,16 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
               ["properties", "evidence_ids", "items", "enum"],
               Enum.map(candidate["spans"], & &1["evidence_id"])
             )
+            |> then(fn schema ->
+              if contract == "evidence-selection-v5",
+                do:
+                  put_in(
+                    schema,
+                    ["properties", "evidence_ids", "maxItems"],
+                    length(candidate["spans"])
+                  ),
+                else: schema
+            end)
           end)
 
         put_in(selected, ["properties", "selected", "items"], %{"oneOf" => choices})
@@ -98,7 +108,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
       end
 
     selected =
-      if contract == "evidence-selection-v4",
+      if contract in ~w(evidence-selection-v4 evidence-selection-v5),
         do: put_in(selected, ["properties", "selected", "maxItems"], 3),
         else: selected
 
@@ -134,7 +144,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
-  def validate_contract(output, frozen, inventory, now, "evidence-selection-v4") do
+  def validate_contract(output, frozen, inventory, now, contract)
+      when contract in ~w(evidence-selection-v4 evidence-selection-v5) do
     if is_map(output) and is_list(output["selected"]) and length(output["selected"]) <= 3,
       do: validate(output, frozen, inventory, now),
       else: {:error, :invalid_selection}
