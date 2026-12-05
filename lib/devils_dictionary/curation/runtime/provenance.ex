@@ -119,6 +119,12 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
 
   # The instruction is chosen, never defaulted: it is part of what the row
   # pins, and a new one is a new row.
+  defp known_contract("decoder-structural-v1", contract) do
+    if DevilsDictionary.Curation.Runtime.DecoderDiagnostic.known_contract?(contract),
+      do: :ok,
+      else: {:error, :unsupported_output_contract}
+  end
+
   defp known_contract(instruction, contract) do
     if contract == Contract.version(instruction) or
          (contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) and
@@ -128,7 +134,7 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
   end
 
   defp known_instruction(version) do
-    if version in Packet.instruction_versions() or
+    if version == "decoder-structural-v1" or version in Packet.instruction_versions() or
          Enum.any?(DevilsDictionary.Curation.Agents.PanelDossiers.all(), fn {_slug, m} ->
            m["template_version"] == version
          end),

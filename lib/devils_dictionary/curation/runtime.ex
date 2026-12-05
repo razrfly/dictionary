@@ -142,6 +142,35 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
+  @doc "Allowlisted synthetic decoder diagnostic through the existing comparison slot and safety guards."
+  def diagnose_decoder(config, frozen, opts) do
+    alias DevilsDictionary.Curation.Runtime.{DecoderDiagnostic, ContextChecks}
+
+    with false <-
+           Repo.exists?(
+             Ecto.Query.from(c in DevilsDictionary.Curation.Configuration,
+               where: not is_nil(c.editor_enabled_version_id)
+             )
+           ),
+         true <- Keyword.get(opts, :purpose) == :comparison,
+         ^config <- Repo.get(ModelConfig, config.id),
+         true <- DecoderDiagnostic.valid?(config, frozen),
+         {:ok, %{"all_fit" => true}} <-
+           ContextChecks.measure(
+             [config],
+             frozen.decoder_diagnostic.messages,
+             frozen.decoder_diagnostic.schema,
+             Keyword.fetch!(opts, :context_options)
+           ),
+         {:ok, retries} <- retries(opts),
+         :ok <- ready(config, opts),
+         {:ok, before} <- memory_ok(opts) do
+      admit_and_call(config, frozen, before, retries, opts)
+    else
+      _ -> {:refused, :invalid_decoder_diagnostic}
+    end
+  end
+
   def evidence_messages(frozen, dossier, contract \\ "evidence-selection-v1") do
     [system, user] = DevilsDictionary.Curation.Runtime.EvidencePacket.messages(frozen)
 
@@ -271,7 +300,21 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp call(attempt, config, frozen, before, opts, retries_left) do
     started = System.monotonic_time(:millisecond)
 
-    case Ollama.chat(config, call_messages(frozen), call_schema(frozen), opts) do
+    reply = Ollama.chat(config, call_messages(frozen), call_schema(frozen), opts)
+
+    if Map.has_key?(frozen, :decoder_diagnostic) and is_pid(Keyword.get(opts, :diagnostic_pid)) do
+      send(
+        opts[:diagnostic_pid],
+        {:decoder_exchange, attempt.id,
+         %{
+           request:
+             DevilsDictionary.Curation.Runtime.DecoderDiagnostic.request_body(config, frozen),
+           captured: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.capture(reply)
+         }}
+      )
+    end
+
+    case reply do
       {:ok, response} ->
         finish(
           attempt,
@@ -314,15 +357,22 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
+  defp call_messages(%{decoder_diagnostic: r}), do: r.messages
+
   defp call_messages(%{evaluation: %{dossier: dossier, contract: contract}} = frozen),
     do: evidence_messages(frozen, dossier, contract)
 
   defp call_messages(frozen), do: Packet.messages(frozen)
 
+  defp call_schema(%{decoder_diagnostic: r}), do: r.schema
+
   defp call_schema(%{evaluation: %{contract: contract}} = frozen),
     do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen, contract)
 
   defp call_schema(frozen), do: Contract.schema(frozen.packet)
+
+  defp validate_response(response, %{decoder_diagnostic: _} = frozen, opts),
+    do: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.validate(response, frozen, opts)
 
   defp validate_response(response, %{evaluation: %{reader: reader}} = frozen, opts) do
     alias DevilsDictionary.Curation.EvidenceSelection

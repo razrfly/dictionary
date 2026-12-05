@@ -2,7 +2,7 @@ defmodule DevilsDictionary.SubstantiveEvidenceFixtures do
   @moduledoc "Synthetic evidence only; no fabricated quotations attributed to real people."
   alias DevilsDictionary.Curation.Evidence
 
-  def now, do: ~U[2026-12-04 11:00:00Z]
+  def now, do: :persistent_term.get({__MODULE__, :now}, DateTime.utc_now())
 
   def cohort,
     do:
@@ -19,8 +19,8 @@ defmodule DevilsDictionary.SubstantiveEvidenceFixtures do
           "revision" => %{"table" => "fixture", "id" => id},
           "source_url" => "https://example.org/evidence/" <> id,
           "published_at" => nil,
-          "observed_at" => "2026-12-04T10:00:00Z",
-          "expires_at" => "2026-12-05T10:00:00Z",
+          "observed_at" => DateTime.to_iso8601(DateTime.add(now(), -3600)),
+          "expires_at" => DateTime.to_iso8601(DateTime.add(now(), 82_800)),
           "status" => "ok",
           "attribution" => "Synthetic fixture author",
           "permitted_use" => %{
