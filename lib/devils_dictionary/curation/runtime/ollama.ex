@@ -25,7 +25,7 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
 
   alias DevilsDictionary.Curation.Runtime.{Endpoint, ModelConfig}
 
-  @generation_options ~w(num_ctx num_predict temperature top_p top_k min_p seed repeat_penalty)
+  @generation_options ~w(num_ctx num_predict temperature top_p top_k min_p seed repeat_penalty presence_penalty frequency_penalty repeat_last_n)
 
   @doc "The runtime's version string."
   def version(opts \\ []) do

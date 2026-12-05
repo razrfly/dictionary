@@ -13,13 +13,15 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
       when version in [
              "source-faithful-development-v1",
              "source-faithful-development-v2",
-             "task-structure-development-v1"
+             "task-structure-development-v1",
+             "capability-development-v1"
            ] do
     dataset =
       case version do
         "source-faithful-development-v1" -> DevelopmentEvidence
         "source-faithful-development-v2" -> RepairEvidence
         "task-structure-development-v1" -> DevilsDictionary.Curation.Runtime.TaskEvidence
+        "capability-development-v1" -> DevilsDictionary.Curation.Runtime.CapabilityEvidence
       end
 
     with {:ok, inventory} <- dataset.inventory(frozen.packet["target"]["word"]),

@@ -583,7 +583,8 @@ defmodule DevilsDictionary.Curation.Runtime do
       when version in [
              "source-faithful-development-v1",
              "source-faithful-development-v2",
-             "task-structure-development-v1"
+             "task-structure-development-v1",
+             "capability-development-v1"
            ] and
              is_pid(pid) ->
         case DevilsDictionary.Curation.Runtime.DevelopmentCapture.capture(
