@@ -278,13 +278,60 @@ defmodule DevilsDictionary.Curation.Runtime do
   # ── the call ──────────────────────────────────────────────────────────────
 
   defp admit_and_call(config, frozen, before, retries, opts) do
+    DevilsDictionary.Curation.Runtime.Lifecycle.with_slot(opts, fn ->
+      admit_and_call_locked(config, frozen, before, retries, opts)
+    end)
+  end
+
+  defp admit_and_call_locked(config, frozen, before, retries, opts) do
     case Gateway.admit(config, frozen, opts) do
       {:ok, attempt} ->
         # Another caller's sweep releases an admitted attempt whose lease ran
         # out before it was dispatched. Nothing was sent (#221 A1).
         case Gateway.dispatch(attempt, opts) do
-          {:ok, attempt} -> call(attempt, config, frozen, before, opts, retries)
-          {:error, :stale} -> {:refused, :stale}
+          {:ok, attempt} ->
+            opts =
+              Keyword.put(
+                opts,
+                :operation_deadline,
+                System.monotonic_time(:millisecond) + Endpoint.get(:deadline_ms, opts)
+              )
+
+            case DevilsDictionary.Curation.Runtime.Residency.prepare(config, attempt, opts) do
+              {:ok, mode} ->
+                call(
+                  attempt,
+                  config,
+                  frozen,
+                  before,
+                  Keyword.put(opts, :residency_mode, mode),
+                  retries
+                )
+
+              {:uncertain, reason} ->
+                case Gateway.mark_uncertain(attempt, reason, opts) do
+                  {:ok, saved} -> {:uncertain, receipt(saved)}
+                  {:error, :stale} -> {:refused, :stale}
+                end
+
+              {:error, reason} ->
+                metrics = %{
+                  "memory_before" => before,
+                  "memory_after" => sample_memory(opts),
+                  "residency_verified" => false
+                }
+
+                settled(
+                  Gateway.fail_pre_dispatch(
+                    attempt,
+                    reason,
+                    Keyword.put(opts, :pre_dispatch_metrics, metrics)
+                  )
+                )
+            end
+
+          {:error, :stale} ->
+            {:refused, :stale}
         end
 
       {:replay, attempt} ->
@@ -503,6 +550,8 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp validate_response(response, frozen, opts), do: Contract.validate(response, frozen, opts)
 
   defp finish(attempt, response, frozen, before, wall_ms, opts) do
+    config = Repo.get!(ModelConfig, attempt.model_config_id)
+    residency = DevilsDictionary.Curation.Runtime.Residency.record(config, attempt, opts)
     validation = validate_response(response, frozen, opts)
 
     {outcome, result, reasons, observed} =
@@ -524,17 +573,27 @@ defmodule DevilsDictionary.Curation.Runtime do
         "wall_ms" => wall_ms,
         "thinking_tokens" => "unknown",
         "memory_before" => before,
-        "memory_after" => after_memory
+        "memory_after" => after_memory,
+        "residency_mode" => to_string(opts[:residency_mode]),
+        "residency_verified" => residency == :ok
       })
 
     result =
       Gateway.complete(
         attempt,
-        %{outcome: outcome, result: result, refusal_reasons: reasons, metrics: metrics},
+        %{
+          outcome: outcome,
+          result: result,
+          refusal_reasons: reasons,
+          metrics: metrics,
+          pause_reason:
+            if(residency == :ok,
+              do: memory_pause_reason(before, after_memory, opts),
+              else: :residency_unverified
+            )
+        },
         opts
       )
-
-    maybe_pause_for_memory(before, after_memory, opts)
 
     case {result, validation, Keyword.get(opts, :review_pid)} do
       {{:ok, saved}, {:ok, %{review: review}}, pid} when is_pid(pid) ->
@@ -655,26 +714,29 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp sample_memory(opts) do
     case Endpoint.system(opts).memory() do
       {:ok, m} ->
-        %{"swap_used_bytes" => m.swap_used_bytes, "free_percent" => m.free_percent}
+        Map.new(
+          Map.take(m, [:swap_used_bytes, :free_percent, :available_bytes, :total_bytes]),
+          fn {k, v} -> {Atom.to_string(k), v} end
+        )
 
       {:error, _} ->
         %{"unavailable" => true}
     end
   end
 
-  defp maybe_pause_for_memory(
+  defp memory_pause_reason(
          %{"swap_used_bytes" => a},
          %{"swap_used_bytes" => b, "free_percent" => free},
          opts
        ) do
     cond do
-      b - a >= Endpoint.get(:pause_swap_growth_bytes, opts) -> Gateway.pause(:swap_growth, opts)
-      free < Endpoint.get(:pause_min_free_percent, opts) -> Gateway.pause(:memory_pressure, opts)
-      true -> :ok
+      b - a >= Endpoint.get(:pause_swap_growth_bytes, opts) -> :swap_growth
+      free < Endpoint.get(:pause_min_free_percent, opts) -> :memory_pressure
+      true -> nil
     end
   end
 
-  defp maybe_pause_for_memory(_before, _after, _opts), do: :ok
+  defp memory_pause_reason(_before, _after, _opts), do: :memory_unverified
 
   # The instruction is the pinned config's. A packet frozen for another one
   # would be rendered under an instruction the config does not record.

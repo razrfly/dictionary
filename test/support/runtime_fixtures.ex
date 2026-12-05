@@ -78,6 +78,13 @@ defmodule DevilsDictionary.RuntimeFixtures do
   """
   def bind!(opts \\ []) do
     FakeSystem.put_file(Authority.path(opts), Jason.encode!(Authority.identity(opts)))
+
+    FakeSystem.ensure_runtime(
+      424_242,
+      DevilsDictionary.Curation.Runtime.Endpoint.get(:binary, opts),
+      Path.join(DevilsDictionary.Curation.Runtime.Endpoint.get(:run_dir, opts), "ollama.pid")
+    )
+
     opts
   end
 
@@ -86,6 +93,20 @@ defmodule DevilsDictionary.RuntimeFixtures do
     tag = config.model_name |> String.split(":") |> List.last()
     {body, _digest} = manifest(tag)
     FakeSystem.put_file(Readiness.manifest_path(config.model_name), body)
+
+    FakeSystem.put_file(
+      DevilsDictionary.Curation.Runtime.Residency.plan_path(config),
+      Jason.encode!(%{
+        "version" => "model-memory-plan-v1",
+        "config_hash" => config.config_hash,
+        "context_tokens" => config.generation["num_ctx"],
+        "load_peak_bytes" => 2 * 1024 ** 3,
+        "reuse_increment_bytes" => 256 * 1024 ** 2,
+        "basis_kind" => "estimate",
+        "basis_sha256" => Digest.sha256("synthetic fixture; not a host-capacity observation")
+      })
+    )
+
     config
   end
 
