@@ -63,6 +63,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def schema(packet, "evidence-selection-v12"), do: schema(packet, "evidence-selection-v10")
+
   def schema(packet, "evidence-selection-v11") do
     packet
     |> schema("evidence-selection-v10")
@@ -268,6 +270,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     [%{system | content: system.content <> guidance}, user]
   end
 
+  def guide_messages(messages, "evidence-selection-v12"),
+    do: guide_messages(messages, "evidence-selection-v11")
+
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
@@ -299,11 +304,11 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     case diagnostics(output, frozen, inventory, now) do
       [] ->
         cond do
-          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) and
+          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12) and
               length(output["selected"]) > 3 ->
             ["selection_limit"]
 
-          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) and
+          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12) and
               not Enum.all?(output["selected"], &complete_reason?(&1["reason"])) ->
             ["reason_incomplete"]
 
@@ -317,7 +322,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do

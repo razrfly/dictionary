@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -312,6 +312,19 @@ defmodule DevilsDictionary.Curation.Runtime do
            captured: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.capture(reply)
          }}
       )
+    end
+
+    if Map.has_key?(frozen, :evaluation) and is_pid(Keyword.get(opts, :diagnostic_pid)) do
+      case DevilsDictionary.Curation.Runtime.DevelopmentCapture.exchange(
+             frozen,
+             reply,
+             config,
+             Endpoint.get(:max_output_bytes, opts),
+             Keyword.get(opts, :development_capture)
+           ) do
+        {:ok, data} -> send(opts[:diagnostic_pid], {:source_exchange, attempt.id, data})
+        _ -> :ok
+      end
     end
 
     case reply do

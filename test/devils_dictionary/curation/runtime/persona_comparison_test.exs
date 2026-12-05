@@ -47,7 +47,7 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
         config!(
           dossier,
           "9b",
-          if(slug == "voltaire", do: "evidence-selection-v11", else: "evidence-selection-v1")
+          if(slug == "voltaire", do: "evidence-selection-v12", else: "evidence-selection-v1")
         )
 
       key = "evidence-#{slug}"
@@ -59,7 +59,7 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
           assert hd(request["messages"])["content"] =~ dossier["dossier"]["positive_example"]
 
           if slug == "voltaire" and request["model"] =~ "9b",
-            do: assert(Jason.encode!(request["format"]) =~ "pattern")
+            do: refute(Jason.encode!(request["format"]) =~ "pattern")
 
           packet = request["messages"] |> List.last() |> Map.fetch!("content") |> Jason.decode!()
           news = Enum.find(packet["candidates"], &(&1["kind"] == "news"))
