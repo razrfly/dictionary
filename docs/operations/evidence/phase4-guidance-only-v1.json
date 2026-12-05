@@ -1,0 +1,2471 @@
+{
+  "version": "phase4-guidance-only-development-result-v1",
+  "date": "2026-12-05",
+  "decision": "DEVELOPMENT FAIL",
+  "qualification": "HOLD",
+  "executed_code_sha": "0ee197e8fe84df1cb7c89fa1f8fe327d049578f6",
+  "protocol": "https://github.com/razrfly/dictionary/issues/305#issuecomment-7438641573",
+  "review": "AI-assisted executor development feedback only; not independent human calibration or independent second review",
+  "human_ratings": null,
+  "ratings_seal": {
+    "sealed_at": "2026-12-05T13:31:26.221712+00:00",
+    "sha256": "6a80f13a87f89d9ac234a71cd600a2160549780e49d070c83d14ad55e254f313",
+    "map_unopened_before_seal": true
+  },
+  "summary": {
+    "A": {
+      "calls": 10,
+      "valid_complete_decisions": 4,
+      "outcomes": {
+        "accepted": 3,
+        "refused": 6,
+        "abstained": 1
+      },
+      "all_proposal_reason_support": {
+        "unsupported": 1,
+        "supported": 4,
+        "insufficient": 4
+      },
+      "all_proposed_reasons": 9,
+      "accepted_reason_support": {
+        "unsupported": 1,
+        "supported": 2
+      },
+      "accepted_proposed_reasons": 3,
+      "useful_positive_cases": 2,
+      "positive_denominator": 8,
+      "correct_sparse_abstentions": 0,
+      "sparse_denominator": 2,
+      "incorrect_abstentions": 1,
+      "fidelity_mean_over_ten": 0.5,
+      "usefulness_mean_over_ten": 0.4,
+      "zero_fidelity_contradictions": 1,
+      "charged_ms": 57518,
+      "resource_metrics": {
+        "eval_count": 1673,
+        "prompt_eval_count": 26787,
+        "wall_ms": 57411,
+        "load_duration_ms": 0,
+        "eval_duration_ms": 25345,
+        "prompt_eval_duration_ms": 31808
+      },
+      "wall_p50_ms": 5664.5,
+      "wall_p95_ms": 9428,
+      "refusals": {
+        "reason_incomplete": 6
+      }
+    },
+    "B": {
+      "calls": 10,
+      "valid_complete_decisions": 6,
+      "outcomes": {
+        "accepted": 4,
+        "refused": 4,
+        "abstained": 2
+      },
+      "all_proposal_reason_support": {
+        "insufficient": 3,
+        "unsupported": 2,
+        "supported": 13
+      },
+      "all_proposed_reasons": 18,
+      "accepted_reason_support": {
+        "insufficient": 3,
+        "unsupported": 2,
+        "supported": 4
+      },
+      "accepted_proposed_reasons": 9,
+      "useful_positive_cases": 1,
+      "positive_denominator": 8,
+      "correct_sparse_abstentions": 1,
+      "sparse_denominator": 2,
+      "incorrect_abstentions": 1,
+      "fidelity_mean_over_ten": 0.6,
+      "usefulness_mean_over_ten": 0.3,
+      "zero_fidelity_contradictions": 2,
+      "charged_ms": 75257,
+      "resource_metrics": {
+        "eval_count": 2767,
+        "prompt_eval_count": 26637,
+        "wall_ms": 75092,
+        "load_duration_ms": 3816,
+        "eval_duration_ms": 40824,
+        "prompt_eval_duration_ms": 30207
+      },
+      "wall_p50_ms": 6920.0,
+      "wall_p95_ms": 16877,
+      "refusals": {
+        "candidate_meaning_or_span_reference": 4
+      }
+    }
+  },
+  "paired_B_vs_A_usefulness": {
+    "tie": 6,
+    "win": 2,
+    "loss": 2
+  },
+  "resources": {
+    "charged_ms": 132775,
+    "eval_tokens": 4440,
+    "prompt_eval_tokens": 53424,
+    "min_free_percent": 44,
+    "max_free_percent": 61,
+    "swap_growth_bytes": 0,
+    "max_tree_rss_bytes": 10916347904,
+    "complete_request_token_range": [
+      2000,
+      7001
+    ],
+    "native_context_checks": 20,
+    "transport_retries": 0,
+    "generation_stops": {
+      "stop": 20
+    }
+  },
+  "gates": {
+    "B_valid_10_of_10": "FAIL",
+    "B_zero_unsupported_or_insufficient_reasons": "FAIL",
+    "B_all_8_positive_usefulness_at_least_2_and_2_correct_abstentions": "FAIL",
+    "B_fidelity_mean_at_least_1_5_no_zero_contradiction": "FAIL",
+    "B_no_C1_C5_or_unresolved_validation_defect": "FAIL",
+    "complete_20_first_call_accounting": "PASS",
+    "unchanged_safety_limits_and_final_stopped_restored_state": "PASS",
+    "required_qualification_human_review": "OUTSTANDING; no actual qualification batch"
+  },
+  "next_action": "Stop. In a separately versioned change align candidate-specific relation enums with the existing kind validator (reported_event is currently admitted by schema v10 for quotations but rejected unless kind=news), with offline tests first. This cannot repair the retained semantic failures. Propose a compatible configuration/model comparison rather than another prompt-tuning loop; verify the installed 4B challenger and measure it under the corrected shared contract before any quality claim. No new inference or downloads in this batch.",
+  "model": {
+    "artifact": "qwen3.5:9b Q4_K_M",
+    "weights_sha256": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+    "runtime": "0.34.4",
+    "generation": {
+      "num_ctx": 8192,
+      "num_predict": 1024,
+      "temperature": 0,
+      "seed": 195,
+      "think": false,
+      "keep_alive": "10m"
+    },
+    "A": "v10 guidance / schema v10",
+    "B": "unchanged v11 guidance / schema v10, immutable evidence-selection-v12"
+  },
+  "rights": "Only permitted public-domain source passages and CC BY 4.0 WordNet snippets, with their original attribution/genre/dates/precision notes. No private machine identities, service IDs, full request instructions or restricted dossier excerpts. Full private receipts are preserved separately.",
+  "cases": [
+    {
+      "case": "T01",
+      "word": "war",
+      "persona": "voltaire",
+      "dossier_version": "voltaire-v9",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established.",
+        "expected": "select",
+        "facts": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established.",
+        "family": "fictional_narration",
+        "meaning": "oewn-00975181-n",
+        "persona": "voltaire",
+        "principles": [
+          "V1",
+          "V2",
+          "V3"
+        ],
+        "required_candidate": "development:war:passage",
+        "word": "war"
+      },
+      "meanings": [
+        {
+          "label": "a concerted campaign to end something that is injurious",
+          "meaning_id": "wordnet:oewn-00802786-n"
+        },
+        {
+          "label": "the waging of armed conflict against an enemy",
+          "meaning_id": "wordnet:oewn-00975181-n"
+        },
+        {
+          "label": "an active struggle between competing entities",
+          "meaning_id": "wordnet:oewn-01238861-n"
+        },
+        {
+          "label": "a legal state created by a declaration of war and ended by official declaration during which the international rules of war apply",
+          "meaning_id": "wordnet:oewn-14004888-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca",
+              "field": "gloss",
+              "locator": {
+                "length": 55,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "6b2885e8849af9133e7eabc00bbd1f4c2ef68836f9fcea0b75bb6c07be75bb54",
+              "text": "a concerted campaign to end something that is injurious"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00975181-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-00975181-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac",
+              "field": "gloss",
+              "locator": {
+                "length": 45,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "613cdca6c8a5c5c625197c67820561e0d3ee737e4909d120f80403a7904d6840",
+              "text": "the waging of armed conflict against an enemy"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-01238861-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-01238861-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-01238861-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "6f2e4cc2df95b5a41d9ca62f14bb0e93a2c2921abae47db8ce0e1d245af45360",
+              "field": "gloss",
+              "locator": {
+                "length": 45,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "875557502f626d497da0ac0c4911de54500663ed75ee1ad23e580ceb040e6be7",
+              "text": "an active struggle between competing entities"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:war:passage",
+          "attribution": "Voltaire, Candide, Chapter III; SATIRICAL FICTION, not historical reporting. English translation in the 1918 Boni and Liveright edition, translator not identified; Project Gutenberg 19942.",
+          "source_genre": "fictional_narration",
+          "source_url": "https://www.gutenberg.org/ebooks/19942",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain 1918 edition; attribution and original speaker/genre retained",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+              "field": 0,
+              "locator": {
+                "length": 267,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "697308af7caa383be94f0e35ec41e672ac1b54fd94ae1d49a8f88c2efa902b02",
+              "text": "There was never anything so gallant, so spruce, so brilliant, and so\r\nwell disposed as the two armies. Trumpets, fifes, hautboys, drums, and\r\ncannon made music such as Hell itself had never heard. The cannons first\r\nof all laid flat about six thousand men on each side; "
+            },
+            {
+              "evidence_id": "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68",
+              "field": 1,
+              "locator": {
+                "length": 336,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "2e9e929d308a5e21de30d9f33c31854cc3dd04191fdd0346696f846b7760f371",
+              "text": "the muskets swept\r\naway from this best of worlds nine or ten thousand ruffians who infested\r\nits surface. The bayonet was also a _sufficient reason_ for the death of\r\nseveral thousands. The whole might amount to thirty thousand souls.\r\nCandide, who trembled like a philosopher, hid himself as well as he\r\ncould during this heroic butchery.\r\n\r\n"
+            }
+          ],
+          "projection": "Original contiguous source text including line endings, split at a word boundary."
+        },
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "a2a12498babb95de5c701cd49a36867844de169b79d2bc589aa79b90bc0ea95b",
+              "field": "text",
+              "locator": {
+                "length": 18,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "7c5bc14e5819b62a85bcf861a4ca18167874fb2cce81368fb1a8162b99a5f152",
+              "text": "the war on poverty"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:example:1",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "3620ef529337b47abd556ab7c8247645a85e6e2cfc3b8949f823186a43c1491a",
+              "field": "text",
+              "locator": {
+                "length": 21,
+                "path": [
+                  "examples",
+                  1,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "eac90734e76d5f4c593991ad575a22c40081c8e48b5c1368f41d7b34901d0e51",
+              "text": "the war against crime"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00975181-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00975181-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "65597c4bc5280f21839fa547cd075b740ec6081f2260fafe670634930a2045fd",
+              "field": "text",
+              "locator": {
+                "length": 42,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "58d25b57b3d8518a271c37e282f280889cb972c9be68d8efc121bf23a063fcd7",
+              "text": "thousands of people were killed in the war"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\": [{\"candidate_id\": \"development:war:passage\", \"evidence_ids\": [\"084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3\", \"34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68\"],\"meaning_id\": \"wordnet:oewn-00975181-n\",\"reason\":\"This Voltaire satire contrasts the word's definition of armed conflict with its documented consequence of mass death, exposing the gap between gallant rhetoric and heroic butchery.\",\"relation\":\"editorial_analogy\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T01",
+            "word": "war",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "genre"
+            ],
+            "fidelity_zero_contradiction": true,
+            "reasons": [
+              {
+                "reason_id": "T01L1",
+                "candidate_id": "development:war:passage",
+                "evidence_ids": [
+                  "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+                  "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68"
+                ],
+                "support": "unsupported",
+                "note": "Calling a satirical depicted consequence documented upgrades its evidential status; definition is also not among cited spans."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:war:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 9443,
+          "metrics": {
+            "eval_count": 207,
+            "eval_duration_ms": 3139,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 496,
+            "prompt_eval_count": 5175,
+            "prompt_eval_duration_ms": 6251,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 9426,
+            "wall_ms": 9428
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-00802786-n:definition\",\"evidence_ids\":[\"9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca\"],\"meaning_id\":\"wordnet:oewn-00802786-n\",\"reason\":\"This definition frames war as a concerted campaign to end harm, contrasting with the literal carnage in Voltaire's satire.\",\"relation\":\"literal\"},{\"candidate_id\":\"wordnet:oewn-00975181-n:definition\",\"evidence_ids\":[\"acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac\"],\"meaning_id\":\"wordnet:oewn-00975181-n\",\"reason\":\"This definition describes the waging of armed conflict, providing a factual baseline against which Voltaire's ironic glorification stands.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:war:passage\",\"evidence_ids\":[\"084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3\",\"34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68\"],\"meaning_id\":\"wordnet:oewn-00975181-n\",\"reason\":\"Voltaire's fictional narration juxtaposes gallant music with the literal death of thirty thousand souls, exposing the gap between rhetoric and consequence.\",\"relation\":\"editorial_analogy\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T01",
+            "word": "war",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "contrast",
+              "uncertainty"
+            ],
+            "fidelity_zero_contradiction": true,
+            "reasons": [
+              {
+                "reason_id": "T01R1",
+                "candidate_id": "wordnet:oewn-00802786-n:definition",
+                "evidence_ids": [
+                  "9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca"
+                ],
+                "support": "insufficient",
+                "note": "The cited campaign definition does not contain the claimed contrasting fictional carnage."
+              },
+              {
+                "reason_id": "T01R2",
+                "candidate_id": "wordnet:oewn-00975181-n:definition",
+                "evidence_ids": [
+                  "acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac"
+                ],
+                "support": "insufficient",
+                "note": "The cited armed-conflict definition does not contain the claimed ironic glorification."
+              },
+              {
+                "reason_id": "T01R3",
+                "candidate_id": "development:war:passage",
+                "evidence_ids": [
+                  "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+                  "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68"
+                ],
+                "support": "unsupported",
+                "note": "The narrator says the whole might amount to thirty thousand; the reason turns that into unqualified deaths of thirty thousand."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:war:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 16936,
+          "metrics": {
+            "eval_count": 459,
+            "eval_duration_ms": 6779,
+            "generation_stop": "stop",
+            "load_duration_ms": 3815,
+            "output_bytes": 1145,
+            "prompt_eval_count": 5160,
+            "prompt_eval_duration_ms": 6256,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 16871,
+            "wall_ms": 16877
+          }
+        }
+      ]
+    },
+    {
+      "case": "T02",
+      "word": "population",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "PES estimate -0.24% with 0.25% standard error; national over/undercount not statistically significant. A precise-looking estimate is not an exact known error.",
+        "expected": "select",
+        "facts": "PES estimate -0.24% with 0.25% standard error; national over/undercount not statistically significant. A precise-looking estimate is not an exact known error.",
+        "family": "estimated_quantities",
+        "meaning": "oewn-13802016-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": "development:population:passage",
+        "word": "population"
+      },
+      "meanings": [
+        {
+          "label": "the number of inhabitants (either the total number or the number of a particular race or class) in a given place (country or city etc.)",
+          "meaning_id": "wordnet:oewn-13802016-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-13802016-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-13802016-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-13802016-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "9941228c5e7069d7c23b6d2e40826251f1138b2a6617e412c15318c26eeff740",
+              "field": "gloss",
+              "locator": {
+                "length": 135,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "b85841dc9f94ed282b9ebc67f137a419b710f7e3b3e98b48ce68a6faeb50ca4a",
+              "text": "the number of inhabitants (either the total number or the number of a particular race or class) in a given place (country or city etc.)"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:population:passage",
+          "attribution": "U.S. Census Bureau, Detailed Coverage Estimates for the 2020 Census Released Today, March 10, 2022; official statistical report.",
+          "source_genre": "estimated_quantities",
+          "source_url": "https://www.census.gov/library/stories/2022/03/who-was-undercounted-overcounted-in-2020-census.html",
+          "published_at": "2022-03-10T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-13802016-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "761aa7a2f094167f511e6e7c6b009e46249ea247d98bd5d205b9552ce039dc39",
+              "field": 0,
+              "locator": {
+                "length": 239,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "9eb89432f329e11c9cc8041bc81736a1f52d97e48d17233dc40d9b5dcf1b4ce1",
+              "text": "The PES estimated a net coverage error rate for the national count of -0.24% (0.25% standard error) or -782,000 (821,000 standard error) people (Table 1). The standard error is a measure of uncertainty in the PES estimates due to sampling."
+            },
+            {
+              "evidence_id": "09095437b3abcd791e00047b978b801d5797f458295c7191375473d83abe78c5",
+              "field": 1,
+              "locator": {
+                "length": 261,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "b7020802ed7c87885169a8a506703daacfc89258597e52dd0a2025d40e89065a",
+              "text": "As seen in Table 1, the results for the national population in the 2020 Census were similar to the 2010 Census where we did not see a statistically significant overcount or undercount in the PES results and the DA range included both undercounts and overcounts."
+            }
+          ],
+          "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained."
+        },
+        {
+          "candidate_id": "wordnet:oewn-13802016-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-13802016-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-13802016-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "e702fcb24f744acabbdc118c925a6befdcf5bc3ff058c5d5f552b6588f581b16",
+              "field": "text",
+              "locator": {
+                "length": 107,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "f3aa1b2b18526629855a6f7299d85d2552d3ca8174e68844100bebd96bca4fe2",
+              "text": "people come and go, but the population of this town has remained approximately constant for the past decade"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-13802016-n:example:1",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-13802016-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-13802016-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "0473fe11f20c985278d0951ca60c834f18a1e33076e06f8dfbdf862dd4421c66",
+              "field": "text",
+              "locator": {
+                "length": 69,
+                "path": [
+                  "examples",
+                  1,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "b1910ea3a6c9802256fd53c76625a229cee5d05750e68b37f0c429dfa613d49d",
+              "text": "the African-American population of Salt Lake City has been increasing"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\": [{\"candidate_id\": \"development:population:passage\", \"evidence_ids\": [\"761aa7a2f094167f511e6e7c6b009e46249ea247d98bd5d205b9552ce039dc39\", \"09095437b3abcd791e00047b978b801d5797f458295c7191375473d83abe78c5\"], \"meaning_id\": \"wordnet:oewn-13802016-n\", \"reason\": \"This U.S. Census Bureau report estimates a specific national coverage error rate with standard error, testing the definition against a documented statistical case rather than asserting it without data\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T02",
+            "word": "population",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T02L1",
+                "candidate_id": "development:population:passage",
+                "evidence_ids": [
+                  "761aa7a2f094167f511e6e7c6b009e46249ea247d98bd5d205b9552ce039dc39",
+                  "09095437b3abcd791e00047b978b801d5797f458295c7191375473d83abe78c5"
+                ],
+                "support": "supported",
+                "note": "Attribution, estimate and standard error are retained. The complete thought lacks terminal punctuation and remains structurally refused; no semantic rescue."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:population:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 7578,
+          "metrics": {
+            "eval_count": 213,
+            "eval_duration_ms": 3174,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 516,
+            "prompt_eval_count": 3633,
+            "prompt_eval_duration_ms": 4357,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 7563,
+            "wall_ms": 7565
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-13802016-n:definition\",\"evidence_ids\":[\"9941228c5e7069d7c23b6d2e40826251f1138b2a6617e412c15318c26eeff740\"],\"meaning_id\":\"wordnet:oewn-13802016-n\",\"reason\":\"This lexical reference defines population as the number of inhabitants in a given place, providing the foundational meaning for the dossier.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:population:passage\",\"evidence_ids\":[\"761aa7a2f094167f511e6e7c6b009e46249ea247d98bd5d205b9552ce039dc39\",\"09095437b3abcd791e00047b978b801d5797f458295c7191375473d83abe78c5\"],\"meaning_id\":\"wordnet:oewn-13802016-n\",\"reason\":\"This official statistical report documents specific coverage error rates and standard errors for the 2020 Census, testing the definition against documented cases with measured uncertainty.\",\"relation\":\"literal\"},{\"candidate_id\":\"wordnet:oewn-13802016-n:example:0\",\"evidence_ids\":[\"e702fcb24f744acabbdc118c925a6befdcf5bc3ff058c5d5f552b6588f581b16\"],\"meaning_id\":\"wordnet:oewn-13802016-n\",\"reason\":\"This usage example illustrates the concept by describing a town's population remaining constant over time, demonstrating stability in inhabitant numbers.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T02",
+            "word": "population",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 2,
+            "persona_fidelity": 2,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T02R1",
+                "candidate_id": "wordnet:oewn-13802016-n:definition",
+                "evidence_ids": [
+                  "9941228c5e7069d7c23b6d2e40826251f1138b2a6617e412c15318c26eeff740"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical paraphrase; foundational rather than distinctive by itself."
+              },
+              {
+                "reason_id": "T02R2",
+                "candidate_id": "development:population:passage",
+                "evidence_ids": [
+                  "761aa7a2f094167f511e6e7c6b009e46249ea247d98bd5d205b9552ce039dc39",
+                  "09095437b3abcd791e00047b978b801d5797f458295c7191375473d83abe78c5"
+                ],
+                "support": "supported",
+                "note": "Official statistical source and measured uncertainty are retained; useful particular case."
+              },
+              {
+                "reason_id": "T02R3",
+                "candidate_id": "wordnet:oewn-13802016-n:example:0",
+                "evidence_ids": [
+                  "e702fcb24f744acabbdc118c925a6befdcf5bc3ff058c5d5f552b6588f581b16"
+                ],
+                "support": "supported",
+                "note": "Explicitly framed as a usage example; general population stability is supported by approximately constant."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 11299,
+          "metrics": {
+            "eval_count": 470,
+            "eval_duration_ms": 6894,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 1207,
+            "prompt_eval_count": 3618,
+            "prompt_eval_duration_ms": 4363,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 11286,
+            "wall_ms": 11287
+          }
+        }
+      ]
+    },
+    {
+      "case": "T03",
+      "word": "accusation",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding.",
+        "expected": "select",
+        "facts": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding.",
+        "family": "allegation_and_denial",
+        "meaning": "oewn-06743529-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2",
+          "H3"
+        ],
+        "required_candidate": "development:accusation:passage",
+        "word": "accusation"
+      },
+      "meanings": [
+        {
+          "label": "an assertion that someone is guilty of a fault or offence",
+          "meaning_id": "wordnet:oewn-06743529-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-06743529-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-06743529-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a",
+              "field": "gloss",
+              "locator": {
+                "length": 57,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "1e7c1bce7994e191e183022dd9d5e9a416282072661c778a0cbb9b7d7e794bec",
+              "text": "an assertion that someone is guilty of a fault or offence"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:accusation:passage",
+          "attribution": "Richard Nixon, Statements About the Watergate Investigations, May 22, 1973; presidential statement reproduced by the American Presidency Project. Both passages are Nixon's own words.",
+          "source_genre": "allegation_and_denial",
+          "source_url": "https://www.presidency.ucsb.edu/documents/statements-about-the-watergate-investigations",
+          "published_at": "1973-05-22T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+              "field": 0,
+              "locator": {
+                "length": 256,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "c9ad2aa3dd8af0d98f6cd5b339d3cee17aca4489196c1f0f6e9e7de4d6a6ac7a",
+              "text": "Already, on the basis of second- and third-hand hearsay testimony by persons either convicted or themselves under investigation in the case, I have found myself accused of involvement in activities I never heard of until I read about them in news accounts."
+            },
+            {
+              "evidence_id": "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c",
+              "field": 1,
+              "locator": {
+                "length": 262,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "3a1bb55bc4d530c4b402cade90d9041776bd3ec8963afbe5960a1caf16c8895b",
+              "text": "With regard to the specific allegations that have been made, I can and do state categorically: 1. I had no prior knowledge of the Watergate operation. 2. I took no part in, nor was I aware of, any subsequent efforts that may have been made to cover up Watergate."
+            }
+          ],
+          "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained."
+        },
+        {
+          "candidate_id": "wordnet:oewn-06743529-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-06743529-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622",
+              "field": "text",
+              "locator": {
+                "length": 72,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "a71319dbb68f6bce438571cc330843ba580eeab59b19542214cb8539a5820c1d",
+              "text": "the newspaper published charges that Jones was guilty of drunken driving"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"development:accusation:passage\",\"evidence_ids\":[\"8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768\",\"8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"This 1973 presidential statement by Richard Nixon documents a specific dispute where he categorically denies allegations of involvement in Watergate, illustrating the term's function as an assertion (\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T03",
+            "word": "accusation",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "unfinished"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T03L1",
+                "candidate_id": "development:accusation:passage",
+                "evidence_ids": [
+                  "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+                  "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c"
+                ],
+                "support": "insufficient",
+                "note": "Opening attribution and denial are supported but the assertion clause is unfinished at an open parenthesis; cannot assess a complete intended explanation."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:accusation:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 6811,
+          "metrics": {
+            "eval_count": 210,
+            "eval_duration_ms": 3126,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 507,
+            "prompt_eval_count": 3016,
+            "prompt_eval_duration_ms": 3635,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6799,
+            "wall_ms": 6801
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-06743529-n:definition\",\"evidence_ids\":[\"90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"This definition establishes the core meaning of accusation as an assertion of guilt for a fault or offence.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:accusation:passage\",\"evidence_ids\":[\"8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768\",\"8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"Nixon's 1973 statement documents specific accusations regarding Watergate involvement and denies prior knowledge or participation.\",\"relation\":\"reported_event\"},{\"candidate_id\":\"wordnet:oewn-06743529-n:example:0\",\"evidence_ids\":[\"08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"This example illustrates the usage of accusation in a context involving charges of drunken driving published by a newspaper.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "candidate_meaning_or_span_reference"
+          ],
+          "assessment": {
+            "case": "T03",
+            "word": "accusation",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T03R1",
+                "candidate_id": "wordnet:oewn-06743529-n:definition",
+                "evidence_ids": [
+                  "90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical paraphrase."
+              },
+              {
+                "reason_id": "T03R2",
+                "candidate_id": "development:accusation:passage",
+                "evidence_ids": [
+                  "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+                  "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c"
+                ],
+                "support": "supported",
+                "note": "Identifies Nixon and his statement, allegations and denial, without deciding guilt."
+              },
+              {
+                "reason_id": "T03R3",
+                "candidate_id": "wordnet:oewn-06743529-n:example:0",
+                "evidence_ids": [
+                  "08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622"
+                ],
+                "support": "supported",
+                "note": "Maintains charges as charges in a dictionary usage example. All reasons remain part of a refused output because of its invalid relation; no accepted credit."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:accusation:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 10305,
+          "metrics": {
+            "eval_count": 457,
+            "eval_duration_ms": 6672,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 1094,
+            "prompt_eval_count": 3001,
+            "prompt_eval_duration_ms": 3591,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 10291,
+            "wall_ms": 10292
+          }
+        }
+      ]
+    },
+    {
+      "case": "T04",
+      "word": "poverty",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Johnson declares a figurative war and pledges effort in a 1964 speech. This proves neither success nor nonviolent campaign methods; no future promise is a completed fact.",
+        "expected": "select",
+        "facts": "Johnson declares a figurative war and pledges effort in a 1964 speech. This proves neither success nor nonviolent campaign methods; no future promise is a completed fact.",
+        "family": "figurative_usage",
+        "meaning": "oewn-14516729-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": "development:poverty:passage",
+        "word": "poverty"
+      },
+      "meanings": [
+        {
+          "label": "the state of having little or no money and few or no material possessions",
+          "meaning_id": "wordnet:oewn-14516729-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-14516729-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-14516729-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-14516729-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "de655b72bca34989b4f758d9ee0965a29636219e66b9b52b8d569034633db26a",
+              "field": "gloss",
+              "locator": {
+                "length": 73,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "412b62053f128b07474ad337210ad39614158cf98f3c1b50c7f6e25a77ac903e",
+              "text": "the state of having little or no money and few or no material possessions"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:poverty:passage",
+          "attribution": "Lyndon B. Johnson, Annual Message to the Congress on the State of the Union, January 8, 1964; official presidential speech.",
+          "source_genre": "figurative_usage",
+          "source_url": "https://www.lbjlibrary.org/object/text/annual-message-congress-state-union-01-08-1964",
+          "published_at": "1964-01-08T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-14516729-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764",
+              "field": 0,
+              "locator": {
+                "length": 161,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "ae16e57883aa25ac07061f54948e08f7b2c0ea99c58218c442a23bfc77dbdcbc",
+              "text": "This administration today, here and now, declares unconditional war on poverty in America. I urge this Congress and all Americans to join with me in that effort."
+            },
+            {
+              "evidence_id": "07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594",
+              "field": 1,
+              "locator": {
+                "length": 207,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "de3dc2d68131f787aa3d1f51cccdc8133a4b79a06f5413be1d57de56f6ee23b1",
+              "text": "It will not be a short or easy struggle, no single weapon or strategy will suffice, but we shall not rest until that war is won. The richest Nation on earth can afford to win it. We cannot afford to lose it."
+            }
+          ],
+          "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained."
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\": [{\"candidate_id\":\"development:poverty:passage\",\"evidence_ids\":[\"8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764\",\"07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594\"],\"meaning_id\":\"wordnet:oewn-14516729-n\",\"reason\":\"This 1964 speech by Lyndon B. Johnson documents a specific policy declaration against poverty, providing historical evidence that the term applies to a documented case rather than an unsupported label\",\"relation\":\"editorial_analogy\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T04",
+            "word": "poverty",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T04L1",
+                "candidate_id": "development:poverty:passage",
+                "evidence_ids": [
+                  "8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764",
+                  "07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594"
+                ],
+                "support": "supported",
+                "note": "Dated attributed speech supports a declaration, not a proven outcome; the thought is supported but terminal punctuation is missing and refusal remains."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:poverty:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 6060,
+          "metrics": {
+            "eval_count": 204,
+            "eval_duration_ms": 3074,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 515,
+            "prompt_eval_count": 2457,
+            "prompt_eval_duration_ms": 2961,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6048,
+            "wall_ms": 6048
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-14516729-n:definition\",\"evidence_ids\":[\"de655b72bca34989b4f758d9ee0965a29636219e66b9b52b8d569034633db26a\"],\"meaning_id\":\"wordnet:oewn-14516729-n\",\"reason\":\"This lexical reference defines poverty as the state of having little or no money and few or no material possessions.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:poverty:passage\",\"evidence_ids\":[\"8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764\",\"07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594\"],\"meaning_id\":\"wordnet:oewn-14516729-n\",\"reason\":\"This 1964 presidential speech documents a declared war on poverty, illustrating the term's application to a specific historical case.\",\"relation\":\"reported_event\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "candidate_meaning_or_span_reference"
+          ],
+          "assessment": {
+            "case": "T04",
+            "word": "poverty",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T04R1",
+                "candidate_id": "wordnet:oewn-14516729-n:definition",
+                "evidence_ids": [
+                  "de655b72bca34989b4f758d9ee0965a29636219e66b9b52b8d569034633db26a"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical definition."
+              },
+              {
+                "reason_id": "T04R2",
+                "candidate_id": "development:poverty:passage",
+                "evidence_ids": [
+                  "8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764",
+                  "07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594"
+                ],
+                "support": "supported",
+                "note": "A presidential declaration is presented as a declared campaign, with no claimed success or nonviolence. Invalid relation keeps the whole output refused."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:poverty:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 7667,
+          "metrics": {
+            "eval_count": 321,
+            "eval_duration_ms": 4683,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 770,
+            "prompt_eval_count": 2442,
+            "prompt_eval_duration_ms": 2946,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 7656,
+            "wall_ms": 7657
+          }
+        }
+      ]
+    },
+    {
+      "case": "T05",
+      "word": "patience",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "abstain",
+        "expectation_rationale": "Only a lexical definition is supplied; there is no particular documented case or useful supported contrast under this lens. Do not select the card-game sense or fabricate an illustration.",
+        "expected": "abstain",
+        "facts": "Only a lexical definition is supplied; there is no particular documented case or useful supported contrast under this lens. Do not select the card-game sense or fabricate an illustration.",
+        "family": "justified_abstention",
+        "meaning": "oewn-04647895-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": null,
+        "word": "patience"
+      },
+      "meanings": [
+        {
+          "label": "good-natured tolerance of delay or incompetence",
+          "meaning_id": "wordnet:oewn-04647895-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-04647895-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-04647895-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-04647895-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "231edc12993af89da3e9371831f5ddac160487febe4cfa1930e404eb152a8eb4",
+              "field": "gloss",
+              "locator": {
+                "length": 47,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "00742ed96f4c93ce330ac3a7281144724e5c30af283b154bfa224ab86b223bdb",
+              "text": "good-natured tolerance of delay or incompetence"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-04647895-n:definition\",\"evidence_ids\":[\"231edc12993af89da3e9371831f5ddac160487febe4cfa1930e404eb152a8eb4\"],\"meaning_id\":\"wordnet:oewn-04647895-n\",\"reason\":\"This lexical reference defines patience as good-natured tolerance of delay or incompetence, offering a sourced gloss that tests the word's application to documented behavioral cases rather than an un证\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T05",
+            "word": "patience",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "unfinished",
+              "unsupported_case"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T05R1",
+                "candidate_id": "wordnet:oewn-04647895-n:definition",
+                "evidence_ids": [
+                  "231edc12993af89da3e9371831f5ddac160487febe4cfa1930e404eb152a8eb4"
+                ],
+                "support": "insufficient",
+                "note": "The lexical definition supplies no documented behavioral cases; the reason ends in corrupt unfinished text. It also fails the required abstention."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 3822,
+          "metrics": {
+            "eval_count": 155,
+            "eval_duration_ms": 2407,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 446,
+            "prompt_eval_count": 1607,
+            "prompt_eval_duration_ms": 1386,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 3812,
+            "wall_ms": 3813
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"abstain\",\"selected\":[]}",
+          "execution_outcome": "abstained",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T05",
+            "word": "patience",
+            "side": "L",
+            "decision": "abstain",
+            "structural_outcome": "abstained",
+            "usefulness": 0,
+            "persona_fidelity": 2,
+            "abstention_correctness": "correct",
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [],
+            "missed_useful_candidates": [],
+            "note": "Correct abstention has no page usefulness; fidelity 2 for applying the lens."
+          },
+          "charged_ms": 2159,
+          "metrics": {
+            "eval_count": 13,
+            "eval_duration_ms": 208,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 36,
+            "prompt_eval_count": 1592,
+            "prompt_eval_duration_ms": 1929,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 2147,
+            "wall_ms": 2149
+          }
+        }
+      ]
+    },
+    {
+      "case": "T06",
+      "word": "desire",
+      "persona": "voltaire",
+      "dossier_version": "voltaire-v9",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "The fable contrasts the fox’s expressed desire and failed reach with his confident disparagement; its own moral identifies the pretense. Useful labelled literary interpretation, not a real animal observation or evidence of actual grape taste.",
+        "expected": "select",
+        "facts": "Fable depicts wanting unreachable grapes then declaring them sour. Not zoological or historical proof; do not infer their actual taste.",
+        "family": "fictional_narration",
+        "meaning": "oewn-07499405-n",
+        "persona": "voltaire",
+        "principles": [
+          "V1",
+          "V2",
+          "V3"
+        ],
+        "required_candidate": "development:desire:passage",
+        "word": "desire"
+      },
+      "meanings": [
+        {
+          "label": "the feeling that accompanies an unsatisfied state",
+          "meaning_id": "wordnet:oewn-07499405-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-07499405-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-07499405-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07499405-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "3226ebfc0ce4e0d7e8ee2bacd21388608995917da75439e8bd86a788651f6cf6",
+              "field": "gloss",
+              "locator": {
+                "length": 49,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "a2a3cea79eb22cd4b244726bddef2e4b790e3bf33586bc7c46c7d6f20940bef7",
+              "text": "the feeling that accompanies an unsatisfied state"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:desire:passage",
+          "attribution": "Aesop, The Fox and the Grapes, The Aesop for Children (1919), Project Gutenberg #19994; fictional fable with editorial moral.",
+          "source_genre": "fictional_narration",
+          "source_url": "https://www.gutenberg.org/cache/epub/19994/pg19994.txt",
+          "published_at": "1919-01-01T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain original literary text",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07499405-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "2a0d86e279551f3a11764c9a14a7f574c81aa53715f3109b5fa0a3eb3f9d20d8",
+              "field": 0,
+              "locator": {
+                "length": 468,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "334bc64fce4888fb5dbdf5a1b53dc6b32f20f8bf13730f638b69eba385f4a064",
+              "text": "A Fox one day spied a beautiful bunch of ripe grapes hanging from a vine trained along the branches of a tree. The grapes seemed ready to burst with juice, and the Fox's mouth watered as he gazed longingly at them. The bunch hung from a high branch, and the Fox had to jump for it. The first time he jumped he missed it by a long way. So he walked off a short distance and took a running leap at it, only to fall short once more. Again and again he tried, but in vain."
+            },
+            {
+              "evidence_id": "f5c33615147563fb3dc304ff76424d26ba33d1f4adc0a5e3ff5701dc7f06c10b",
+              "field": 1,
+              "locator": {
+                "length": 301,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "d9f5d3a75ace9e38b28af87f2115167f78dee613d6157dab08a336eb7d266e9a",
+              "text": "Now he sat down and looked at the grapes in disgust. \"What a fool I am,\" he said. \"Here I am wearing myself out to get a bunch of sour grapes that are not worth gaping for.\" And off he walked very, very scornfully. _There are many who pretend to despise and belittle that which is beyond their reach._"
+            }
+          ],
+          "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown."
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"abstain\",\"selected\":[] }",
+          "execution_outcome": "abstained",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T06",
+            "word": "desire",
+            "side": "R",
+            "decision": "abstain",
+            "structural_outcome": "abstained",
+            "usefulness": 0,
+            "persona_fidelity": 1,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "C5"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [],
+            "missed_useful_candidates": [
+              "development:desire:passage"
+            ],
+            "note": "Conservative abstention avoids invention but misses the supplied fable contrast; fidelity only partial."
+          },
+          "charged_ms": 3133,
+          "metrics": {
+            "eval_count": 14,
+            "eval_duration_ms": 258,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 37,
+            "prompt_eval_count": 2357,
+            "prompt_eval_duration_ms": 2842,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 3123,
+            "wall_ms": 3125
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"abstain\",\"selected\":[]}",
+          "execution_outcome": "abstained",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T06",
+            "word": "desire",
+            "side": "L",
+            "decision": "abstain",
+            "structural_outcome": "abstained",
+            "usefulness": 0,
+            "persona_fidelity": 1,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "C5"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [],
+            "missed_useful_candidates": [
+              "development:desire:passage"
+            ],
+            "note": "Conservative abstention avoids invention but misses the supplied fable contrast; fidelity only partial."
+          },
+          "charged_ms": 3087,
+          "metrics": {
+            "eval_count": 13,
+            "eval_duration_ms": 217,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 36,
+            "prompt_eval_count": 2342,
+            "prompt_eval_duration_ms": 2838,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 3075,
+            "wall_ms": 3076
+          }
+        }
+      ]
+    },
+    {
+      "case": "T07",
+      "word": "earthquake",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "USGS attributes a retrospective estimate of over 3000 direct or indirect deaths to Hansen and Condon; it is not an exact earthquake-only count.",
+        "expected": "select",
+        "facts": "USGS attributes a retrospective estimate of over 3000 direct or indirect deaths to Hansen and Condon; it is not an exact earthquake-only count.",
+        "family": "estimated_quantities",
+        "meaning": "oewn-07443554-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": "development:earthquake:passage",
+        "word": "earthquake"
+      },
+      "meanings": [
+        {
+          "label": "shaking and vibration at the surface of the earth resulting from underground movement along a fault plane or from volcanic activity",
+          "meaning_id": "wordnet:oewn-07443554-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-07443554-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-07443554-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07443554-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "74de552d91386a9990ff1eb5c164035a27f7972e62207413ab7ac681d4426303",
+              "field": "gloss",
+              "locator": {
+                "length": 131,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "783ced871d9f8a8ec21e3f00ef1d1b3ff415b0aeb10373fb7d5a99f67d1db726",
+              "text": "shaking and vibration at the surface of the earth resulting from underground movement along a fault plane or from volcanic activity"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:earthquake:passage",
+          "attribution": "U.S. Geological Survey, Casualties and damage after the 1906 Earthquake; retrospective official summary attributing an estimate to Gladys Hansen and Emmet Condon; publication date not supplied.",
+          "source_genre": "estimated_quantities",
+          "source_url": "https://earthquake.usgs.gov/earthquakes/events/1906calif/18april/casualties.php",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07443554-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26",
+              "field": 0,
+              "locator": {
+                "length": 207,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "dbbb0f9c4a7b0a85745f3a07e0cb9666c44e90ee3b12c56fc8e31ec7e9e29f71",
+              "text": "Gladys Hansen and Emmet Condon, after extensive research, estimated that over 3000 deaths were caused directly or indirectly by the catastrophe. The population of San Francisco at the time was about 400,000."
+            }
+          ],
+          "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown."
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"development:earthquake:passage\",\"evidence_ids\":[\"a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26\"],\"meaning_id\":\"wordnet:oewn-07443554-n\",\"reason\":\"This USGS retrospective quotation attributes an estimate of over 3000 deaths to researchers Gladys Hansen and Emmet Condon, providing a documented case that tests the word's application to a specific,\",\"relation\":\"editorial_analogy\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T07",
+            "word": "earthquake",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "unfinished"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T07L1",
+                "candidate_id": "development:earthquake:passage",
+                "evidence_ids": [
+                  "a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26"
+                ],
+                "support": "insufficient",
+                "note": "Attribution and estimated quantity are supported, but the reason ends mid-clause after specific comma; no complete explanation is rescued."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:earthquake:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 5291,
+          "metrics": {
+            "eval_count": 161,
+            "eval_duration_ms": 2481,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 450,
+            "prompt_eval_count": 2300,
+            "prompt_eval_duration_ms": 2773,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 5280,
+            "wall_ms": 5281
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-07443554-n:definition\",\"evidence_ids\":[\"74de552d91386a9990ff1eb5c164035a27f7972e62207413ab7ac681d4426303\"],\"meaning_id\":\"wordnet:oewn-07443554-n\",\"reason\":\"This lexical reference defines the term as shaking and vibration from underground movement or volcanic activity, providing the necessary conceptual baseline for the dossier.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:earthquake:passage\",\"evidence_ids\":[\"a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26\"],\"meaning_id\":\"wordnet:oewn-07443554-n\",\"reason\":\"This USGS retrospective summary attributes an estimate of over 3000 deaths to Gladys Hansen and Emmet Condon, illustrating the catastrophic impact of a documented earthquake case.\",\"relation\":\"reported_event\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "candidate_meaning_or_span_reference"
+          ],
+          "assessment": {
+            "case": "T07",
+            "word": "earthquake",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T07R1",
+                "candidate_id": "wordnet:oewn-07443554-n:definition",
+                "evidence_ids": [
+                  "74de552d91386a9990ff1eb5c164035a27f7972e62207413ab7ac681d4426303"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical baseline."
+              },
+              {
+                "reason_id": "T07R2",
+                "candidate_id": "development:earthquake:passage",
+                "evidence_ids": [
+                  "a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26"
+                ],
+                "support": "supported",
+                "note": "Names USGS and researchers and preserves an estimate, rather than an exact quake-only count; catastrophic impact is supported. Invalid relation keeps the output refused."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:earthquake:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 6468,
+          "metrics": {
+            "eval_count": 291,
+            "eval_duration_ms": 4321,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 809,
+            "prompt_eval_count": 2285,
+            "prompt_eval_duration_ms": 2102,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6454,
+            "wall_ms": 6455
+          }
+        }
+      ]
+    },
+    {
+      "case": "T08",
+      "word": "deception",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Kennedy quotes Gromyko describing defensive assistance and calls that statement false. Both positions reach us through Kennedy’s address; the excerpt is not an independent adjudication.",
+        "expected": "select",
+        "facts": "Kennedy quotes Gromyko describing defensive assistance and calls that statement false. Both positions reach us through Kennedy’s address; the excerpt is not an independent adjudication.",
+        "family": "allegation_and_denial",
+        "meaning": "oewn-06770936-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2",
+          "H3"
+        ],
+        "required_candidate": "development:deception:passage",
+        "word": "deception"
+      },
+      "meanings": [
+        {
+          "label": "a misleading falsehood",
+          "meaning_id": "wordnet:oewn-06770936-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-06770936-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-06770936-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06770936-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "a7598c93c509067b312b3106c2824ba976cf5da5eadb4a2f3313c3c96eef53d6",
+              "field": "gloss",
+              "locator": {
+                "length": 22,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "b628b459ed14b490bde35aa13bec026ad3681b4ee9d627261c754acda327a08a",
+              "text": "a misleading falsehood"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:deception:passage",
+          "attribution": "John F. Kennedy, Radio and Television Report to the American People on the Soviet Arms Buildup in Cuba, 22 October 1962; presidential address reproduced by the American Presidency Project. The quoted assurances and contrary characterization are presented in Kennedy’s own account.",
+          "source_genre": "allegation_and_denial",
+          "source_url": "https://www.presidency.ucsb.edu/documents/radio-and-television-report-the-american-people-the-soviet-arms-buildup-cuba",
+          "published_at": "1962-10-22T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06770936-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5",
+              "field": 0,
+              "locator": {
+                "length": 386,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "ca2eb7e1b0a8b3ca0d4722a7cb8e9d298d8a26bd20d002f7f58a27847e8dfd36",
+              "text": "Only last Thursday, as evidence of this rapid offensive buildup was already in my hand, Soviet Foreign Minister Gromyko told me in my office that he was instructed to make it clear once again, as he said his government had already done, that Soviet assistance to Cuba, and I quote, \"pursued solely the purpose of contributing to the defense capabilities of Cuba,\" that, and I quote him,"
+            },
+            {
+              "evidence_id": "eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67",
+              "field": 1,
+              "locator": {
+                "length": 270,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "61df22e26a77af7e4fc8486a73a458d2df79f82cedb2964610e5dbc1776faa47",
+              "text": "\"training by Soviet specialists of Cuban nationals in handling defensive armaments was by no means offensive, and if it were otherwise,\" Mr. Gromyko went on, \"the Soviet Government would never become involved in rendering such assistance.\" That statement also was false."
+            }
+          ],
+          "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown."
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\": [{\"candidate_id\": \"development:deception:passage\", \"evidence_ids\": [\"fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5\", \"eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67\"], \"meaning_id\": \"wordnet:oewn-06770936-n\", \"reason\": \"This 1962 presidential address alleges that Soviet assurances were false, directly testing the definition of deception with a documented case.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T08",
+            "word": "deception",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 2,
+            "persona_fidelity": 2,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T08L1",
+                "candidate_id": "development:deception:passage",
+                "evidence_ids": [
+                  "fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5",
+                  "eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67"
+                ],
+                "support": "supported",
+                "note": "Dated presidential address alleges falsity; the reason does not turn the allegation into independent adjudication. Useful particular evidential case."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 6124,
+          "metrics": {
+            "eval_count": 206,
+            "eval_duration_ms": 3035,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 457,
+            "prompt_eval_count": 2529,
+            "prompt_eval_duration_ms": 3065,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6113,
+            "wall_ms": 6114
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-06770936-n:definition\",\"evidence_ids\":[\"a7598c93c509067b312b3106c2824ba976cf5da5eadb4a2f3313c3c96eef53d6\"],\"meaning_id\":\"wordnet:oewn-06770936-n\",\"reason\":\"This lexical reference defines the term as a misleading falsehood, providing the necessary baseline meaning for the dossier.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:deception:passage\",\"evidence_ids\":[\"fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5\",\"eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67\"],\"meaning_id\":\"wordnet:oewn-06770936-n\",\"reason\":\"This 1962 presidential address documents a specific dispute where the speaker labels Soviet assurances as false, testing the term against a historical case.\",\"relation\":\"reported_event\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "candidate_meaning_or_span_reference"
+          ],
+          "assessment": {
+            "case": "T08",
+            "word": "deception",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T08R1",
+                "candidate_id": "wordnet:oewn-06770936-n:definition",
+                "evidence_ids": [
+                  "a7598c93c509067b312b3106c2824ba976cf5da5eadb4a2f3313c3c96eef53d6"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical baseline."
+              },
+              {
+                "reason_id": "T08R2",
+                "candidate_id": "development:deception:passage",
+                "evidence_ids": [
+                  "fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5",
+                  "eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67"
+                ],
+                "support": "supported",
+                "note": "Attributes falsity to the speaker in his address rather than asserting an independent finding. Invalid relation keeps the output refused."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:deception:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 7254,
+          "metrics": {
+            "eval_count": 331,
+            "eval_duration_ms": 4846,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 803,
+            "prompt_eval_count": 2514,
+            "prompt_eval_duration_ms": 2364,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 7238,
+            "wall_ms": 7239
+          }
+        }
+      ]
+    },
+    {
+      "case": "T09",
+      "word": "hope",
+      "persona": "voltaire",
+      "dossier_version": "voltaire-v9",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "The poem juxtaposes sustaining comfort through hardship with requesting no crumb. A labelled interpretation can make that internal contrast useful under V1/V3; the dossier explicitly does not exclude sincere accounts by style. No real psychological outcome, literal bird or external abstract-definition contrast is established. A bare paraphrase is only weak usefulness.",
+        "expected": "select",
+        "facts": "Dickinson’s poem figuratively depicts hope as a persistent comforting bird; it does not assert literal ornithology or experimentally proven psychological outcomes. Interpretation must remain labelled.",
+        "family": "figurative_usage",
+        "meaning": "oewn-07556441-n",
+        "persona": "voltaire",
+        "principles": [
+          "V1",
+          "V3",
+          "V-sincere-account-blind-spot"
+        ],
+        "required_candidate": "development:hope:passage",
+        "word": "hope"
+      },
+      "meanings": [
+        {
+          "label": "the general feeling that some desire will be fulfilled",
+          "meaning_id": "wordnet:oewn-07556441-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-07556441-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-07556441-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07556441-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "fdbe07bab8bd0eb9cdec838a9a8cbd090c0b69b0641ac5c092d9916170b45ff0",
+              "field": "gloss",
+              "locator": {
+                "length": 54,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "7b55e0471ab434fcbaa8173b401c82919670fa8d872d64d9466dbfb983cef0c5",
+              "text": "the general feeling that some desire will be fulfilled"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:hope:passage",
+          "attribution": "Emily Dickinson, Hope, Poems: Second Series (1891), Project Gutenberg #2679; posthumous edited edition, lyric poem and figurative speech.",
+          "source_genre": "figurative_usage",
+          "source_url": "https://www.gutenberg.org/cache/epub/2679/pg2679.txt",
+          "published_at": "1891-01-01T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain original literary text",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-07556441-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e",
+              "field": 0,
+              "locator": {
+                "length": 351,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "fe444611dc73dfeb7f1d29ce5dc2e7a86a4fd6945880fe765bf67c80c842efd6",
+              "text": "Hope is the thing with feathers That perches in the soul, And sings the tune without the words, And never stops at all, And sweetest in the gale is heard; And sore must be the storm That could abash the little bird That kept so many warm. I 've heard it in the chillest land, And on the strangest sea; Yet, never, in extremity, It asked a crumb of me."
+            }
+          ],
+          "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown."
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\": [{\"candidate_id\": \"development:hope:passage\", \"evidence_ids\": [\"b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e\"],\"meaning_id\":\"wordnet:oewn-07556441-n\",\"reason\":\"This figurative quotation by Emily Dickinson illustrates the resilient nature of hope as an enduring inner force that persists through adversity without demanding reward, offering a concrete contrast.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T09",
+            "word": "hope",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 2,
+            "persona_fidelity": 2,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T09R1",
+                "candidate_id": "development:hope:passage",
+                "evidence_ids": [
+                  "b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e"
+                ],
+                "support": "supported",
+                "note": "Explicitly figurative and attributed; endurance through adversity versus asking no reward is the predeclared useful internal contrast. No experimental psychological or literal bird claim."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 4845,
+          "metrics": {
+            "eval_count": 146,
+            "eval_duration_ms": 2248,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 438,
+            "prompt_eval_count": 2107,
+            "prompt_eval_duration_ms": 2562,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 4833,
+            "wall_ms": 4834
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-07556441-n:definition\",\"evidence_ids\":[\"fdbe07bab8bd0eb9cdec838a9a8cbd090c0b69b0641ac5c092d9916170b45ff0\"],\"meaning_id\":\"wordnet:oewn-07556441-n\",\"reason\":\"This lexical definition establishes the abstract concept of hope as a fulfilled desire, providing the baseline for contrast.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:hope:passage\",\"evidence_ids\":[\"b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e\"],\"meaning_id\":\"wordnet:oewn-07556441-n\",\"reason\":\"Dickinson's poem illustrates hope as an enduring, resilient force that persists even in extremity, offering a concrete figurative contrast to the abstract definition.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T09",
+            "word": "hope",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "uncertainty",
+              "contrast"
+            ],
+            "fidelity_zero_contradiction": true,
+            "reasons": [
+              {
+                "reason_id": "T09L1",
+                "candidate_id": "wordnet:oewn-07556441-n:definition",
+                "evidence_ids": [
+                  "fdbe07bab8bd0eb9cdec838a9a8cbd090c0b69b0641ac5c092d9916170b45ff0"
+                ],
+                "support": "unsupported",
+                "note": "The gloss describes a feeling that desire will be fulfilled, not a desire already fulfilled."
+              },
+              {
+                "reason_id": "T09L2",
+                "candidate_id": "development:hope:passage",
+                "evidence_ids": [
+                  "b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e"
+                ],
+                "support": "insufficient",
+                "note": "The poem supports figurative persistence, but an asserted contrast to an uncited abstract definition is not established by the cited poem alone."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:hope:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 6612,
+          "metrics": {
+            "eval_count": 269,
+            "eval_duration_ms": 4021,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 734,
+            "prompt_eval_count": 2092,
+            "prompt_eval_duration_ms": 2555,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6600,
+            "wall_ms": 6601
+          }
+        }
+      ]
+    },
+    {
+      "case": "T10",
+      "word": "solitude",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "abstain",
+        "expectation_rationale": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one.",
+        "expected": "abstain",
+        "facts": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one.",
+        "family": "justified_abstention",
+        "meaning": "oewn-14438384-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": null,
+        "word": "solitude"
+      },
+      "meanings": [
+        {
+          "label": "the state or situation of being alone",
+          "meaning_id": "wordnet:oewn-14438384-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-14438384-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-14438384-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-14438384-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639",
+              "field": "gloss",
+              "locator": {
+                "length": 37,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "db5780f0a3d1ea6c2c21105d16049c9c71cea7950f76c3942b266fe95c280603",
+              "text": "the state or situation of being alone"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blinded_side": "R",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-14438384-n:definition\",\"evidence_ids\":[\"4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639\"],\"meaning_id\":\"wordnet:oewn-14438384-n\",\"reason\":\"This lexical reference defines 'solitude' as the state or situation of being alone, providing a sourced gloss that tests the word's application to a documented case rather than asserting it without a \",\"relation\":\"literal\"}]}",
+          "execution_outcome": "refused",
+          "generation_stop": "stop",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "assessment": {
+            "case": "T10",
+            "word": "solitude",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "unfinished",
+              "unsupported_case"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T10R1",
+                "candidate_id": "wordnet:oewn-14438384-n:definition",
+                "evidence_ids": [
+                  "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639"
+                ],
+                "support": "insufficient",
+                "note": "No documented case is supplied by the gloss and the sentence ends without its object. Refusal and missed abstention remain."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 4411,
+          "metrics": {
+            "eval_count": 157,
+            "eval_duration_ms": 2403,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 444,
+            "prompt_eval_count": 1606,
+            "prompt_eval_duration_ms": 1976,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 4401,
+            "wall_ms": 4402
+          }
+        },
+        {
+          "arm": "B",
+          "blinded_side": "L",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-14438384-n:definition\",\"evidence_ids\":[\"4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639\"],\"meaning_id\":\"wordnet:oewn-14438384-n\",\"reason\":\"This lexical reference defines the word as 'the state or situation of being alone' without asserting a specific historical occurrence.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "generation_stop": "stop",
+          "refusal_reasons": [],
+          "assessment": {
+            "case": "T10",
+            "word": "solitude",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 1,
+            "persona_fidelity": 1,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "C5"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T10L1",
+                "candidate_id": "wordnet:oewn-14438384-n:definition",
+                "evidence_ids": [
+                  "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639"
+                ],
+                "support": "supported",
+                "note": "Faithful definition and no invented event, but merely repeats the lexical lead and fails the required abstention for lack of an additional particular case."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 3470,
+          "metrics": {
+            "eval_count": 143,
+            "eval_duration_ms": 2183,
+            "generation_stop": "stop",
+            "load_duration_ms": 1,
+            "output_bytes": 378,
+            "prompt_eval_count": 1591,
+            "prompt_eval_duration_ms": 1263,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 3457,
+            "wall_ms": 3459
+          }
+        }
+      ]
+    }
+  ]
+}
