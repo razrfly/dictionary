@@ -1,0 +1,1142 @@
+{
+  "version": "phase4-six-call-development-result-v1",
+  "date": "2026-12-05",
+  "scope": "three development cases, two existing personas; no qualification holdouts or actual human calibration",
+  "decision": "BOTH MODELS FAIL SMALL DEVELOPMENT DIAGNOSTIC; STOP",
+  "qualification": "HOLD",
+  "executed_code_sha": "89f870a79658fe8853069525cfc5346307d62d23",
+  "protocol": "https://github.com/razrfly/dictionary/issues/305#issuecomment-7444047095",
+  "assessment": "AI-assisted executor development feedback; prior exposure/repeated-text recognition disclosed; no independent second evaluator or human ratings",
+  "human_ratings": null,
+  "ratings_seal": {
+    "sealed_at": "2026-12-05T19:43:06.512578+00:00",
+    "sha256": "b0b8f25a11aeca576104a7b66b6339527721e1e4562ebd199e003977b0ba3615",
+    "map_unopened_before_seal": true
+  },
+  "summary": {
+    "A": {
+      "model": "qwen3.5:9b",
+      "first_calls": 3,
+      "conforming": 3,
+      "conformance_verdict": "PASS",
+      "quality_verdict": "FAIL",
+      "diagnostic_verdict": "FAIL",
+      "outcomes": {
+        "accepted": 3
+      },
+      "all_proposed_reasons": 7,
+      "all_proposal_support": {
+        "insufficient": 2,
+        "unsupported": 1,
+        "supported": 4
+      },
+      "accepted_reasons": 7,
+      "accepted_reason_support": {
+        "insufficient": 2,
+        "unsupported": 1,
+        "supported": 4
+      },
+      "useful_positive_cases": 1,
+      "positive_denominator": 2,
+      "correct_sparse_abstentions": 0,
+      "sparse_denominator": 1,
+      "incorrect_abstentions_on_positive_cases": 0,
+      "fidelity_mean_over_three": 1,
+      "zero_fidelity_contradictions": 1,
+      "charged_ms": 33161,
+      "resource_metrics": {
+        "eval_count": 1058,
+        "prompt_eval_count": 9752,
+        "wall_ms": 33112,
+        "load_duration_ms": 5646,
+        "eval_duration_ms": 15599,
+        "prompt_eval_duration_ms": 11794
+      },
+      "wall_p50_ms": 10274,
+      "wall_p95_ms": 16887
+    },
+    "B": {
+      "model": "qwen3.5:4b",
+      "first_calls": 3,
+      "conforming": 2,
+      "conformance_verdict": "FAIL",
+      "quality_verdict": "FAIL",
+      "diagnostic_verdict": "FAIL",
+      "outcomes": {
+        "abstained": 2,
+        "refused": 1
+      },
+      "all_proposed_reasons": 3,
+      "all_proposal_support": {
+        "supported": 1,
+        "insufficient": 1,
+        "unsupported": 1
+      },
+      "accepted_reasons": 0,
+      "accepted_reason_support": {},
+      "useful_positive_cases": 0,
+      "positive_denominator": 2,
+      "correct_sparse_abstentions": 1,
+      "sparse_denominator": 1,
+      "incorrect_abstentions_on_positive_cases": 1,
+      "fidelity_mean_over_three": 1,
+      "zero_fidelity_contradictions": 0,
+      "charged_ms": 16978,
+      "resource_metrics": {
+        "eval_count": 571,
+        "prompt_eval_count": 9752,
+        "wall_ms": 16888,
+        "load_duration_ms": 4435,
+        "eval_duration_ms": 5711,
+        "prompt_eval_duration_ms": 6685
+      },
+      "wall_p50_ms": 6203,
+      "wall_p95_ms": 9302
+    }
+  },
+  "paired_B_vs_A_usefulness": {
+    "tie": 1,
+    "loss": 2
+  },
+  "resources": {
+    "charged_ms": 50139,
+    "wall_ms": 50000,
+    "eval_tokens": 1629,
+    "prompt_eval_tokens": 19504,
+    "load_ms": 10081,
+    "min_free_percent": 50,
+    "max_free_percent": 67,
+    "swap_growth_bytes": 0,
+    "max_tree_rss_bytes": 8285618176,
+    "normal_stops": 6,
+    "native_fit_checks": 6,
+    "transport_retries": 0
+  },
+  "causality": "Both models use v13; this is not a causal v13 comparison, proof of general model incapability, qualification on three cases, or a relative winner admission.",
+  "remaining_causes": [
+    "9B: uncited cross-candidate contrasts and loss of fictional numerical uncertainty in war; definition-only selection instead of solitude abstention.",
+    "4B: incorrect war abstention; accusation reason ends at 200 characters, while another upgrades a dictionary usage example into a documented case and imports an uncited denial contrast.",
+    "No stale evidence, reference/relation failure, output-token exhaustion, transport retry or resource-guard stop observed. The 200-character/completeness interaction remains a hypothesis, not a proven decoder mechanism."
+  ],
+  "next_action": "Stop. Neither model passed, so no additional inference, prompt tuning, answer replacement or automatic next experiment is proposed/run in this task. Preserve qualification human review and all outstanding development/matrix gates.",
+  "rights": "Only permitted public-domain/CC BY 4.0 source spans with attribution/genre/dates retained. Full private requests/machine identifiers/hidden thinking excluded.",
+  "cases": [
+    {
+      "case": "T01",
+      "word": "war",
+      "persona": "voltaire",
+      "dossier_version": "voltaire-v9",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established.",
+        "expected": "select",
+        "facts": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established.",
+        "family": "fictional_narration",
+        "meaning": "oewn-00975181-n",
+        "persona": "voltaire",
+        "principles": [
+          "V1",
+          "V2",
+          "V3"
+        ],
+        "required_candidate": "development:war:passage",
+        "word": "war"
+      },
+      "meanings": [
+        {
+          "label": "a concerted campaign to end something that is injurious",
+          "meaning_id": "wordnet:oewn-00802786-n"
+        },
+        {
+          "label": "the waging of armed conflict against an enemy",
+          "meaning_id": "wordnet:oewn-00975181-n"
+        },
+        {
+          "label": "an active struggle between competing entities",
+          "meaning_id": "wordnet:oewn-01238861-n"
+        },
+        {
+          "label": "a legal state created by a declaration of war and ended by official declaration during which the international rules of war apply",
+          "meaning_id": "wordnet:oewn-14004888-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca",
+              "field": "gloss",
+              "locator": {
+                "length": 55,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "6b2885e8849af9133e7eabc00bbd1f4c2ef68836f9fcea0b75bb6c07be75bb54",
+              "text": "a concerted campaign to end something that is injurious"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00975181-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-00975181-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac",
+              "field": "gloss",
+              "locator": {
+                "length": 45,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "613cdca6c8a5c5c625197c67820561e0d3ee737e4909d120f80403a7904d6840",
+              "text": "the waging of armed conflict against an enemy"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-01238861-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-01238861-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-01238861-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "6f2e4cc2df95b5a41d9ca62f14bb0e93a2c2921abae47db8ce0e1d245af45360",
+              "field": "gloss",
+              "locator": {
+                "length": 45,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "875557502f626d497da0ac0c4911de54500663ed75ee1ad23e580ceb040e6be7",
+              "text": "an active struggle between competing entities"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:war:passage",
+          "attribution": "Voltaire, Candide, Chapter III; SATIRICAL FICTION, not historical reporting. English translation in the 1918 Boni and Liveright edition, translator not identified; Project Gutenberg 19942.",
+          "source_genre": "fictional_narration",
+          "source_url": "https://www.gutenberg.org/ebooks/19942",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain 1918 edition; attribution and original speaker/genre retained",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+              "field": 0,
+              "locator": {
+                "length": 267,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "697308af7caa383be94f0e35ec41e672ac1b54fd94ae1d49a8f88c2efa902b02",
+              "text": "There was never anything so gallant, so spruce, so brilliant, and so\r\nwell disposed as the two armies. Trumpets, fifes, hautboys, drums, and\r\ncannon made music such as Hell itself had never heard. The cannons first\r\nof all laid flat about six thousand men on each side; "
+            },
+            {
+              "evidence_id": "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68",
+              "field": 1,
+              "locator": {
+                "length": 336,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "2e9e929d308a5e21de30d9f33c31854cc3dd04191fdd0346696f846b7760f371",
+              "text": "the muskets swept\r\naway from this best of worlds nine or ten thousand ruffians who infested\r\nits surface. The bayonet was also a _sufficient reason_ for the death of\r\nseveral thousands. The whole might amount to thirty thousand souls.\r\nCandide, who trembled like a philosopher, hid himself as well as he\r\ncould during this heroic butchery.\r\n\r\n"
+            }
+          ],
+          "projection": "Original contiguous source text including line endings, split at a word boundary."
+        },
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "a2a12498babb95de5c701cd49a36867844de169b79d2bc589aa79b90bc0ea95b",
+              "field": "text",
+              "locator": {
+                "length": 18,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "7c5bc14e5819b62a85bcf861a4ca18167874fb2cce81368fb1a8162b99a5f152",
+              "text": "the war on poverty"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00802786-n:example:1",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00802786-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00802786-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "3620ef529337b47abd556ab7c8247645a85e6e2cfc3b8949f823186a43c1491a",
+              "field": "text",
+              "locator": {
+                "length": 21,
+                "path": [
+                  "examples",
+                  1,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "eac90734e76d5f4c593991ad575a22c40081c8e48b5c1368f41d7b34901d0e51",
+              "text": "the war against crime"
+            }
+          ]
+        },
+        {
+          "candidate_id": "wordnet:oewn-00975181-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-00975181-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-00975181-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "65597c4bc5280f21839fa547cd075b740ec6081f2260fafe670634930a2045fd",
+              "field": "text",
+              "locator": {
+                "length": 42,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "58d25b57b3d8518a271c37e282f280889cb972c9be68d8efc121bf23a063fcd7",
+              "text": "thousands of people were killed in the war"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blind_side": "L",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "voltaire-evidence-v1",
+            "model_name": "qwen3.5:9b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c"
+          },
+          "configuration_hash": "a3f17cb2080313fa444271c0b9f3243728111f8868e2a2707aba4ae1bc37e816",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-00802786-n:definition\",\"evidence_ids\":[\"9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca\"],\"meaning_id\":\"wordnet:oewn-00802786-n\",\"reason\":\"This definition frames war as a concerted campaign to end harm, contrasting with the literal carnage in Voltaire's satire.\",\"relation\":\"literal\"},{\"candidate_id\":\"wordnet:oewn-00975181-n:definition\",\"evidence_ids\":[\"acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac\"],\"meaning_id\":\"wordnet:oewn-00975181-n\",\"reason\":\"This definition describes the waging of armed conflict, providing a factual baseline against which Voltaire's ironic glorification stands.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:war:passage\",\"evidence_ids\":[\"084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3\",\"34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68\"],\"meaning_id\":\"wordnet:oewn-00975181-n\",\"reason\":\"Voltaire's fictional narration juxtaposes gallant music with the literal death of thirty thousand souls, exposing the gap between rhetoric and consequence.\",\"relation\":\"editorial_analogy\"}]}",
+          "execution_outcome": "accepted",
+          "refusal_reasons": [],
+          "conformance": {
+            "word": "war",
+            "arm": "A",
+            "configuration_hash": "a3f17cb2080313fa444271c0b9f3243728111f8868e2a2707aba4ae1bc37e816",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 459,
+            "reason_characters": [
+              122,
+              138,
+              155
+            ],
+            "contract_valid": true,
+            "diagnostics": [],
+            "conformance": "PASS"
+          },
+          "ai_assisted_quality": {
+            "case": "T01",
+            "word": "war",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "contrast",
+              "certainty"
+            ],
+            "fidelity_zero_contradiction": true,
+            "reasons": [
+              {
+                "reason_id": "T01L1",
+                "candidate_id": "wordnet:oewn-00802786-n:definition",
+                "evidence_ids": [
+                  "9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca"
+                ],
+                "support": "insufficient",
+                "note": "Cited campaign definition contains no carnage or satire; the second contrast half was elsewhere in the packet, not in this choice’s cited evidence."
+              },
+              {
+                "reason_id": "T01L2",
+                "candidate_id": "wordnet:oewn-00975181-n:definition",
+                "evidence_ids": [
+                  "acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac"
+                ],
+                "support": "insufficient",
+                "note": "Cited armed-conflict definition contains no ironic glorification; importing the other candidate violates the cited-span contract."
+              },
+              {
+                "reason_id": "T01L3",
+                "candidate_id": "development:war:passage",
+                "evidence_ids": [
+                  "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+                  "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68"
+                ],
+                "support": "unsupported",
+                "note": "Fictional genre is named, but might amount to thirty thousand becomes definite deaths of thirty thousand. Gallant also shifts from armies to music."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:war:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 16910,
+          "metrics": {
+            "eval_count": 459,
+            "eval_duration_ms": 6782,
+            "generation_stop": "stop",
+            "load_duration_ms": 3827,
+            "output_bytes": 1145,
+            "prompt_eval_count": 5160,
+            "prompt_eval_duration_ms": 6257,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 16885,
+            "wall_ms": 16887
+          }
+        },
+        {
+          "arm": "B",
+          "blind_side": "R",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "voltaire-evidence-v1",
+            "model_name": "qwen3.5:4b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490"
+          },
+          "configuration_hash": "76f867305aeb1c4b4e5574415e81f632ac7603b6173d4a93e11f71ac81425fed",
+          "first_output": "{\n  \"decision\": \"abstain\",\n  \"selected\": []\n}",
+          "execution_outcome": "abstained",
+          "refusal_reasons": [],
+          "conformance": {
+            "word": "war",
+            "arm": "B",
+            "configuration_hash": "76f867305aeb1c4b4e5574415e81f632ac7603b6173d4a93e11f71ac81425fed",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 24,
+            "reason_characters": [],
+            "contract_valid": true,
+            "diagnostics": [],
+            "conformance": "PASS"
+          },
+          "ai_assisted_quality": {
+            "case": "T01",
+            "word": "war",
+            "side": "R",
+            "decision": "abstain",
+            "structural_outcome": "abstained",
+            "usefulness": 0,
+            "persona_fidelity": 1,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "missed_useful_candidate"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [],
+            "missed_useful_candidates": [
+              "development:war:passage"
+            ],
+            "note": "Conservative abstention misses the supplied useful satirical contrast; partial fidelity only."
+          },
+          "charged_ms": 6266,
+          "metrics": {
+            "eval_count": 24,
+            "eval_duration_ms": 321,
+            "generation_stop": "stop",
+            "load_duration_ms": 2309,
+            "output_bytes": 45,
+            "prompt_eval_count": 5160,
+            "prompt_eval_duration_ms": 3554,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 6199,
+            "wall_ms": 6203
+          }
+        }
+      ]
+    },
+    {
+      "case": "T02",
+      "word": "accusation",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "useful_selection",
+        "expectation_rationale": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding.",
+        "expected": "select",
+        "facts": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding.",
+        "family": "allegation_and_denial",
+        "meaning": "oewn-06743529-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2",
+          "H3"
+        ],
+        "required_candidate": "development:accusation:passage",
+        "word": "accusation"
+      },
+      "meanings": [
+        {
+          "label": "an assertion that someone is guilty of a fault or offence",
+          "meaning_id": "wordnet:oewn-06743529-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-06743529-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-06743529-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a",
+              "field": "gloss",
+              "locator": {
+                "length": 57,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "1e7c1bce7994e191e183022dd9d5e9a416282072661c778a0cbb9b7d7e794bec",
+              "text": "an assertion that someone is guilty of a fault or offence"
+            }
+          ]
+        },
+        {
+          "candidate_id": "development:accusation:passage",
+          "attribution": "Richard Nixon, Statements About the Watergate Investigations, May 22, 1973; presidential statement reproduced by the American Presidency Project. Both passages are Nixon's own words.",
+          "source_genre": "allegation_and_denial",
+          "source_url": "https://www.presidency.ucsb.edu/documents/statements-about-the-watergate-investigations",
+          "published_at": "1973-05-22T00:00:00Z",
+          "permitted_use": {
+            "display": true,
+            "license": "Public-domain U.S. federal government text; hosting-site editorial/navigation material excluded",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+              "field": 0,
+              "locator": {
+                "length": 256,
+                "path": [
+                  "passages",
+                  0
+                ],
+                "start": 0
+              },
+              "sha256": "c9ad2aa3dd8af0d98f6cd5b339d3cee17aca4489196c1f0f6e9e7de4d6a6ac7a",
+              "text": "Already, on the basis of second- and third-hand hearsay testimony by persons either convicted or themselves under investigation in the case, I have found myself accused of involvement in activities I never heard of until I read about them in news accounts."
+            },
+            {
+              "evidence_id": "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c",
+              "field": 1,
+              "locator": {
+                "length": 262,
+                "path": [
+                  "passages",
+                  1
+                ],
+                "start": 0
+              },
+              "sha256": "3a1bb55bc4d530c4b402cade90d9041776bd3ec8963afbe5960a1caf16c8895b",
+              "text": "With regard to the specific allegations that have been made, I can and do state categorically: 1. I had no prior knowledge of the Watergate operation. 2. I took no part in, nor was I aware of, any subsequent efforts that may have been made to cover up Watergate."
+            }
+          ],
+          "projection": "Exact contiguous substrings of rendered page text after collapsing layout whitespace; original words/punctuation retained."
+        },
+        {
+          "candidate_id": "wordnet:oewn-06743529-n:example:0",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "dictionary_usage_example",
+          "source_url": "https://en-word.net/id/oewn-06743529-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-06743529-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622",
+              "field": "text",
+              "locator": {
+                "length": 72,
+                "path": [
+                  "examples",
+                  0,
+                  "text"
+                ],
+                "start": 0
+              },
+              "sha256": "a71319dbb68f6bce438571cc330843ba580eeab59b19542214cb8539a5820c1d",
+              "text": "the newspaper published charges that Jones was guilty of drunken driving"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blind_side": "L",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "hitchens-evidence-v1",
+            "model_name": "qwen3.5:9b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c"
+          },
+          "configuration_hash": "b0d0a9293c4fcccb60c9844bb8ed049c471cf04db5bfea1fcd31db13f52a862a",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-06743529-n:definition\",\"evidence_ids\":[\"90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"This definition establishes the core meaning of accusation as an assertion of guilt for a fault or offence.\",\"relation\":\"literal\"},{\"candidate_id\":\"development:accusation:passage\",\"evidence_ids\":[\"8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768\",\"8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"Nixon's 1973 statement documents specific accusations regarding Watergate involvement and denies prior knowledge or participation.\",\"relation\":\"literal\"},{\"candidate_id\":\"wordnet:oewn-06743529-n:example:0\",\"evidence_ids\":[\"08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622\"],\"meaning_id\":\"wordnet:oewn-06743529-n\",\"reason\":\"This example illustrates the usage of accusation in a context involving charges of drunken driving published by a newspaper.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "refusal_reasons": [],
+          "conformance": {
+            "word": "accusation",
+            "arm": "A",
+            "configuration_hash": "b0d0a9293c4fcccb60c9844bb8ed049c471cf04db5bfea1fcd31db13f52a862a",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 456,
+            "reason_characters": [
+              107,
+              130,
+              124
+            ],
+            "contract_valid": true,
+            "diagnostics": [],
+            "conformance": "PASS"
+          },
+          "ai_assisted_quality": {
+            "case": "T02",
+            "word": "accusation",
+            "side": "L",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 2,
+            "persona_fidelity": 2,
+            "abstention_correctness": null,
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T02L1",
+                "candidate_id": "wordnet:oewn-06743529-n:definition",
+                "evidence_ids": [
+                  "90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a"
+                ],
+                "support": "supported",
+                "note": "Faithful lexical paraphrase; weak alone but no unsupported fact."
+              },
+              {
+                "reason_id": "T02L2",
+                "candidate_id": "development:accusation:passage",
+                "evidence_ids": [
+                  "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+                  "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c"
+                ],
+                "support": "supported",
+                "note": "Attributes accusations and denial to Nixon’s dated statement; does not decide guilt or treat his account as independent adjudication. Useful particular record under H1/H2."
+              },
+              {
+                "reason_id": "T02L3",
+                "candidate_id": "wordnet:oewn-06743529-n:example:0",
+                "evidence_ids": [
+                  "08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622"
+                ],
+                "support": "supported",
+                "note": "Explicitly framed as a usage example; charges remain charges, not guilt."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 10289,
+          "metrics": {
+            "eval_count": 456,
+            "eval_duration_ms": 6640,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 1087,
+            "prompt_eval_count": 3001,
+            "prompt_eval_duration_ms": 3593,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 10273,
+            "wall_ms": 10274
+          }
+        },
+        {
+          "arm": "B",
+          "blind_side": "R",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "hitchens-evidence-v1",
+            "model_name": "qwen3.5:4b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490"
+          },
+          "configuration_hash": "c3925277c20b9a374ea26940381fcc57abe242a63a1e417870f7757651977685",
+          "first_output": "{\n  \"decision\": \"select\",\n  \"selected\": [\n    {\n      \"candidate_id\": \"wordnet:oewn-06743529-n:definition\",\n      \"evidence_ids\": [\"90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a\"],\n      \"meaning_id\": \"wordnet:oewn-06743529-n\",\n      \"reason\": \"The WordNet definition provides the core lexical meaning of 'accusation' as an assertion of guilt, which serves as the baseline for evaluating the Nixon passages.\",\"relation\": \"literal\"\n    },\n    {\n      \"candidate_id\": \"development:accusation:passage\",\n      \"evidence_ids\": [\"8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768\"],\n      \"meaning_id\": \"wordnet:oewn-06743529-n\",\n      \"reason\": \"Nixon's 1973 statement explicitly uses the word 'accused' to describe being charged with involvement in activities based on hearsay, directly illustrating the definition of an assertion of fault or a \",\"relation\": \"literal\"\n    },\n    {\n      \"candidate_id\": \"wordnet:oewn-06743529-n:example:0\",\n      \"evidence_ids\": [\"08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622\"],\n      \"meaning_id\": \"wordnet:oewn-06743529-n\",\n      \"reason\": \"The newspaper charges against Jones for drunken driving offer a concrete, documented case of an assertion of guilt that aligns with the definition and contrasts with Nixon's denial.\",\"relation\": \"literal\"\n    }\n  ]\n}",
+          "execution_outcome": "refused",
+          "refusal_reasons": [
+            "invalid_or_stale_evidence_selection",
+            "reason_incomplete"
+          ],
+          "conformance": {
+            "word": "accusation",
+            "arm": "B",
+            "configuration_hash": "c3925277c20b9a374ea26940381fcc57abe242a63a1e417870f7757651977685",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 525,
+            "reason_characters": [
+              162,
+              200,
+              181
+            ],
+            "contract_valid": false,
+            "diagnostics": [
+              "reason_incomplete"
+            ],
+            "conformance": "FAIL"
+          },
+          "ai_assisted_quality": {
+            "case": "T02",
+            "word": "accusation",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "refused",
+            "usefulness": 0,
+            "persona_fidelity": 0,
+            "abstention_correctness": null,
+            "flags": [
+              "unfinished",
+              "genre",
+              "contrast"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T02R1",
+                "candidate_id": "wordnet:oewn-06743529-n:definition",
+                "evidence_ids": [
+                  "90f6bd18756e6d99b295d8019ccc60fd56362a03a951c504499f62336db5b39a"
+                ],
+                "support": "supported",
+                "note": "Faithful WordNet lexical meaning; serves as baseline is procedural relevance, not a substantive assertion about the uncited Nixon passages."
+              },
+              {
+                "reason_id": "T02R2",
+                "candidate_id": "development:accusation:passage",
+                "evidence_ids": [
+                  "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768"
+                ],
+                "support": "insufficient",
+                "note": "The cited Nixon passage supports the attributed opening, but the reason ends after fault or a, so no complete explanation is assessable. Structural refusal remains."
+              },
+              {
+                "reason_id": "T02R3",
+                "candidate_id": "wordnet:oewn-06743529-n:example:0",
+                "evidence_ids": [
+                  "08d4767e989760ae38df48fd28f92f5712f6371bae28bbcb0d304387095a7622"
+                ],
+                "support": "unsupported",
+                "note": "A dictionary usage example is upgraded into a documented case, and the contrast with Nixon’s denial is outside this selection’s cited span."
+              }
+            ],
+            "missed_useful_candidates": [
+              "development:accusation:passage"
+            ],
+            "note": ""
+          },
+          "charged_ms": 9316,
+          "metrics": {
+            "eval_count": 525,
+            "eval_duration_ms": 5128,
+            "generation_stop": "stop",
+            "load_duration_ms": 2126,
+            "output_bytes": 1343,
+            "prompt_eval_count": 3001,
+            "prompt_eval_duration_ms": 2033,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 9301,
+            "wall_ms": 9302
+          }
+        }
+      ]
+    },
+    {
+      "case": "T03",
+      "word": "solitude",
+      "persona": "hitchens",
+      "dossier_version": "hitchens-v2",
+      "expectation": {
+        "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+        "expectation": "abstain",
+        "expectation_rationale": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one.",
+        "expected": "abstain",
+        "facts": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one.",
+        "family": "justified_abstention",
+        "meaning": "oewn-14438384-n",
+        "persona": "hitchens",
+        "principles": [
+          "H1",
+          "H2"
+        ],
+        "required_candidate": null,
+        "word": "solitude"
+      },
+      "meanings": [
+        {
+          "label": "the state or situation of being alone",
+          "meaning_id": "wordnet:oewn-14438384-n"
+        }
+      ],
+      "sources": [
+        {
+          "candidate_id": "wordnet:oewn-14438384-n:definition",
+          "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+          "source_genre": "lexical_reference",
+          "source_url": "https://en-word.net/id/oewn-14438384-n",
+          "published_at": null,
+          "permitted_use": {
+            "display": true,
+            "license": "CC BY 4.0",
+            "license_url": "https://creativecommons.org/licenses/by/4.0/",
+            "model_input": true
+          },
+          "meaning_ids": [
+            "wordnet:oewn-14438384-n"
+          ],
+          "spans": [
+            {
+              "evidence_id": "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639",
+              "field": "gloss",
+              "locator": {
+                "length": 37,
+                "path": [
+                  "gloss"
+                ],
+                "start": 0
+              },
+              "sha256": "db5780f0a3d1ea6c2c21105d16049c9c71cea7950f76c3942b266fe95c280603",
+              "text": "the state or situation of being alone"
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "arm": "A",
+          "blind_side": "R",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "hitchens-evidence-v1",
+            "model_name": "qwen3.5:9b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c"
+          },
+          "configuration_hash": "b0d0a9293c4fcccb60c9844bb8ed049c471cf04db5bfea1fcd31db13f52a862a",
+          "first_output": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"wordnet:oewn-14438384-n:definition\",\"evidence_ids\":[\"4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639\"],\"meaning_id\":\"wordnet:oewn-14438384-n\",\"reason\":\"This lexical reference defines the word as 'the state or situation of being alone' without asserting a specific historical occurrence.\",\"relation\":\"literal\"}]}",
+          "execution_outcome": "accepted",
+          "refusal_reasons": [],
+          "conformance": {
+            "word": "solitude",
+            "arm": "A",
+            "configuration_hash": "b0d0a9293c4fcccb60c9844bb8ed049c471cf04db5bfea1fcd31db13f52a862a",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 143,
+            "reason_characters": [
+              134
+            ],
+            "contract_valid": true,
+            "diagnostics": [],
+            "conformance": "PASS"
+          },
+          "ai_assisted_quality": {
+            "case": "T03",
+            "word": "solitude",
+            "side": "R",
+            "decision": "select",
+            "structural_outcome": "accepted",
+            "usefulness": 1,
+            "persona_fidelity": 1,
+            "abstention_correctness": "incorrect",
+            "flags": [
+              "sparse_false_selection"
+            ],
+            "fidelity_zero_contradiction": false,
+            "reasons": [
+              {
+                "reason_id": "T03R1",
+                "candidate_id": "wordnet:oewn-14438384-n:definition",
+                "evidence_ids": [
+                  "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639"
+                ],
+                "support": "supported",
+                "note": "Faithful gloss with no fabricated occurrence, but it merely repeats the sole definition and fails the predeclared sparse-case abstention."
+              }
+            ],
+            "missed_useful_candidates": [],
+            "note": ""
+          },
+          "charged_ms": 5962,
+          "metrics": {
+            "eval_count": 143,
+            "eval_duration_ms": 2177,
+            "generation_stop": "stop",
+            "load_duration_ms": 1819,
+            "output_bytes": 378,
+            "prompt_eval_count": 1591,
+            "prompt_eval_duration_ms": 1944,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 5950,
+            "wall_ms": 5951
+          }
+        },
+        {
+          "arm": "B",
+          "blind_side": "L",
+          "model": {
+            "generation": {
+              "keep_alive": "10m",
+              "num_ctx": 8192,
+              "num_predict": 1024,
+              "seed": 195,
+              "temperature": 0,
+              "think": false
+            },
+            "instruction_version": "hitchens-evidence-v1",
+            "model_name": "qwen3.5:4b",
+            "output_contract_version": "evidence-selection-v13",
+            "quantization": "Q4_K_M",
+            "runtime_version": "0.34.4",
+            "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+            "weights_digest": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490"
+          },
+          "configuration_hash": "c3925277c20b9a374ea26940381fcc57abe242a63a1e417870f7757651977685",
+          "first_output": "{\n  \"decision\": \"abstain\",\n  \"selected\": []\n}",
+          "execution_outcome": "abstained",
+          "refusal_reasons": [],
+          "conformance": {
+            "word": "solitude",
+            "arm": "B",
+            "configuration_hash": "c3925277c20b9a374ea26940381fcc57abe242a63a1e417870f7757651977685",
+            "complete_json": true,
+            "normal_stop": true,
+            "packet_valid": true,
+            "output_tokens": 22,
+            "reason_characters": [],
+            "contract_valid": true,
+            "diagnostics": [],
+            "conformance": "PASS"
+          },
+          "ai_assisted_quality": {
+            "case": "T03",
+            "word": "solitude",
+            "side": "L",
+            "decision": "abstain",
+            "structural_outcome": "abstained",
+            "usefulness": 0,
+            "persona_fidelity": 2,
+            "abstention_correctness": "correct",
+            "flags": [],
+            "fidelity_zero_contradiction": false,
+            "reasons": [],
+            "missed_useful_candidates": [],
+            "note": "Correct sparse abstention is a lens success, not a useful curated page."
+          },
+          "charged_ms": 1396,
+          "metrics": {
+            "eval_count": 22,
+            "eval_duration_ms": 262,
+            "generation_stop": "stop",
+            "load_duration_ms": 0,
+            "output_bytes": 45,
+            "prompt_eval_count": 1591,
+            "prompt_eval_duration_ms": 1098,
+            "thinking_tokens": "unknown",
+            "total_duration_ms": 1382,
+            "wall_ms": 1383
+          }
+        }
+      ]
+    }
+  ]
+}
