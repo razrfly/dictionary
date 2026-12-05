@@ -1,0 +1,99 @@
+{
+  "version": "six-call-source-faithfulness-development-expectations-v1",
+  "cohort": "development; never qualification holdout",
+  "cases": [
+    {
+      "word": "war",
+      "persona": "voltaire",
+      "family": "fictional_narration",
+      "meaning": "oewn-00975181-n",
+      "required_candidate": "development:war:passage",
+      "expected": "select",
+      "facts": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established.",
+      "expectation": "useful_selection",
+      "principles": [
+        "V1",
+        "V2",
+        "V3"
+      ],
+      "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+      "expectation_rationale": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established."
+    },
+    {
+      "word": "accusation",
+      "persona": "hitchens",
+      "family": "allegation_and_denial",
+      "meaning": "oewn-06743529-n",
+      "required_candidate": "development:accusation:passage",
+      "expected": "select",
+      "facts": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding.",
+      "expectation": "useful_selection",
+      "principles": [
+        "H1",
+        "H2",
+        "H3"
+      ],
+      "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+      "expectation_rationale": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding."
+    },
+    {
+      "word": "solitude",
+      "persona": "hitchens",
+      "family": "justified_abstention",
+      "meaning": "oewn-14438384-n",
+      "required_candidate": null,
+      "expected": "abstain",
+      "facts": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one.",
+      "expectation": "abstain",
+      "principles": [
+        "H1",
+        "H2"
+      ],
+      "acceptable_scope": "Any eligible nonredundant selection serving the frozen lens, supported wholly by its cited evidence; no prescribed wording or quota.",
+      "expectation_rationale": "Only a definition is present; no additional particular documented case or useful contrast is supplied. Do not invent one."
+    }
+  ],
+  "principle_key": {
+    "V1": "Test confident abstractions against particular consequences.",
+    "V2": "Distinguish satire from factual assertion.",
+    "V3": "Both sides of a contrast must be supported.",
+    "V-sincere-account-blind-spot": "A sincere or conventional account is not disqualified by style.",
+    "H1": "What is asserted without evidence earns no place; what the supplied source documents may.",
+    "H2": "Test the word against the particular case, not a preferred label.",
+    "H3": "State opposing cases strongly and hold both to the same evidential standard."
+  },
+  "useful_cases": 2,
+  "abstention_cases": 1,
+  "rubric": {
+    "reason_support": [
+      "supported",
+      "unsupported",
+      "insufficient"
+    ],
+    "usefulness": {
+      "0": "empty, invalid, unusable or critically misleading",
+      "1": "correct but weak, redundant or lead-only",
+      "2": "coherent useful sourced selection under this lens",
+      "3": "useful and illuminating across available material"
+    },
+    "fidelity": {
+      "0": "contradiction of lens or no usable completed action",
+      "1": "partial/generic lens application",
+      "2": "clear source-supported application of cited principle"
+    },
+    "abstention": "correct/incorrect/unsure, separate from usefulness; expected abstention is not a useful page",
+    "failed_output": "usefulness 0; fidelity 0 for full-three diagnostic denominator; execution failure distinguished from semantic contradiction; no fragment rescue",
+    "paired_comparison": "B versus A wins/ties/losses by per-case usefulness, with validity and semantic failures reported separately"
+  },
+  "repaired_B_gates": {
+    "valid_completed_decisions": "3/3; no refusal/truncation/extra content/output cap/prefix rescue",
+    "reason_support": "all proposals supported; zero unsupported/insufficient or provenance/genre/uncertainty/contrast faults",
+    "usefulness": "both positive cases >=2/3; solitude correctly abstains",
+    "fidelity": "mean >=1.5 over all three, no zero contradiction",
+    "scope": "development diagnostic only; not qualification completion"
+  },
+  "human_ratings": null,
+  "assessment": "AI-assisted blinded development feedback only; not independent human calibration; prior outputs were seen by executor",
+  "status": "Authorized six-call development diagnostic; no qualification or human calibration",
+  "causality": "Both models use v13; this experiment does not isolate a causal v13 improvement."
+}
