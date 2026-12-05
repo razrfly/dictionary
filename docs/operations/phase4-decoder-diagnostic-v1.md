@@ -113,3 +113,57 @@ passes, stop and recommend a compatible configuration or installed alternative
 based on measured host fit. No automatic download or tuning loop. Qualification
 remains HOLD until useful, source-faithful outputs and all existing seat, evaluator,
 human-review and verifier gates pass. No deployment, merge or editor activation.
+
+## Recorded result — 5 December 2026
+
+The executed revision was `e2a123e68476b98e9c280f36efd7b07f489a427d`.
+A pre-inference startup correction removed test-only HTTP/system overrides and
+made the manifest JSON-shaped. That setup created zero inference attempts;
+all twelve canonical model-input hashes remained unchanged. The retained setup
+record is separate from the twelve actual first responses.
+
+The earlier request reconstruction gap was resolved before inference: restoring
+JSON key serialization order reproduced all twenty archived predispatch wire
+hashes, as well as executed prompt hashes. This is verified reconstruction,
+not an original raw HTTP response archive.
+
+| Condition | Exact first-response passes | Verdict |
+|---|---|---|
+| A — guidance v10 / schema v10 | 3/3 | PASS |
+| B — guidance v11 / schema v10 | 3/3 | PASS |
+| C — guidance v10 / schema v11 | 2/3 | FAIL |
+| D — guidance v11 / schema v11 | 2/3 | FAIL |
+
+Both pattern-bearing conditions failed S3, the quoted/backslash string, with
+invalid extra content and `done_reason=length`, 1024 generated tokens. Both
+v10-schema conditions returned the exact expected object. S1 and S2 passed in
+all conditions. All twelve captured requests match their frozen wire hashes;
+all twelve one-factor contrasts changed only the declared field(s).
+
+The failure follows the escaped-string/schema factor in these fixtures under
+both guidances. The mechanism inside the native converter/runtime is not proved,
+and three synthetic cases do not establish broad compatibility or persona quality.
+Literal thinking-style markers in a refused final message are final-channel text;
+no returned hidden-thinking content was present. No prefix was rescued.
+
+All twelve attempts were charged (41,780 ms total), with zero transport retries,
+zero new owner timeouts and zero measured swap growth. The separate normal-pool
+probe succeeded across 130,016 ms with stable backends. Runtime limits stayed
+unchanged. All three captured workloads were restored; inference stopped and
+editors remained disabled. Exact executable checks passed 3,520 tests and
+19 doctests. Source-faithfulness and qualification remain HOLD.
+
+[Permitted invented cases and unchanged first outputs](evidence/phase4-decoder-diagnostic-v1.json)
+include objective validation and exact hashes. No machine/account identifiers or
+hidden thinking are published. Private operational receipts retain full decoded
+responses and model pins; decoded captures are not byte-exact HTTP archives.
+
+Next proposal, not launched: 20 first calls / 10 matched development pairs on
+the preserved source-faithful-v2 dataset. Compare existing v10 guidance/schema
+with a new immutable evidence contract combining unchanged v11 guidance and
+unchanged v10 schema. Hold artifact, dossiers, evidence, decoding and safeguards
+fixed; change guidance only. Preserve independent completion, identity, rights
+and expiry checks. Freeze before any future calls, assess every proposal as
+AI-assisted development feedback, retain failures, require zero critical bad
+reasons and useful supported decisions/appropriate abstention. Actual human
+review remains reserved for qualification outputs. No promotion or GO here.

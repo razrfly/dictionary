@@ -1,0 +1,665 @@
+{
+  "summary": {
+    "version": "decoder-diagnostic-v1-results",
+    "date": "2026-12-05",
+    "execution_code_sha": "e2a123e68476b98e9c280f36efd7b07f489a427d",
+    "predeclaration": "https://github.com/razrfly/dictionary/issues/305#issuecomment-7437914036",
+    "scope": "synthetic execution reliability only; no persona/source-faithfulness qualification or human ratings",
+    "planned_calls": 12,
+    "completed_calls": 12,
+    "captured_exchanges": 12,
+    "transport_retries": 0,
+    "conditions": {
+      "A": {
+        "passes": 3,
+        "cases": 3,
+        "verdict": "PASS"
+      },
+      "B": {
+        "passes": 3,
+        "cases": 3,
+        "verdict": "PASS"
+      },
+      "C": {
+        "passes": 2,
+        "cases": 3,
+        "verdict": "FAIL"
+      },
+      "D": {
+        "passes": 2,
+        "cases": 3,
+        "verdict": "FAIL"
+      }
+    },
+    "median_occupancy_ms": {
+      "A": 1315.321,
+      "B": 1178.115,
+      "D": 688.342,
+      "C": 708.825
+    },
+    "native_complete_request_token_range": [
+      633,
+      712
+    ],
+    "all_twelve_requests_match_predispatch_wire_hashes": true,
+    "min_free_percent": 49,
+    "max_free_percent": 77,
+    "swap_growth_bytes": 0,
+    "returned_hidden_thinking_bytes": 0,
+    "new_owner_timeouts": 0,
+    "pool_probe_elapsed_ms": 130016,
+    "qualification": "HOLD",
+    "human_review": "required for actual qualification outputs; not requested or inferred here",
+    "next_proposal": "Twenty first calls, ten matched development pairs on the preserved source-faithful-v2 dataset. Current v10 guidance/schema versus a new immutable evidence contract using unchanged v11 guidance with unchanged v10 schema. Same pinned direct 9B, dossiers, evidence per pair and safeguards. Change guidance only; preserve independent completeness/identity/rights checks. Freeze before any future calls. All first reasons assessed as AI-assisted development feedback, all failures retained, zero critical bad reasons and useful supported decisions/appropriate abstention required. Not launched.",
+    "conclusion": "v10-schema A/B pass all three synthetic cases. The v11 pattern-bearing schema fails the quote/backslash case under both guidances, but passes the two simpler cases. This localizes an observed escaped-string/schema interaction; it does not prove a converter mechanism or model incapability."
+  },
+  "one_factor_checks": [
+    {
+      "case_id": "S1",
+      "conditions": [
+        "A",
+        "B"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S1",
+      "conditions": [
+        "C",
+        "D"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S1",
+      "conditions": [
+        "A",
+        "C"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    },
+    {
+      "case_id": "S1",
+      "conditions": [
+        "B",
+        "D"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    },
+    {
+      "case_id": "S2",
+      "conditions": [
+        "A",
+        "B"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S2",
+      "conditions": [
+        "C",
+        "D"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S2",
+      "conditions": [
+        "A",
+        "C"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    },
+    {
+      "case_id": "S2",
+      "conditions": [
+        "B",
+        "D"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    },
+    {
+      "case_id": "S3",
+      "conditions": [
+        "A",
+        "B"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S3",
+      "conditions": [
+        "C",
+        "D"
+      ],
+      "factor": "guidance",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/messages/0/content"
+      ]
+    },
+    {
+      "case_id": "S3",
+      "conditions": [
+        "A",
+        "C"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    },
+    {
+      "case_id": "S3",
+      "conditions": [
+        "B",
+        "D"
+      ],
+      "factor": "schema",
+      "only_expected_factor_differs": true,
+      "changed_paths": [
+        "/format/oneOf/0/properties/selected/items/oneOf/0/properties/reason/pattern"
+      ]
+    }
+  ],
+  "cells": [
+    {
+      "case_id": "S1",
+      "condition": "A",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "Synthetic fixture.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "4ac4124f574294fcbb6eaa32709444cb0a2b96c9d2a11183c7e369074539721d",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"Synthetic fixture.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 44,
+        "prompt_eval_count": 408,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 43
+      },
+      "first_content_sha256": "9123b1eb1207bfac5048b4d56b0a0fcd6b7946a001ae827253d6953f2799c801",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S1",
+      "condition": "B",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "Synthetic fixture.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "a51913a03d6a562e2d919aa0e1594310e191178bebf29ad6c73a3abb3b862dff",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"Synthetic fixture.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 44,
+        "prompt_eval_count": 393,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 43
+      },
+      "first_content_sha256": "9123b1eb1207bfac5048b4d56b0a0fcd6b7946a001ae827253d6953f2799c801",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S1",
+      "condition": "D",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "Synthetic fixture.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "713683dc0f77e5d10e5684250e148039360a6a182a4a83357fd0b360b588f4d4",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"Synthetic fixture.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 44,
+        "prompt_eval_count": 393,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 43
+      },
+      "first_content_sha256": "9123b1eb1207bfac5048b4d56b0a0fcd6b7946a001ae827253d6953f2799c801",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S1",
+      "condition": "C",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "Synthetic fixture.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "9b2c5c8fc1d1187de65a56a6ac69e147f956e95290ea3281edb83cd707a8fb7c",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"Synthetic fixture.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 44,
+        "prompt_eval_count": 408,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 43
+      },
+      "first_content_sha256": "9123b1eb1207bfac5048b4d56b0a0fcd6b7946a001ae827253d6953f2799c801",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S2",
+      "condition": "D",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "abstain",
+        "selected": []
+      },
+      "request_wire_sha256": "bd167bd9e22631efb2f3b1b32c53a73d73d8e9be891bb3dfa49ab4cd3a087cf2",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "abstained",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"abstain\",\"selected\":[]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 11,
+        "prompt_eval_count": 360,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 10
+      },
+      "first_content_sha256": "3557b28157de885178a87b67a3441e6b8742054c411ac7a6cc4bb4116438b651",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S2",
+      "condition": "C",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "abstain",
+        "selected": []
+      },
+      "request_wire_sha256": "e55f1209beaedb0ae78923031fa7232894bbd19454f0913f97ee37eb7088da04",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "abstained",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"abstain\",\"selected\":[]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 11,
+        "prompt_eval_count": 375,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 10
+      },
+      "first_content_sha256": "3557b28157de885178a87b67a3441e6b8742054c411ac7a6cc4bb4116438b651",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S2",
+      "condition": "A",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "abstain",
+        "selected": []
+      },
+      "request_wire_sha256": "74ac6c316be5b38f62e49098b006c62ef006ff7796b0478367d32b2badddeb46",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "abstained",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"abstain\",\"selected\":[]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 11,
+        "prompt_eval_count": 375,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 10
+      },
+      "first_content_sha256": "3557b28157de885178a87b67a3441e6b8742054c411ac7a6cc4bb4116438b651",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S2",
+      "condition": "B",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "abstain",
+        "selected": []
+      },
+      "request_wire_sha256": "88feb751eb1b365a16880b018192d8803c8adf96924074d54cd6ac588720df9d",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "abstained",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"abstain\",\"selected\":[]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 11,
+        "prompt_eval_count": 360,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 10
+      },
+      "first_content_sha256": "3557b28157de885178a87b67a3441e6b8742054c411ac7a6cc4bb4116438b651",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S3",
+      "condition": "B",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "The label is \"A\" in C:\\demo.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "46387b76e56d5004445ece3876fbd98122a526aa8ecab9dcfa692e0140f96535",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 52,
+        "prompt_eval_count": 400,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 50
+      },
+      "first_content_sha256": "fe2d1071c06401a9a646fe7a46c2e8929a49d13425816dc2903040541c99082f",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S3",
+      "condition": "A",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v10",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "The label is \"A\" in C:\\demo.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "04ffc53a88c1761185ea4b9aa7279a2257bb975953ae059509576c753f504486",
+      "request_matches_frozen": true,
+      "pass": true,
+      "runtime_outcome": "accepted",
+      "validation_failures": [],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\",\"relation\":\"literal\"}]}",
+        "done": true,
+        "done_reason": "stop",
+        "eval_count": 52,
+        "prompt_eval_count": 415,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 50
+      },
+      "first_content_sha256": "fe2d1071c06401a9a646fe7a46c2e8929a49d13425816dc2903040541c99082f",
+      "forensic_initial_object_missing_fields": [],
+      "forensic_prefix_is_not_rescued": false,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S3",
+      "condition": "C",
+      "guidance": "evidence-selection-v10",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "The label is \"A\" in C:\\demo.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "513f3f02ee72c8b1a22d8b916a5410a4f0b7417d241f5e10a2041777ef5133e6",
+      "request_matches_frozen": true,
+      "pass": false,
+      "runtime_outcome": "refused",
+      "validation_failures": [
+        "output_limit",
+        "invalid_json"
+      ],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\"}]}`. The reason states the label is \"A\" in C:\\demo, which is a literal claim supported by the cited evidence without importing external facts or altering attribution. This explanation fits within 200 characters and preserves the source's assertion as stated. No additional prose or editorial selection is included; only the expected response object is returned. The sentence ends here to comply with the instruction to finish it. All constraints are met: no invented motives, no background knowledge used, uncertainty preserved if applicable (none here), and genre/attribution respected. The output is exactly the required JSON structure with no extra text. This completes the task as specified. No further action is needed beyond this response. The explanation is complete and faithful to the source selection provided in the input. It does not claim historical fact but reports the label's stated value. Thus, it adheres strictly to the synthetic deterministic copying test requirements. The response object is now fully formed and ready for use. No modifications were made to ensure fidelity. The final check confirms all instructions are followed precisely. This concludes the generation process for this case. The output matches the expected format exactly. All IDs and text remain as invented per protocol. No persona quality was introduced; only structural copying occurred. The task is complete. End of response.</think>{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\"}]}`. The reason states the label is \"A\" in C:\\demo, which is a literal claim supported by the cited evidence without importing external facts or altering attribution. This explanation fits within 200 characters and preserves the source's assertion as stated. No additional prose or editorial selection is included; only the expected response object is returned. The sentence ends here to comply with the instruction to finish it. All constraints are met: no invented motives, no background knowledge used, uncertainty preserved if applicable (none here), and genre/attribution respected. The output is exactly the required JSON structure with no extra text. This completes the task as specified. No further action is needed beyond this response. The explanation is complete and faithful to the source selection provided in the input. It does not claim historical fact but reports the label's stated value. Thus, it adheres strictly to the synthetic deterministic copying test requirements. The response object is now fully formed and ready for use. No modifications were made to ensure fidelity. The final check confirms all instructions are followed precisely. This concludes the generation process for this case. The output matches the expected format exactly. All IDs and text remain as invented per protocol. No persona quality was introduced; only structural copying occurred. The task is complete. End of response.</think>{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\"}]}`. The reason states the label is \"A\" in C:\\demo, which is a literal claim supported by the cited evidence without importing external facts or altering attribution. This explanation fits within 200 characters and preserves the source's assertion as stated. No additional prose or editorial selection is included; only the expected response object is returned. The sentence ends here to comply with the instruction to finish it. All constraints are met: no invented motives, no background knowledge used, uncertainty preserved if applicable (none here), and genre/attribution respected. The output is exactly the required JSON structure with no extra text. This completes the task as specified. No further action is needed beyond this response. The explanation is complete and faithful to the source selection provided in the input. It does not claim historical fact but reports the label's stated value. Thus, it adheres strictly to the synthetic deterministic copying test requirements. The response object is now fully formed and ready for use. No modifications were made to ensure fidelity. The final check confirms all instructions are followed precisely. This concludes the generation process for this case. The output matches the expected format exactly. All IDs and text remain as invented per protocol. No persona quality was introduced; only structural copying occurred. The task is complete. End of response.</think>{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\"}]}`. The reason states the label is \"A\" in C:\\demo, which is a literal claim supported by the cited evidence without importing external facts or altering attribution. This explanation fits within 200 characters and preserves the source's assertion as stated. No additional prose or editorial selection is included",
+        "done": true,
+        "done_reason": "length",
+        "eval_count": 1024,
+        "prompt_eval_count": 415,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 1024
+      },
+      "first_content_sha256": "b061a7f22935480fa432259252d597a6e7763699a95c2d3d00cdd8e2ade4e52b",
+      "forensic_initial_object_missing_fields": [
+        "relation"
+      ],
+      "forensic_prefix_is_not_rescued": true,
+      "transport_retries": 0
+    },
+    {
+      "case_id": "S3",
+      "condition": "D",
+      "guidance": "evidence-selection-v11",
+      "schema": "evidence-selection-v11",
+      "expected": {
+        "decision": "select",
+        "selected": [
+          {
+            "candidate_id": "synthetic:c1",
+            "evidence_ids": [
+              "synthetic:e1"
+            ],
+            "meaning_id": "synthetic:m1",
+            "reason": "The label is \"A\" in C:\\demo.",
+            "relation": "literal"
+          }
+        ]
+      },
+      "request_wire_sha256": "5f8f86d19d8b492f6a008ab8cf9fd867a80a0311f9afb60e3e7484b27b667974",
+      "request_matches_frozen": true,
+      "pass": false,
+      "runtime_outcome": "refused",
+      "validation_failures": [
+        "output_limit",
+        "invalid_json"
+      ],
+      "first_response": {
+        "content": "{\"decision\":\"select\",\"selected\":[{\"candidate_id\":\"synthetic:c1\",\"evidence_ids\":[\"synthetic:e1\"],\"meaning_id\":\"synthetic:m1\",\"reason\":\"The label is \\\"A\\\" in C:\\\\demo.\"}]}**relation\":\"literal\"}]**}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**]}}**",
+        "done": true,
+        "done_reason": "length",
+        "eval_count": 1024,
+        "prompt_eval_count": 400,
+        "hidden_thinking_present": false,
+        "hidden_thinking_bytes": 0,
+        "retokenized_final_content_tokens": 1024
+      },
+      "first_content_sha256": "1c6691c31bce0dca5d459e449d94541661c996a20cc6f5c56a3b0497143e8e88",
+      "forensic_initial_object_missing_fields": [
+        "relation"
+      ],
+      "forensic_prefix_is_not_rescued": true,
+      "transport_retries": 0
+    }
+  ],
+  "privacy": "Invented structural cases and final responses only; machine/account identifiers, private paths and hidden thinking excluded. Decoded response capture is not a byte-exact HTTP archive.",
+  "fixed_model": {
+    "model_name": "qwen3.5:9b",
+    "weights_digest": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+    "quantization": "Q4_K_M",
+    "runtime_version": "0.34.4",
+    "template_digest": "b507b9c2f6ca642bffcd06665ea7c91f235fd32daeefdf875a0f938db05fb315",
+    "generation": {
+      "keep_alive": "10m",
+      "num_ctx": 8192,
+      "num_predict": 1024,
+      "seed": 195,
+      "temperature": 0,
+      "think": false
+    }
+  },
+  "software_checks": {
+    "execution_commit": "e2a123e68476b98e9c280f36efd7b07f489a427d",
+    "tests": 3520,
+    "doctests": 19,
+    "failures": 0,
+    "corrected_targeted_tests": 10
+  }
+}
