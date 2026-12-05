@@ -1,9 +1,9 @@
 defmodule DevilsDictionary.Curation.Runtime.CapabilityEvidence do
   @moduledoc "Hash-pinned six-case development inventory. No expected answers, network or inference."
   alias DevilsDictionary.Curation.{Digest, Evidence}
-  @path "/Volumes/LLM Models/dictionary/private/phase4-capability-v1/dataset.json"
-  @sha "017bbdb3e5fadeaa920fb905208978d95bf986048d7d56df7666205a3246791f"
-  def version, do: "capability-development-v1"
+  @path "/Volumes/LLM Models/dictionary/private/phase4-capability-v1/dataset-v2.json"
+  @sha "1b6f5087de30454fbc1770dc31aa592abebf9c18c404c03517aaff2935339068"
+  def version, do: "capability-development-v2"
   def hash, do: @sha
   def cases, do: data()["cases"] |> Enum.map(&Map.take(&1, ~w(word persona fresh)))
 

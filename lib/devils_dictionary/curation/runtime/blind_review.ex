@@ -26,12 +26,13 @@ defmodule DevilsDictionary.Curation.Runtime.BlindReview do
           Enum.zip(~w(L R), ordered)
           |> Enum.map_reduce([], fn {label, o}, rows ->
             output = o["output"]
-            reasons = if is_map(output), do: Map.get(output, "selected", []), else: []
+            selected = if is_map(output), do: Map.get(output, "selected", []), else: []
+            reasons = if is_list(selected), do: selected, else: []
 
             ids =
               reasons
               |> Enum.with_index(1)
-              |> Enum.filter(fn {r, _} -> Map.has_key?(r, "reason") end)
+              |> Enum.filter(fn {r, _} -> is_map(r) and is_binary(r["reason"]) end)
               |> Enum.map(fn {_, i} -> c["case_id"] <> label <> to_string(i) end)
 
             public = %{

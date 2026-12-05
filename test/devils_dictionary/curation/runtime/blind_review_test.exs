@@ -3,7 +3,11 @@ defmodule DevilsDictionary.Curation.Runtime.BlindReviewTest do
   alias DevilsDictionary.Curation.Runtime.BlindReview
 
   setup do
-    root = Path.join(System.tmp_dir!(), "blind-review-v2-#{System.unique_integer([:positive])}")
+    root =
+      Path.join(
+        System.tmp_dir!(),
+        "blind-review-v2-#{Base.encode16(:crypto.strong_rand_bytes(12), case: :lower)}"
+      )
 
     output = %{
       "decision" => "select",
@@ -117,6 +121,29 @@ defmodule DevilsDictionary.Curation.Runtime.BlindReviewTest do
 
     assert {:ok, %{"blinding_attested" => false, "qualification_ready" => false}} =
              BlindReview.seal(c.root, exposed)
+  end
+
+  test "malformed refused first output is exported unchanged rather than crashing", c do
+    root = c.root <> "-invalid"
+    bad = %{"decision" => "select", "selected" => "malformed"}
+
+    cases = [
+      %{
+        "case_id" => "C1",
+        "outputs" => [
+          %{"arm" => "A", "status" => "refused", "output" => bad},
+          %{"arm" => "B", "status" => "not_run", "output" => nil}
+        ]
+      }
+    ]
+
+    assert {:ok, receipt} = BlindReview.prepare(root, cases, String.duplicate("n", 32))
+    review = File.read!(receipt.review_path) |> Jason.decode!()
+
+    assert Enum.any?(
+             hd(review["cases"])["outputs"],
+             &(&1["unchanged_output"] == bad and &1["status"] == "refused_or_incomplete")
+           )
   end
 
   test "tampered ratings or post-seal exposure block reveal", c do

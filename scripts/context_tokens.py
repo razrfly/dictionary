@@ -96,6 +96,14 @@ def measure(args):
     for request in data["requests"]:
         body = request["body"]
         pin = manifest["models"][body["model"]]
+        selected_tokenizer_sha256 = manifest["tokenizer_sha256"]
+        request_tokenizer = tokenizer
+        if "tokenizer_file" in pin:
+            selected_tokenizer_sha256 = pin["tokenizer_sha256"]
+            tokenizer_path = assets / pin["tokenizer_file"]
+            if file_hash(tokenizer_path) != selected_tokenizer_sha256:
+                raise ValueError("model tokenizer changed")
+            request_tokenizer = Tokenizer.from_file(str(tokenizer_path))
         for field in ["manifest_sha256","weights_sha256","runtime_version","runtime_template_sha256"]:
             if request["pin"][field] != pin[field]:
                 raise ValueError("configuration pin mismatch")
@@ -120,8 +128,8 @@ def measure(args):
         wire = request["serialized"]
         if json.loads(wire) != body:
             raise ValueError("wire request mismatch")
-        native_tokens = len(tokenizer.encode(native, add_special_tokens=False).ids)
-        wire_tokens = len(tokenizer.encode(wire, add_special_tokens=False).ids)
+        native_tokens = len(request_tokenizer.encode(native, add_special_tokens=False).ids)
+        wire_tokens = len(request_tokenizer.encode(wire, add_special_tokens=False).ids)
         ctx, reserve = body["options"]["num_ctx"], body["options"]["num_predict"]
         if not (isinstance(ctx,int) and ctx>0 and isinstance(reserve,int) and reserve>0):
             raise ValueError("unbounded generation")
@@ -130,7 +138,7 @@ def measure(args):
             "complete_request_tokens":wire_tokens,"reserved_output_tokens":reserve,"context_limit":ctx,
             "conservative_input_tokens":charged,"fits":charged+reserve<=ctx,
             "wire_sha256":digest(wire.encode()),"native_prompt_sha256":digest(native.encode()),
-            "tokenizer_sha256":manifest["tokenizer_sha256"],"artifact":pin["weights_sha256"],
+            "tokenizer_sha256":selected_tokenizer_sha256,"artifact":pin["weights_sha256"],
             "template_sha256":pin["native_template_sha256"]})
     print(json.dumps({"version":manifest["version"],"all_fit":all(x["fits"] for x in results),"models":results}))
 
