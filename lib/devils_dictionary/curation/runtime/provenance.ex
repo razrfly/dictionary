@@ -127,7 +127,7 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
 
   defp known_contract(instruction, contract) do
     if contract == Contract.version(instruction) or
-         (contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) and
+         (contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14 evidence-task-structure-v1) and
             Contract.version(instruction) == "evidence-selection-v1"),
        do: :ok,
        else: {:error, :unsupported_output_contract}

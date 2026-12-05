@@ -11,6 +11,23 @@ defmodule DevilsDictionary.Curation.Evidence do
 
   def version, do: @version
 
+  @doc "Exact projection for new fixtures; never silently clips a passage or drops a path. Historical project/3 stays unchanged."
+  def project_exact(attrs, payload, paths) do
+    cond do
+      not is_list(paths) or length(paths) not in 1..2 ->
+        {:error, :invalid_exact_paths}
+
+      not Enum.all?(paths, fn path ->
+        text = at(payload, path)
+        is_binary(text) and String.length(text) in 1..600
+      end) ->
+        {:error, :missing_or_oversized_exact_passage}
+
+      true ->
+        {:ok, project(attrs, payload, paths)}
+    end
+  end
+
   def project(attrs, payload, paths) do
     spans =
       paths

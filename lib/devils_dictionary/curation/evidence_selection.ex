@@ -63,6 +63,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def schema(packet, "evidence-selection-v14"), do: schema(packet, "evidence-selection-v13")
+
   # V13 matches the unchanged validator's candidate-kind relation restrictions.
   def schema(frozen, "evidence-selection-v13") do
     packet = if Map.has_key?(frozen, :packet), do: frozen.packet, else: frozen
@@ -307,7 +309,22 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v13"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v14"),
+    do: guide_messages(messages, "evidence-selection-v11")
+
   def guide_messages(messages, _historical_contract), do: messages
+
+  @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
+  def completion_diagnostics(response, "evidence-selection-v14") do
+    cond do
+      response["done"] != true -> ["generation_not_done"]
+      response["done_reason"] == "length" -> ["output_limit"]
+      response["done_reason"] != "stop" -> ["unknown_generation_stop"]
+      true -> []
+    end
+  end
+
+  def completion_diagnostics(_response, _historical_contract), do: []
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
   def diagnostics(output, frozen, inventory, now) do
@@ -338,11 +355,11 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     case diagnostics(output, frozen, inventory, now) do
       [] ->
         cond do
-          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) and
+          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) and
               length(output["selected"]) > 3 ->
             ["selection_limit"]
 
-          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) and
+          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) and
               not Enum.all?(output["selected"], &complete_reason?(&1["reason"])) ->
             ["reason_incomplete"]
 
@@ -356,7 +373,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
