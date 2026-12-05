@@ -1,7 +1,7 @@
 defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
   @moduledoc """
   Opt-in final-message capture for the exact non-expiring development dataset.
-  Includes invalid/truncated final output, never hidden reasoning or raw responses.
+  Includes invalid/truncated final output and guarded decoded exchanges; never hidden reasoning.
   Cannot authorize another provider, payload, expiry or caller-labelled license.
   """
   alias DevilsDictionary.Curation.Runtime.{DevelopmentEvidence, RepairEvidence, EvidencePacket}
@@ -37,4 +37,31 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
   end
 
   def capture(_, _, _, _), do: {:error, :capture_not_authorized}
+
+  def exchange(frozen, reply, config, max_bytes, version) do
+    with {:ok, response} <- reply,
+         {:ok, _} <- capture(frozen, response, max_bytes, version) do
+      dossier = frozen.evaluation.dossier
+
+      {:ok,
+       %{
+         request:
+           DevilsDictionary.Curation.Runtime.Ollama.request_body(
+             config,
+             DevilsDictionary.Curation.Runtime.evidence_messages(
+               frozen,
+               dossier,
+               config.output_contract_version
+             ),
+             DevilsDictionary.Curation.EvidenceSelection.schema(
+               frozen,
+               config.output_contract_version
+             )
+           ),
+         captured: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.capture(reply)
+       }}
+    else
+      _ -> {:error, :capture_not_authorized}
+    end
+  end
 end
