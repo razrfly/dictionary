@@ -37,17 +37,17 @@ defmodule DevilsDictionary.Curation.Runtime.ProvenanceTest do
     {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
 
     assert {:ok, config} =
-             register(ctx, "guidance-only-v12",
+             register(ctx, "kind-aware-v13",
                instruction_version: dossier["template_version"],
-               output_contract_version: "evidence-selection-v12"
+               output_contract_version: "evidence-selection-v13"
              )
 
-    assert config.output_contract_version == "evidence-selection-v12"
+    assert config.output_contract_version == "evidence-selection-v13"
 
     assert {:error, :unsupported_output_contract} =
              register(ctx, "wrong-repair-instruction",
                instruction_version: "generic-editor-v1",
-               output_contract_version: "evidence-selection-v12"
+               output_contract_version: "evidence-selection-v13"
              )
   end
 
