@@ -10,7 +10,13 @@ defmodule DevilsDictionary.Curation.Runtime.DecoderDiagnostic do
     "D" => {"evidence-selection-v11", "evidence-selection-v11"}
   }
   def instruction, do: @instruction
-  def conditions, do: @conditions
+
+  def conditions,
+    do:
+      Map.new(@conditions, fn {label, {guidance, schema}} ->
+        {label, %{guidance: guidance, schema: schema}}
+      end)
+
   def contract(label), do: "decoder-diagnostic-v1-" <> label
   def known_contract?(value), do: value in Enum.map(Map.keys(@conditions), &contract/1)
   def order("S1"), do: ~w(A B D C)

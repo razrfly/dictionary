@@ -16,6 +16,16 @@ alias DevilsDictionary.Curation.Runtime.{
 
 Logger.configure(level: :warning)
 pool = PrivateDiagnosticRepo.start!()
+# Remove only this operational test VM’s HTTP/system mocks; never alter host config.
+Application.delete_env(:devils_dictionary, :curation_runtime)
+Application.delete_env(:devils_dictionary, :curation_runtime_req_options)
+
+unless DevilsDictionary.Curation.Runtime.Endpoint.system([]) ==
+         DevilsDictionary.Curation.Runtime.System and
+         DevilsDictionary.Curation.Runtime.Endpoint.req_options() == [],
+       do: raise("test-only runtime overrides remain")
+
+_ = Jason.encode!(DecoderDiagnostic.conditions())
 out = System.fetch_env!("DD_EXPERIMENT_OUTPUT")
 File.mkdir_p!(out)
 
@@ -59,7 +69,7 @@ actor =
   DevilsDictionary.CurationFixtures.actor!(DevilsDictionary.CurationFixtures.account([:reviewer]))
 
 opts = [
-  service_key: "p4-decoder-diagnostic-v1",
+  service_key: "p4-decoder-diagnostic-v1-live",
   run_dir: Path.join(out, "runtime"),
   daily_budget_ms: 1_800_000 - prior["total_charged_ms"]
 ]

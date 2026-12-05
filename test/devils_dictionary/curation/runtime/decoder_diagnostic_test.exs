@@ -120,6 +120,23 @@ defmodule DevilsDictionary.Curation.Runtime.DecoderDiagnosticTest do
     assert [[0]] = Repo.query!("SELECT count(*) FROM editorial_composition_publications").rows
   end
 
+  test "full frozen synthetic manifests are JSON serializable before service start" do
+    c = config!("A")
+
+    value = %{
+      conditions: DecoderDiagnostic.conditions(),
+      frozen: DecoderDiagnostic.freeze(c, "S3"),
+      request: DecoderDiagnostic.request_body(c, DecoderDiagnostic.freeze(c, "S3"))
+    }
+
+    assert {:ok, encoded} = Jason.encode(value)
+    decoded = Jason.decode!(encoded)
+    assert decoded["conditions"]["A"]["schema"] == "evidence-selection-v10"
+
+    assert decoded["frozen"]["decoder_diagnostic"]["spec"]["expected"] ==
+             DecoderDiagnostic.spec("S3").expected
+  end
+
   test "only explicit diagnostic contracts register and hidden thinking never enters captures" do
     c = config!("A")
     stub_ollama!(c)
