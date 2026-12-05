@@ -140,6 +140,131 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
     end
   end
 
+  test "staged runtime sends nomination schema, requires strict completion and verifies the parent before stage two",
+       ctx do
+    {:ok, dossier} = PanelDossiers.fetch("hitchens")
+    a = config!(dossier, "4b", "evidence-selection-v14")
+    b = config!(dossier, "9b", "evidence-task-structure-v1")
+
+    profile =
+      Repo.insert!(%DevilsDictionary.Curation.Profile{
+        slug: "completion-test",
+        label: "Synthetic",
+        subject_label: "Synthetic",
+        state: :proposed
+      })
+
+    {:ok, pv} =
+      DevilsDictionary.Curation.Profiles.add_version(account([:contributor]), profile.id, %{
+        template_version: dossier["template_version"],
+        reason: "Synthetic completion contract",
+        dossier: dossier["dossier"],
+        source_refs: dossier["source_refs"],
+        deceased_evidence_refs: dossier["deceased_evidence_refs"]
+      })
+
+    arms =
+      for {label, config} <- [{"old", a}, {"strict", b}] do
+        source =
+          Repo.insert!(%DevilsDictionary.Sources.Source{
+            slug: "completion-" <> label,
+            name: "Synthetic",
+            tier: :plebs,
+            kind: :bot,
+            access: :user,
+            active: false
+          })
+
+        bot =
+          Repo.insert!(%DevilsDictionary.Sources.Actor{
+            actor_kind: :bot,
+            bot_source_id: source.id,
+            label: "Synthetic",
+            metadata: DevilsDictionary.Curation.SeatBinding.actor_metadata(pv, config)
+          })
+
+        binding = %{
+          profile_id: profile.id,
+          profile_version_id: pv.id,
+          model_config_id: config.id,
+          bot_actor_id: bot.id,
+          binding_hash: DevilsDictionary.Curation.SeatBinding.hash(pv, config)
+        }
+
+        %{label: label, config: config, dossier: dossier, binding: binding}
+      end
+
+    key = "staged-integration"
+    bind!(service_key: key)
+    inv = F.inventory()
+    {:ok, frozen} = EvidencePacket.build(inv, now: F.now())
+    candidate = hd(frozen.packet["candidates"])
+
+    choice = %{
+      "candidate_id" => candidate["candidate_id"],
+      "meaning_id" => hd(candidate["meaning_ids"]),
+      "evidence_ids" => [hd(candidate["spans"])["evidence_id"]],
+      "relation" => "literal"
+    }
+
+    nomination = %{"decision" => "select", "selected" => [choice]}
+
+    explanation =
+      Map.put(nomination, "selected", [
+        Map.put(choice, "reason", "A supplied source illustrates this sense.")
+      ])
+
+    stub_ollama!(a,
+      models: Enum.map([a, b], &%{"name" => &1.model_name, "digest" => &1.manifest_digest}),
+      chat: fn request ->
+        schema = Jason.encode!(request["format"])
+        output = if schema =~ "\"reason\"", do: explanation, else: nomination
+        {:json, answer(output)}
+      end
+    )
+
+    staged = Enum.find(arms, &(&1.label == "strict"))
+
+    opts = [
+      actor_id: ctx.actor.id,
+      inventory: fn -> inv end,
+      service_key: key,
+      context_options: ctx.context,
+      purpose: :comparison,
+      binding: staged.binding,
+      comparison: %{arm: "B1", case: "stage-test:page:1", snapshot: frozen.hash},
+      request_key: "stage:1",
+      task_stage: %{"kind" => "nominate"}
+    ]
+
+    assert {:ok, %{outcome: :accepted, attempt_id: parent}} =
+             Runtime.compare_evidence(b, frozen, dossier, opts)
+
+    opts2 =
+      opts
+      |> Keyword.put(:comparison, %{arm: "B2", case: "stage-test:page:1", snapshot: frozen.hash})
+      |> Keyword.put(:request_key, "stage:2")
+      |> Keyword.put(:task_stage, %{
+        "kind" => "explain",
+        "nomination" => nomination,
+        "parent_attempt_id" => parent
+      })
+
+    assert {:ok, %{outcome: :accepted}} = Runtime.compare_evidence(b, frozen, dossier, opts2)
+
+    assert {:refused, :invalid_stage_parent} =
+             Runtime.compare_evidence(
+               b,
+               frozen,
+               dossier,
+               Keyword.put(opts2, :task_stage, %{
+                 "kind" => "explain",
+                 "nomination" => %{"decision" => "abstain", "selected" => []},
+                 "parent_attempt_id" => parent
+               })
+             )
+  end
+
   test "five lenses compare matched evidence using the existing ledger and never publish", ctx do
     for {slug, dossier} <- PanelDossiers.all() do
       a = config!(dossier, "4b")
