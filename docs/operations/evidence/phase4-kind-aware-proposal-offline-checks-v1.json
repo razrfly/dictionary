@@ -1,0 +1,241 @@
+{
+  "status": "PROPOSED ONLY; zero inference",
+  "code_sha": "51f8fc59737aef94fab37ae7a1b1ffc35f7fa566",
+  "artifacts": [
+    {
+      "model": "qwen3.5:4b",
+      "manifest_sha256": "2a654d98e6fba55d452b7043684e9b57a947e393bbffa62485a7aac05ee4eefd",
+      "layers_verified": [
+        {
+          "media_type": "application/vnd.docker.container.image.v1+json",
+          "sha256": "de9fed2251b37295b763727a59ca35cf5cfe5c7379bc3e2104b2ce3c145aa887",
+          "bytes": 475
+        },
+        {
+          "media_type": "application/vnd.ollama.image.model",
+          "sha256": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490",
+          "bytes": 3389971840
+        },
+        {
+          "media_type": "application/vnd.ollama.image.license",
+          "sha256": "7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2",
+          "bytes": 11355
+        },
+        {
+          "media_type": "application/vnd.ollama.image.params",
+          "sha256": "9371364b27a52acac9d87f88bd93c9db1174d8d6ec57f6888925cdc1788871ff",
+          "bytes": 65
+        }
+      ],
+      "gguf": {
+        "architecture": "qwen35",
+        "file_type": "MOSTLY_Q4_K_M",
+        "native_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      }
+    },
+    {
+      "model": "qwen3.5:9b",
+      "manifest_sha256": "6488c96fa5faab64bb65cbd30d4289e20e6130ef535a93ef9a49f42eda893ea7",
+      "layers_verified": [
+        {
+          "media_type": "application/vnd.docker.container.image.v1+json",
+          "sha256": "be595b49fe22012bd1f5605ec14c7ffa58331783a88a4fd8c22e5fc8ec42cf9f",
+          "bytes": 475
+        },
+        {
+          "media_type": "application/vnd.ollama.image.model",
+          "sha256": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+          "bytes": 6594462816
+        },
+        {
+          "media_type": "application/vnd.ollama.image.license",
+          "sha256": "7339fa418c9ad3e8e12e74ad0fd26a9cc4be8703f9c110728a992b193be85cb2",
+          "bytes": 11355
+        },
+        {
+          "media_type": "application/vnd.ollama.image.params",
+          "sha256": "9371364b27a52acac9d87f88bd93c9db1174d8d6ec57f6888925cdc1788871ff",
+          "bytes": 65
+        }
+      ],
+      "gguf": {
+        "architecture": "qwen35",
+        "file_type": "MOSTLY_Q4_K_M",
+        "native_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715"
+      }
+    }
+  ],
+  "context_checks": {
+    "scope": "six prospective requests measured entirely offline, not an executed batch",
+    "metadata_basis": "Pinned installed tokenizer assets checked offline; live runtime metadata must still be reverified before any future call. No model configurations were registered.",
+    "cases": [
+      {
+        "status": "offline proposed-request measurement only; no runtime metadata query, registered configuration or model call",
+        "word": "war",
+        "receipt": {
+          "all_fit": true,
+          "models": [
+            {
+              "artifact": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+              "complete_request_tokens": 6966,
+              "conservative_input_tokens": 6966,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:9b",
+              "native_prompt_sha256": "9511f2da070f274bfa6953c6a0fed786a108489721222b41ee068e1345d8ea78",
+              "native_prompt_tokens": 5160,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "cb1f023cfb9c2718e950e0c3a4ede6ca12f1f963899451a41a612f3d66a05e63"
+            },
+            {
+              "artifact": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490",
+              "complete_request_tokens": 6966,
+              "conservative_input_tokens": 6966,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:4b",
+              "native_prompt_sha256": "9511f2da070f274bfa6953c6a0fed786a108489721222b41ee068e1345d8ea78",
+              "native_prompt_tokens": 5160,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "b0ff8713e7aa7ad0c43d422f315c7b102b8e7403672d8666bcc2b822d3b6564e"
+            }
+          ],
+          "version": "installed-qwen35-token-count-v1"
+        },
+        "source_packet_hash": "c32866a8b9849f4a0b28edf65d627b0c80fb4dea8641d61c2aeef7f97c5e70b5",
+        "dossier_hash": "7a96b41155ab5991b3d24460d4cd51c2e3468d20ec0a6c7a82ba4762ebeae2a2",
+        "schema_sha256": "1516d83fc992e6bbb8469347609ddbdcfb9bda3bbc93213a4f22579efe64131c",
+        "messages_sha256": "1f83d4d90cff6a719cc5c912eaa9fa9160692d1029fc88520b09841da1a7f856"
+      },
+      {
+        "status": "offline proposed-request measurement only; no runtime metadata query, registered configuration or model call",
+        "word": "accusation",
+        "receipt": {
+          "all_fit": true,
+          "models": [
+            {
+              "artifact": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+              "complete_request_tokens": 3911,
+              "conservative_input_tokens": 3911,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:9b",
+              "native_prompt_sha256": "f0c27f9de6b02488e46fb5ddb72695e22e1b905c3ad7ff59c26df4a589b478f2",
+              "native_prompt_tokens": 3001,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "6af4d07649fb7205a00557d466b76379b5a441b29ed7b1147af173b927c4509b"
+            },
+            {
+              "artifact": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490",
+              "complete_request_tokens": 3911,
+              "conservative_input_tokens": 3911,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:4b",
+              "native_prompt_sha256": "f0c27f9de6b02488e46fb5ddb72695e22e1b905c3ad7ff59c26df4a589b478f2",
+              "native_prompt_tokens": 3001,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "b04b7eca76e1892ae391fd40bcbf9641b132519f5e060788639dba7d3942f374"
+            }
+          ],
+          "version": "installed-qwen35-token-count-v1"
+        },
+        "source_packet_hash": "e086dd5298987f77c0203b4b29990ae161aafb70bac648d88471bd665839bfa0",
+        "dossier_hash": "493432d38c08ccb9f549934174a8d0146b9490e7e438a8d3e51318dd6523d696",
+        "schema_sha256": "2dfc5a6f8c8be4fbb8560715329cec93c764d1fbbc1c0f39b4da01ef3a20d87f",
+        "messages_sha256": "8223febdb60a60d6a115a098f7073cb0560fd5844429d6ff57d49f14deb6acad"
+      },
+      {
+        "status": "offline proposed-request measurement only; no runtime metadata query, registered configuration or model call",
+        "word": "solitude",
+        "receipt": {
+          "all_fit": true,
+          "models": [
+            {
+              "artifact": "dec52a44569a2a25341c4e4d3fee25846eed4f6f0b936278e3a3c900bb99d37c",
+              "complete_request_tokens": 1997,
+              "conservative_input_tokens": 1997,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:9b",
+              "native_prompt_sha256": "0669b34dbf6528c7086b00fca8af7d6383737b27fcc2a92e4377ca7a4572ebf6",
+              "native_prompt_tokens": 1591,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "73cd606e99fe3332533dae3107ffdb2b1528425a92350c347418d95e95b1e540"
+            },
+            {
+              "artifact": "81fb60c7daa80fc1123380b98970b320ae233409f0f71a72ed7b9b0d62f40490",
+              "complete_request_tokens": 1997,
+              "conservative_input_tokens": 1997,
+              "context_limit": 8192,
+              "fits": true,
+              "model": "qwen3.5:4b",
+              "native_prompt_sha256": "0669b34dbf6528c7086b00fca8af7d6383737b27fcc2a92e4377ca7a4572ebf6",
+              "native_prompt_tokens": 1591,
+              "reserved_output_tokens": 1024,
+              "template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+              "tokenizer_sha256": "0d60ea8a09e2d08bc87796992b3343ada719a4043a60d7b15ce7ece69ccca799",
+              "wire_sha256": "c76349c8fd6c19365a71c92e7e15ddb674a051e19ac0af2ab1401bcc472e4e53"
+            }
+          ],
+          "version": "installed-qwen35-token-count-v1"
+        },
+        "source_packet_hash": "8b3225a2afa3b55875b56c12418541cdcca9fb2b42964b9311fabc5b8ab459a3",
+        "dossier_hash": "493432d38c08ccb9f549934174a8d0146b9490e7e438a8d3e51318dd6523d696",
+        "schema_sha256": "ff9b905866a0dc33d6dc8da27a84689bfc9444b87d120561d41f43a85883af3f",
+        "messages_sha256": "ddcb573362be2c7c926beb7ee3ef308edfd90e33a7badadaa3c55359e11edc1b"
+      }
+    ]
+  },
+  "one_field_offline_isolation": {
+    "scope": "offline one-field causal isolation fixture; not model repair or a new successful observation",
+    "cases": [
+      {
+        "word": "accusation",
+        "original_v12": "refused",
+        "original_v13": "refused",
+        "counterfactual_only_change": "reported_event -> literal on quotation; original bytes/reasons untouched",
+        "counterfactual_v12": "valid",
+        "counterfactual_v13": "valid",
+        "added_successful_model_observations": 0
+      },
+      {
+        "word": "poverty",
+        "original_v12": "refused",
+        "original_v13": "refused",
+        "counterfactual_only_change": "reported_event -> literal on quotation; original bytes/reasons untouched",
+        "counterfactual_v12": "valid",
+        "counterfactual_v13": "valid",
+        "added_successful_model_observations": 0
+      },
+      {
+        "word": "earthquake",
+        "original_v12": "refused",
+        "original_v13": "refused",
+        "counterfactual_only_change": "reported_event -> literal on quotation; original bytes/reasons untouched",
+        "counterfactual_v12": "valid",
+        "counterfactual_v13": "valid",
+        "added_successful_model_observations": 0
+      },
+      {
+        "word": "deception",
+        "original_v12": "refused",
+        "original_v13": "refused",
+        "counterfactual_only_change": "reported_event -> literal on quotation; original bytes/reasons untouched",
+        "counterfactual_v12": "valid",
+        "counterfactual_v13": "valid",
+        "added_successful_model_observations": 0
+      }
+    ]
+  }
+}

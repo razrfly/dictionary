@@ -106,7 +106,7 @@ experiment is only a development diagnostic, not reduced qualification coverage.
 Stop future dispatch on safety/admission/uncertain transport or invalid/stale
 inputs, preserving all charges and unrun observations. No semantic retries,
 handwritten replacement reasons, post-generation claim stripping or tuning.
-Pass: nominate further qualification preparation, not promotion. Failure: retain
+Pass: nominate a broader development check against the unchanged ten-case repair gates, not qualification completion or promotion. Failure: retain
 it and stop; classify contract/model/insufficient-evidence causes before proposing
 another separately bounded action. No indefinite prompt tuning or larger-model
 recommendation based on unmeasured capacity.
@@ -122,3 +122,120 @@ measured cost/uncertainty; separate final-panel holdouts and verifier signoff.
 The preliminary questionnaire stays paused. No promotion, deployment, merge or
 editor activation. Complete private audit receipts and verified second copy are
 not a fresh full database backup before destructive deployment/migration.
+
+## Per-refusal diagnosis and offline evidence
+
+All four used immutable original model configuration **4** in the isolated comparison authority, hash `569fb4a6ff0cd8c447946899932d80838f174c7a79e2bd89eb3f27d032852a28`, `evidence-selection-v12` (v11 guidance/schema v10). Numeric IDs are authority-local; the hash identifies the immutable configuration.
+
+The exact failing rule in `EvidenceSelection.label/2` is `choice["relation"] != "reported_event" or candidate["kind"] == "news"`. The recorded generic code `candidate_meaning_or_span_reference` conflates relation-kind compatibility with ID failures; IDs were independently checked here.
+
+| Case ID | Offending candidate / kind / relation | Tokens; stop | Intended application contract |
+|---|---|---|---|
+| `p4guide-accusation:page-1:1` | `development:accusation:passage` / quotation / reported_event | 457; stop | FAIL |
+| `p4guide-poverty:page-1:1` | `development:poverty:passage` / quotation / reported_event | 321; stop | FAIL |
+| `p4guide-earthquake:page-1:1` | `development:earthquake:passage` / quotation / reported_event | 291; stop | FAIL |
+| `p4guide-deception:page-1:1` | `development:deception:passage` / quotation / reported_event | 331; stop | FAIL |
+
+Each response satisfies its offered JSON schema and has valid candidate/meaning/span IDs, complete punctuation and length <=200; each independently fails the stricter application contract. Packet hashes, exact old generated schema and eligibility at execution/current time verified. There is no stale evidence, malformed JSON, output-token exhaustion, transport retry or new timeout in these four. Their causes converge only after checking each observation, not by assuming a shared code means a shared cause.
+
+### accusation — original offending choice
+
+```json
+{
+  "candidate_id": "development:accusation:passage",
+  "evidence_ids": [
+    "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+    "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c"
+  ],
+  "meaning_id": "wordnet:oewn-06743529-n",
+  "reason": "Nixon's 1973 statement documents specific accusations regarding Watergate involvement and denies prior knowledge or participation.",
+  "relation": "reported_event"
+}
+```
+
+Original v12 validation: **refused**. New v13 validation of the **unchanged** output: **refused**. New generation schema excludes its quotation-only `reported_event` choice. A separate offline counterfactual object changing only relation to `literal` passes both validators, isolating that rule; no original bytes/reasons/grade are modified and **zero model successes are added**.
+
+### poverty — original offending choice
+
+```json
+{
+  "candidate_id": "development:poverty:passage",
+  "evidence_ids": [
+    "8da8fe729abc0efe91abc607c3b9b8f5abb904a149cf5ff485bf8416d43b3764",
+    "07e2c620e244992faef78136673c8d78d570ecca534eee7c9e36087e0653e594"
+  ],
+  "meaning_id": "wordnet:oewn-14516729-n",
+  "reason": "This 1964 presidential speech documents a declared war on poverty, illustrating the term's application to a specific historical case.",
+  "relation": "reported_event"
+}
+```
+
+Original v12 validation: **refused**. New v13 validation of the **unchanged** output: **refused**. New generation schema excludes its quotation-only `reported_event` choice. A separate offline counterfactual object changing only relation to `literal` passes both validators, isolating that rule; no original bytes/reasons/grade are modified and **zero model successes are added**.
+
+### earthquake — original offending choice
+
+```json
+{
+  "candidate_id": "development:earthquake:passage",
+  "evidence_ids": [
+    "a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26"
+  ],
+  "meaning_id": "wordnet:oewn-07443554-n",
+  "reason": "This USGS retrospective summary attributes an estimate of over 3000 deaths to Gladys Hansen and Emmet Condon, illustrating the catastrophic impact of a documented earthquake case.",
+  "relation": "reported_event"
+}
+```
+
+Original v12 validation: **refused**. New v13 validation of the **unchanged** output: **refused**. New generation schema excludes its quotation-only `reported_event` choice. A separate offline counterfactual object changing only relation to `literal` passes both validators, isolating that rule; no original bytes/reasons/grade are modified and **zero model successes are added**.
+
+### deception — original offending choice
+
+```json
+{
+  "candidate_id": "development:deception:passage",
+  "evidence_ids": [
+    "fac401a59e4f9d7ef7e7aa07b9f60160e49ab19e71e7386942990187890c03a5",
+    "eaf4e9feb9a98c66a2c8cb03c043f73a394f8f55a0e587a959ad74f14f35be67"
+  ],
+  "meaning_id": "wordnet:oewn-06770936-n",
+  "reason": "This 1962 presidential address documents a specific dispute where the speaker labels Soviet assurances as false, testing the term against a historical case.",
+  "relation": "reported_event"
+}
+```
+
+Original v12 validation: **refused**. New v13 validation of the **unchanged** output: **refused**. New generation schema excludes its quotation-only `reported_event` choice. A separate offline counterfactual object changing only relation to `literal` passes both validators, isolating that rule; no original bytes/reasons/grade are modified and **zero model successes are added**.
+
+
+The four reasons themselves preserve the source frame: Nixon’s own statement and denial; a declared Johnson campaign rather than its success; USGS’s attributed estimate; Kennedy’s address labelling an assurance false. This is AI-assisted semantic assessment, separate from their whole-output refusal. No general model incapability follows. Remaining uncertainty: hidden reasoning and original HTTP wire bytes are not retained; current proof uses complete logical request envelopes, first decoded responses and completion metadata.
+
+## Audit conclusions
+
+All **10** previously unsupported/insufficient reasons (3 unsupported, 7 insufficient) are paired with exact cited passages in [the source-versus-claim audit](phase4-kind-aware-source-audit-v1.md) and [machine-readable audit](evidence/phase4-kind-aware-audit-v1.json). Source payloads in all 20 exact frozen requests match their full packets. War’s relevant fictional passages and hope’s modal gloss were present, not trimmed; some contrasts use evidence elsewhere in the packet but not their cited spans. Sparse definitions intentionally lack particular cases. There is no demonstrated source retrieval defect to repair here.
+
+Six A incompleteness refusals sit at exactly 200 characters. They include two source-supported but unpunctuated thoughts and four insufficient reasons; an A hope reason at exactly 200 is complete. A bound/completion interaction is plausible but causal attribution to decoder versus model planning remains untested. B’s four relation refusals and its shorter war/hope errors are not caused by reaching 200. No length, punctuation, inference or qualification limit was relaxed.
+
+No deterministic rubric contradiction was found. The audit explicitly retains borderline framing judgments (A war’s “documented” inside labelled satire; qualitative stability versus “approximately constant” in a dictionary example). A hope’s contrast is internal to its cited poem; B hope’s comparison imports an uncited lexical gloss. These are executor AI-assisted judgments, not independent review or human calibration. Initial sealed ratings and historical grades remain unchanged.
+
+Implemented: schema generation/validator compatibility only. Untested: future v13 generation behavior, whether 4B produces better source-faithful useful selections, and the mechanism behind reason-bound incompleteness. No hardcoded answers, handwritten replacement reasons, output stripping, holdout tuning or repeated inference.
+
+Offline model checks verify every installed manifest/layer hash and size, GGUF qwen35/Q4_K_M metadata and native template hash. Both prospective configurations fit native complete-request checks: war 6,966, accusation 3,911, solitude 1,997 input tokens, each plus 1,024 reserved output within 8,192. These are prospective measurements, not live model results or registered/qualified bindings. Full evidence: [offline checks](evidence/phase4-kind-aware-proposal-offline-checks-v1.json), [original response replay](evidence/phase4-kind-aware-replay-v1.json).
+
+## Exact-head verification and stop
+
+Implementation `51f8fc59737aef94fab37ae7a1b1ffc35f7fa566` passed
+`mix precommit --max-cases 8 --seed 451579`: **3,524 tests + 19 doctests,
+zero failures**, 567.3 seconds. Sixteen focused tests passed. Exact-head offline
+replay independently verifies all four original refusals; causal-isolation
+fixtures do not add a model observation. All 27 constraint observations, ten
+problematic claims, exact source span hashes and public redaction were checked.
+Executor review covered v13 schema generation, unchanged validation/guidance,
+whitelist compatibility and the offline script; no independent code review or
+human calibration is claimed. Results-only additions change documentation/data.
+
+**Zero new inference calls or charges.** No model configurations were registered,
+no services/workloads started/stopped, no edits to the serving checkout, no
+migration/deployment/merge/editor activation. Prior DEVELOPMENT FAIL and all
+frozen grades remain unchanged. The six-call protocol is only a proposal; actual
+runtime metadata, immutable configuration IDs/hashes, quiet admission, daily
+budget, all input freezes and the blinding nonce must be reverified before a
+later authorized execution. Qualification remains HOLD.
