@@ -98,7 +98,7 @@ defmodule DevilsDictionary.Curation.Runtime do
          true <- Keyword.get(opts, :purpose) == :comparison,
          true <- config.instruction_version == dossier["template_version"],
          true <-
-           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13),
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14),
          :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
          true <-
            is_map(Keyword.get(opts, :binding)) and
@@ -400,9 +400,13 @@ defmodule DevilsDictionary.Curation.Runtime do
         )
     }
 
+    completion_codes =
+      EvidenceSelection.completion_diagnostics(response, frozen.evaluation.contract)
+
     with true <-
            is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
          true <- response["done"] == true and response["done_reason"] != "length",
+         true <- completion_codes == [],
          true <- get_in(response, ["message", "tool_calls"]) in [nil, []],
          {:ok, output} <- Jason.decode(content),
          {:ok, labelled} <-
@@ -462,7 +466,8 @@ defmodule DevilsDictionary.Curation.Runtime do
             ["output_transport_shape"]
           end
 
-        {:refused, ["invalid_or_stale_evidence_selection" | reasons], observed}
+        {:refused, ["invalid_or_stale_evidence_selection" | completion_codes ++ reasons],
+         observed}
     end
   end
 
