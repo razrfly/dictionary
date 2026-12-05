@@ -7,7 +7,11 @@ defmodule DictionaryPhase4CaptureV4Test do
 
   defp root,
     do:
-      Path.join(System.tmp_dir!(), "dictionary-capture-v4-#{System.unique_integer([:positive])}")
+      Path.join(
+        System.tmp_dir!(),
+        "dictionary-capture-v4-" <>
+          Base.url_encode64(:crypto.strong_rand_bytes(18), padding: false)
+      )
 
   defp start_capture(sample) do
     r = root()
