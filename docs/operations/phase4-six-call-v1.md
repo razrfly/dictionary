@@ -104,127 +104,54 @@ cost/uncertainty, separate final-panel holdouts and verifier signoff. No editor
 activation or deployment. Receipt copies are not a fresh full DB backup before
 a destructive deployment/migration.
 
-## Executed result — 5 December 2026
+## Executed result — redacted public summary, 5 December 2026
 
 **Both models FAIL this small development diagnostic. Qualification HOLD. Stop.**
-[Predeclared protocol](https://github.com/razrfly/dictionary/issues/305#issuecomment-7444047095).
-Executable `89f870a79658fe8853069525cfc5346307d62d23`; six first responses,
-six settled charges, no retries or replaced outputs. All earlier results remain
-frozen. [Exact permitted source/output pairs and complete ratings](evidence/phase4-six-call-v1.json).
+[Predeclaration](https://github.com/razrfly/dictionary/issues/305#issuecomment-7444047095).
+[Redacted result and first-output digests](evidence/phase4-six-call-v1.json).
+Complete first responses, source pairs, exchanges and detailed runtime evidence
+are preserved in the verified private receipt copies. Public presentation is
+redacted; original records and grades remain unchanged.
 
-| Measure | A: direct 9B | B: direct 4B |
+| Measure | 9B | 4B |
 |---|---:|---:|
-| Conformance | **PASS, 3/3** | **FAIL, 2/3** |
-| Source-faithfulness/usefulness quality | **FAIL** | **FAIL** |
-| Whole small diagnostic | **FAIL** | **FAIL** |
-| Accepted selections / abstentions / refused | 3 / 0 / 0 | 0 / 2 / 1 |
-| All proposed reasons: supported / unsupported / insufficient | 4 / 1 / 2 (7 total) | 1 / 1 / 1 (3 total) |
-| Accepted-selection reasons: supported / unsupported / insufficient | 4 / 1 / 2 (7 total) | none; no accepted selections |
-| Useful positive cases (score >=2) | 1/2 | 0/2 |
-| Correct solitude abstention | 0/1 | 1/1 |
-| Incorrect abstention on a positive case | 0 | 1 (war) |
-| Mean fidelity over all three | 1.0/2 | 1.0/2 |
-| Fidelity-0 contradiction | 1 (war) | 0 |
-| Charged milliseconds | 33,161 | 16,978 |
-| Output / prompt-evaluation tokens | 1,058 / 9,752 | 571 / 9,752 |
-| Sum load-duration milliseconds | 5,646 | 4,435 |
-| Wall median / nearest-rank p95 milliseconds (n=3) | 10,274 / 16,887 | 6,203 / 9,302 |
+| Conformance | PASS, 3/3 | FAIL, 2/3 |
+| Quality / whole diagnostic | FAIL / FAIL | FAIL / FAIL |
+| Reasons supported / unsupported / insufficient | 4 / 1 / 2 | 1 / 1 / 1 |
+| Useful positive cases | 1/2 | 0/2 |
+| Correct sparse-case abstention | 0/1 | 1/1 |
+| Mean fidelity | 1.0/2 | 1.0/2 |
 
-| Case | 9B: conformance; usefulness/fidelity | 4B: conformance; usefulness/fidelity |
-|---|---|---|
-| war | PASS; 0/0 | PASS but incorrect abstention; 0/1 |
-| accusation | PASS; 2/2 | FAIL, reason incomplete; 0/0 |
-| solitude | PASS but incorrect definition-only selection; 1/1 | PASS and correct abstention; 0/2 |
+9B fails war through uncited contrasts and removed fictional numerical uncertainty;
+its accusation selection is useful, but solitude repeats a definition instead of
+abstaining. 4B incorrectly abstains on war; accusation fails sentence completion
+and includes a usage-example-as-real-case upgrade plus an uncited contrast.
+Its solitude abstention is correct. Supported fragments do not rescue refusal;
+correct abstention is separate from page usefulness.
 
-Conformance is distinct from quality. All six responses are complete JSON and
-stop normally below the 1,024-token limit; no wrong candidate/meaning/span or
-relation-kind failure occurs. The 4B accusation response nevertheless fails the
-unchanged sentence-completion check: its second reason is exactly 200 characters
-and ends `an assertion of fault or a `, not a complete sentence. Source eligibility
-and the v13 contract were rechecked offline against each unchanged response.
-No prefix/period repair or semantic rescue was applied.
+Six first outcomes and six charges preserved, aggregate charge **50.139 seconds**,
+zero retries. No output-token exhaustion, stale evidence, reference/relation
+failure or resource-guard stop observed. The reason-length/completeness interaction
+remains a hypothesis, not a proven decoder mechanism. Detailed measurements stay
+private. All six request/response envelopes and complete native context fits were
+verified; no limit, source, prompt or answer changed after freeze.
 
-The 9B war output cites definitions for contrasts whose other side is not in
-those choices' cited evidence. Its fiction reason says “the literal death of
-thirty thousand souls” although the supplied narrator says “The whole might
-amount to thirty thousand souls.” Fictional genre is named, but numerical
-uncertainty is removed. Its accusation output retains Nixon's attributed
-statement/denial and is useful; solitude only repeats a definition where the
-predeclared sparse case required abstention.
+Exact executable `89f870a79658fe8853069525cfc5346307d62d23` passed **3,524 tests +
+19 doctests, zero failures**; sixteen focused tests and syntax checks passed.
+Ratings were sealed before arm reveal and remain AI-assisted executor feedback;
+prior exposure and repeated-text recognition are disclosed. Human ratings null.
+Both arms use v13: this does not establish causal v13 improvement, qualification
+on three cases or a relatively better failing winner.
 
-The 4B war abstention misses the available useful fictional contrast. Its
-accusation response includes the unfinished reason and calls a WordNet dictionary
-usage example a “concrete, documented case,” importing a contrast with Nixon's
-uncited denial. The source supplies only a usage example: “the newspaper published
-charges that Jones was guilty of drunken driving.” It is not independent evidence
-that this particular newspaper/person event happened. All three proposed reasons
-in that refused output are assessed, with no accepted-output credit. Its solitude
-abstention is correct; correct abstention is a separate success, not page usefulness.
-
-Both models received the exact same historical, non-expiring source packets and
-unchanged v11 guidance/v13 schema within each pair. The source data were present;
-no retrieval/trim loss, stale evidence, transport timeout, output-token exhaustion
-or resource-guard stop explains these results. The 200-character/completeness
-interaction remains a plausible hypothesis, not proof of decoder versus model
-planning causality. No limit was relaxed. These are observed limitations of the
-current configurations on this small exposed development cohort, not proof of
-general model incapability.
-
-Ratings are **AI-assisted executor development feedback**, sealed before revealing
-arm mapping: SHA256
-`b0b8f25a11aeca576104a7b66b6339527721e1e4562ebd199e003977b0ba3615`.
-The executor has prior exposure to historical fixtures/outputs and can recognize
-repeated text; no independent second evaluator or human calibration is claimed.
-Human ratings remain null; preliminary questionnaire remains paused.
-
-Paired B-versus-A page usefulness: 0 wins / 1 tie / 2 losses; abstention correctness
-reported separately (4B correctly abstains on solitude while 9B earns only a weak
-page score there). No relative ranking overrides either absolute failure.
-**Both arms use v13: this run does not isolate a causal v13 improvement, and three
-cases do not qualify a model.**
-
-Total charge **50.139 seconds** versus 50.000 seconds summed request wall time;
-settlement overhead is charged separately. Output tokens 1,629; prompt-evaluation
-tokens 19,504; summed load duration 10.081 seconds. Nonzero load costs occurred on
-four calls, so no claim of guaranteed residency/unload cost is made. Frozen order
-4B->9B, 9B->4B, 4B->9B gives 4B two first positions and 9B one; n=3 latency numbers
-are observations, not statistical performance evidence. Conservative complete
-input counts 6,966 / 3,911 / 1,997 plus 1,024 output fit 8,192 for both artifacts.
-The six actual logical requests match their frozen envelopes and first decoded
-response captures exactly; transport retries zero. No original HTTP byte-stream
-or hidden-thinking text archive is claimed.
-
-Quiet preflight: thirty samples, minimum free memory 67%, swap range zero. Runtime
-free-memory samples 50–67%, swap growth zero, peak sampled model process-tree RSS
-8,285,618,176 bytes (~7.72 GiB). No safeguard raised or weakened. These are bounded
-execution measurements, not five-seat production capacity evidence.
-
-Validation: exact executable `mix precommit --max-cases 8 --seed 451580` passed
-**3,524 tests + 19 doctests, zero failures**, 573.6 seconds. Sixteen focused tests
-and offline runner syntax checks passed. Post-run checks verify all six request/
-response pairs, native context fits and deterministic conformance. Results-only
-additions change documentation/data; all execution failures and prior grades remain.
-
-## Disposition and remaining gates
-
-**Stop: neither model passed.** No additional inference, automatic next experiment,
-prompt tuning, answer replacement or model download follows this diagnostic.
-Remaining causes are the 9B's uncited/overcertain reasons and sparse false selection;
-4B's incorrect positive-case abstention, incomplete reason and usage-example/real-
-case upgrade with an uncited contrast. No model is promoted or relatively admitted.
+Both models failed, so no additional inference, automatic next experiment or prompt
+tuning follows. All four captured workloads restored, inference stopped, gateway
+paused, editors disabled and serving checks unchanged. No deployment or merge.
+Private evidence: 83 receipt files plus manifest, source and second-filesystem copy
+hash-verified; manifest d405fbab31e5f6b2e77f406e43161f9410b4a9df2ef76b5b5bf0729121ccb9df.
+Prior model-batch/offline-audit copies reverified. These are not a full DB backup.
 
 Before Phase 4 A/GO: useful source-faithful development outputs; frozen initial-seat
-scorecard and five-persona/two-artifact matched qualification matrix with generic
-controls and untouched cases; required evaluator passes and actual #305 §7.4 human
-review/agreement/corrections; five qualified immutable bindings; measured
-cost/uncertainty, separate final-panel holdouts and verifier signoff. Required human
-review still covers all critical flags/disagreements plus the seeded stratified
-sample >=5 pairs or 20%, whichever is larger. This three-case development run does
-not consume or satisfy that qualification review.
-
-Final state: temporary inference service stopped and gateway paused/no holder;
-all four captured authorized workloads restored; working serving checks unchanged,
-zero enabled editors/open attempts and healthy safe root. No deployment, merge or
-editor activation. Complete private receipts and a separate verified copy are
-retained; receipt copies do not replace the required fresh full backup before a
-destructive deployment/migration. Qualification HOLD.
+scorecard and five-persona/two-artifact matrix with generic controls and untouched
+qualification cases; evaluator passes and actual required human review/agreement;
+five qualified bindings, measured cost/uncertainty, separate final-panel holdouts
+and verifier signoff. Preliminary questionnaire paused; qualification HOLD.
