@@ -15,7 +15,15 @@ defmodule DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidence do
         {:error, :unknown_development_case}
 
       row ->
-        {:ok, Map.new(row["inventory"], fn {k, v} -> {String.to_existing_atom(k), v} end)}
+        inventory = row["inventory"]
+
+        {:ok,
+         %{
+           target: inventory["target"],
+           meanings: inventory["meanings"],
+           items: inventory["items"],
+           provider_statuses: inventory["provider_statuses"]
+         }}
     end
   end
 end
