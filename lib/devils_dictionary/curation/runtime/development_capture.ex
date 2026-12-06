@@ -15,7 +15,8 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
              "source-faithful-development-v2",
              "task-structure-development-v1",
              "capability-development-v2",
-             "granite-development-v1"
+             "granite-development-v1",
+             "granite-development-v2"
            ] do
     dataset =
       case version do
@@ -24,6 +25,7 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
         "task-structure-development-v1" -> DevilsDictionary.Curation.Runtime.TaskEvidence
         "capability-development-v2" -> DevilsDictionary.Curation.Runtime.CapabilityEvidence
         "granite-development-v1" -> DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidence
+        "granite-development-v2" -> DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidenceV2
       end
 
     with {:ok, inventory} <- dataset.inventory(frozen.packet["target"]["word"]),
@@ -39,7 +41,7 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
          unvalidated_final_message: content,
          generation_stop: response["done_reason"],
          retention_basis:
-           if(version == "granite-development-v1",
+           if(version in ["granite-development-v1", "granite-development-v2"],
              do:
                "Exact hash-pinned development inventories: attributed public-domain and government informational passages, lexical material and textual concept-description; no image pixels or expiring provider payload",
              else:

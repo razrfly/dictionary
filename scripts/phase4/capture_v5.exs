@@ -28,7 +28,15 @@ defmodule DictionaryPhase4CaptureV5 do
     File.mkdir!(root)
     File.chmod!(root, 0o700)
     basis = Keyword.fetch!(opts, :basis)
-    true = basis in [:synthetic_decoder, :capability_development_v2, :granite_development_v1]
+
+    true =
+      basis in [
+        :synthetic_decoder,
+        :capability_development_v2,
+        :granite_development_v1,
+        :granite_development_v2
+      ]
+
     owner = Keyword.get(opts, :owner)
     owner_monitor = if is_pid(owner), do: Process.monitor(owner), else: nil
 
@@ -68,6 +76,12 @@ defmodule DictionaryPhase4CaptureV5 do
   end
 
   def handle_info(:tick, s), do: {:noreply, s}
+
+  # WordNet-only packets also emit a retention-checked diagnostic. It is
+  # supplemental evidence, not a second model response or generation charge.
+  def handle_info({:evidence_diagnostic, id, data}, %{finished: false} = s) do
+    {:noreply, record(s, :evidence_diagnostic, %{attempt_id: id, data: data})}
+  end
 
   def handle_info({:DOWN, ref, :process, _pid, _reason}, %{owner_monitor: ref} = s),
     do: {:stop, :normal, s}

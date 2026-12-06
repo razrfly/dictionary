@@ -55,4 +55,24 @@ defmodule DictionaryPhase4CaptureV5Test do
     assert Capture.normalize(response) == response
     assert Jason.decode!(Jason.encode!(Capture.normalize(response))) == response
   end
+
+  test "supplemental WordNet diagnostic is retained without counting another response" do
+    root =
+      Path.join(System.tmp_dir!(), "p4-capture-diagnostic-#{System.unique_integer([:positive])}")
+
+    diagnostic = %{final_output: %{"decision" => "abstain"}, generation_stop: "stop"}
+
+    {_, summary} =
+      Capture.measure(
+        root,
+        fn pid ->
+          send(pid, {:source_exchange, 42, %{captured: %{response: %{"done" => true}}}})
+          send(pid, {:evidence_diagnostic, 42, diagnostic})
+          :ok
+        end, basis: :synthetic_decoder, sample: fn -> {:ok, 100} end, interval: :infinity)
+
+    assert summary.captured_events == 1
+    [receipt] = Path.wildcard(Path.join(root, "*-evidence_diagnostic.etf"))
+    assert get_in(:erlang.binary_to_term(File.read!(receipt)), [:data, :data]) == diagnostic
+  end
 end
