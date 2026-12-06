@@ -69,7 +69,11 @@ defmodule DictionaryPhase4CaptureV5Test do
           send(pid, {:source_exchange, 42, %{captured: %{response: %{"done" => true}}}})
           send(pid, {:evidence_diagnostic, 42, diagnostic})
           :ok
-        end, basis: :synthetic_decoder, sample: fn -> {:ok, 100} end, interval: :infinity)
+        end,
+        basis: :synthetic_decoder,
+        sample: fn -> {:ok, 100} end,
+        interval: :infinity
+      )
 
     assert summary.captured_events == 1
     [receipt] = Path.wildcard(Path.join(root, "*-evidence_diagnostic.etf"))
