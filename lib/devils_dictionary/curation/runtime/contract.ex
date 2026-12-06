@@ -53,7 +53,7 @@ defmodule DevilsDictionary.Curation.Runtime.Contract do
   def version("voltaire-whole-entry-v1"), do: "selection-output-v2"
 
   def version(instruction)
-      when instruction in ~w(voltaire-evidence-v1 hitchens-evidence-v1 bierce-evidence-v1 vonnegut-evidence-v1 le-guin-evidence-v1),
+      when instruction in ~w(voltaire-evidence-v1 hitchens-evidence-v1 bierce-evidence-v1 vonnegut-evidence-v1 le-guin-evidence-v1 generic-evidence-control-v1),
       do: "evidence-selection-v1"
 
   def version(_), do: @version

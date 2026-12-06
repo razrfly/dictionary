@@ -410,4 +410,12 @@ defmodule DevilsDictionary.Curation.Runtime.GatewayTest do
       settle!()
     end
   end
+
+  test "completion releases directly into a safety pause with no available interval", ctx do
+    {:ok, a} = admit(ctx)
+    {:ok, a} = Gateway.dispatch(a, ctx.opts)
+    {:ok, _} = Gateway.complete(a, %{outcome: :accepted, pause_reason: :swap_growth}, ctx.opts)
+    assert %{state: :paused, holder_attempt_id: nil, paused_reason: "swap_growth"} = service(ctx)
+    assert {:refused, :paused} = admit(ctx)
+  end
 end

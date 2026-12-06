@@ -15,8 +15,17 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
             end)
 
   def all, do: @catalog
+
+  def fetch("generic-editor"),
+    do: {:ok, DevilsDictionary.Curation.Agents.GenericEvidenceControl.manifest()}
+
   def fetch(slug), do: Map.fetch(@catalog, slug)
   def hash(manifest), do: manifest |> Persona.body() |> Digest.term()
+
+  def instruction(%{"slug" => "generic-editor"} = manifest) do
+    true = manifest == DevilsDictionary.Curation.Agents.GenericEvidenceControl.manifest()
+    DevilsDictionary.Curation.Agents.GenericEvidenceControl.instruction()
+  end
 
   def instruction(manifest) do
     manifest["dossier"]

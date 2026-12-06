@@ -265,7 +265,14 @@ defmodule DevilsDictionary.Curation.Runtime.Gateway do
         |> Repo.update!()
 
       settle!(finished, true)
-      {:ok, release!(service, finished, payload.outcome == :runtime_error, opts)}
+
+      {:ok,
+       release!(
+         service,
+         finished,
+         payload.outcome == :runtime_error,
+         Keyword.put(opts, :pause_reason, Map.get(payload, :pause_reason))
+       )}
     end)
   end
 
@@ -283,6 +290,8 @@ defmodule DevilsDictionary.Curation.Runtime.Gateway do
         |> Ecto.Changeset.change(
           state: :failed_pre_dispatch,
           outcome: :never_sent,
+          metrics:
+            Map.merge(current.metrics || %{}, Keyword.get(opts, :pre_dispatch_metrics, %{})),
           refusal_reasons: [["transport", to_string(reason)]],
           finished_at: now,
           settled_at: now
@@ -343,12 +352,14 @@ defmodule DevilsDictionary.Curation.Runtime.Gateway do
   # The slot goes back, unless the failures now call for a pause.
   defp release!(service, attempt, failure?, opts) do
     failures = if failure?, do: service.consecutive_failures + 1, else: 0
-    pause? = failures >= Endpoint.get(:pause_after_failures, opts)
+    pause_reason = opts[:pause_reason]
+    pause? = not is_nil(pause_reason) or failures >= Endpoint.get(:pause_after_failures, opts)
 
     service
     |> Ecto.Changeset.change(
       state: if(pause?, do: :paused, else: :available),
-      paused_reason: if(pause?, do: "repeated_runtime_failures", else: nil),
+      paused_reason:
+        if(pause?, do: to_string(pause_reason || :repeated_runtime_failures), else: nil),
       holder_attempt_id: nil,
       lease_expires_at: nil,
       consecutive_failures: failures

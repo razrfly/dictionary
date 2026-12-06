@@ -96,6 +96,14 @@ def measure(args):
     for request in data["requests"]:
         body = request["body"]
         pin = manifest["models"][body["model"]]
+        selected_tokenizer_sha256 = manifest["tokenizer_sha256"]
+        request_tokenizer = tokenizer
+        if "tokenizer_file" in pin:
+            selected_tokenizer_sha256 = pin["tokenizer_sha256"]
+            tokenizer_path = assets / pin["tokenizer_file"]
+            if file_hash(tokenizer_path) != selected_tokenizer_sha256:
+                raise ValueError("model tokenizer changed")
+            request_tokenizer = Tokenizer.from_file(str(tokenizer_path))
         for field in ["manifest_sha256","weights_sha256","runtime_version","runtime_template_sha256"]:
             if request["pin"][field] != pin[field]:
                 raise ValueError("configuration pin mismatch")
@@ -108,20 +116,40 @@ def measure(args):
         env.globals["raise_exception"] = fail
         native = env.from_string(template).render(messages=body["messages"],
             add_generation_prompt=True, enable_thinking=body.get("think",False),
-            tools=None, add_vision_id=False, bos_token=None, eos_token="<|im_end|>")
+            tools=None, available_tools=None, documents=None, add_vision_id=False, bos_token=None, eos_token="<|im_end|>")
         messages = body["messages"]
         if [m["role"] for m in messages] != ["system", "user"] or body.get("tools"):
             raise ValueError("unsupported message topology")
         # Ollama v0.34.4 model/renderers/qwen35.go, text-only no-tool branch.
-        expected = "".join("<|im_start|>"+m["role"]+"\n"+m["content"].strip()+"<|im_end|>\n" for m in messages)
-        expected += "<|im_start|>assistant\n" + ("<think>\n" if body.get("think",False) else "<think>\n\n</think>\n\n")
+        renderer = pin.get("renderer", "qwen35")
+        if renderer == "granite41":
+            if pin["runtime_template_sha256"] != "89a0ab46e638b17149f5a596060e815cb019117e9c7f745aa8861a02d63d66ef" or body.get("think") not in [None, False]:
+                raise ValueError("unsupported Granite template or thinking")
+            # Exact no-tools system/user projection of the pinned official
+            # Go template. Preserve content whitespace; Granite adds no BOS.
+            expected = "".join("<|start_of_role|>"+m["role"]+"<|end_of_role|>"+m["content"]+"<|end_of_text|>\n" for m in messages)
+            expected += "<|start_of_role|>assistant<|end_of_role|>"
+        elif renderer == "phi4mini-boundary-v1":
+            # Proposed, separately authorized local template correction. The
+            # cached registry template omits the no-tools system end marker.
+            # This exact projection matches Microsoft's documented format;
+            # artifact/tokenizer alignment must still pass before inference.
+            if pin["runtime_template_sha256"] != "1e8a63e92330684ba547df688fb7a80c6443a9a636309d948c7673441dcfd72d" or body.get("think") not in [None, False]:
+                raise ValueError("unsupported Phi template or thinking")
+            expected = "".join("<|"+m["role"]+"|>"+m["content"]+"<|end|>" for m in messages)
+            expected += "<|assistant|>"
+        elif renderer == "qwen35":
+            expected = "".join("<|im_start|>"+m["role"]+"\n"+m["content"].strip()+"<|im_end|>\n" for m in messages)
+            expected += "<|im_start|>assistant\n" + ("<think>\n" if body.get("think",False) else "<think>\n\n</think>\n\n")
+        else:
+            raise ValueError("unsupported native renderer")
         if native != expected:
             raise ValueError("native renderer mismatch")
         wire = request["serialized"]
         if json.loads(wire) != body:
             raise ValueError("wire request mismatch")
-        native_tokens = len(tokenizer.encode(native, add_special_tokens=False).ids)
-        wire_tokens = len(tokenizer.encode(wire, add_special_tokens=False).ids)
+        native_tokens = len(request_tokenizer.encode(native, add_special_tokens=False).ids)
+        wire_tokens = len(request_tokenizer.encode(wire, add_special_tokens=False).ids)
         ctx, reserve = body["options"]["num_ctx"], body["options"]["num_predict"]
         if not (isinstance(ctx,int) and ctx>0 and isinstance(reserve,int) and reserve>0):
             raise ValueError("unbounded generation")
@@ -130,7 +158,7 @@ def measure(args):
             "complete_request_tokens":wire_tokens,"reserved_output_tokens":reserve,"context_limit":ctx,
             "conservative_input_tokens":charged,"fits":charged+reserve<=ctx,
             "wire_sha256":digest(wire.encode()),"native_prompt_sha256":digest(native.encode()),
-            "tokenizer_sha256":manifest["tokenizer_sha256"],"artifact":pin["weights_sha256"],
+            "tokenizer_sha256":selected_tokenizer_sha256,"artifact":pin["weights_sha256"],
             "template_sha256":pin["native_template_sha256"]})
     print(json.dumps({"version":manifest["version"],"all_fit":all(x["fits"] for x in results),"models":results}))
 

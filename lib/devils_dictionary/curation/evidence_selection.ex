@@ -63,6 +63,12 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def schema(packet, "evidence-selection-v14"), do: schema(packet, "evidence-selection-v13")
+
+  # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
+  # is a cross-item application invariant; uniqueItems alone cannot express it.
+  def schema(packet, "evidence-selection-v15"), do: schema(packet, "evidence-selection-v13")
+
   # V13 matches the unchanged validator's candidate-kind relation restrictions.
   def schema(frozen, "evidence-selection-v13") do
     packet = if Map.has_key?(frozen, :packet), do: frozen.packet, else: frozen
@@ -307,7 +313,39 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v13"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v14"),
+    do: guide_messages(messages, "evidence-selection-v11")
+
+  def guide_messages(messages, "evidence-selection-v15") do
+    [system, user] = guide_messages(messages, "evidence-selection-v11")
+
+    clarification = """
+
+    Selection contract v15:
+    Select each candidate_id at most once, even if it has several meanings or spans.
+    Combine supporting evidence IDs in that one selection; choose one supplied meaning.
+    The unchanged 200-character ceiling counts Unicode code points in the entire
+    reason, including whitespace. It is not a byte or token limit. Keep it short
+    and complete; do not omit source attribution or uncertainty to fit.
+    """
+
+    [%{system | content: system.content <> clarification}, user]
+  end
+
   def guide_messages(messages, _historical_contract), do: messages
+
+  @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
+  def completion_diagnostics(response, contract)
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15) do
+    cond do
+      response["done"] != true -> ["generation_not_done"]
+      response["done_reason"] == "length" -> ["output_limit"]
+      response["done_reason"] != "stop" -> ["unknown_generation_stop"]
+      true -> []
+    end
+  end
+
+  def completion_diagnostics(_response, _historical_contract), do: []
 
   @doc "Content-free diagnostic codes; never returns generated prose or unknown IDs."
   def diagnostics(output, frozen, inventory, now) do
@@ -334,15 +372,29 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v15") do
+    case diagnostics(output, frozen, inventory, now, "evidence-selection-v14") do
+      [] ->
+        cond do
+          not unique_candidates?(output["selected"]) -> ["duplicate_candidate"]
+          not codepoint_lengths?(output["selected"]) -> ["reason_codepoint_limit"]
+          true -> []
+        end
+
+      codes ->
+        codes
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, contract) do
     case diagnostics(output, frozen, inventory, now) do
       [] ->
         cond do
-          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) and
+          contract in ~w(evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) and
               length(output["selected"]) > 3 ->
             ["selection_limit"]
 
-          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) and
+          contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) and
               not Enum.all?(output["selected"], &complete_reason?(&1["reason"])) ->
             ["reason_incomplete"]
 
@@ -355,8 +407,20 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v15") do
+    with {:ok, labelled} <-
+           validate_contract(output, frozen, inventory, now, "evidence-selection-v14"),
+         true <- unique_candidates?(labelled),
+         true <- codepoint_lengths?(labelled) do
+      {:ok, labelled}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_selection}
+    end
+  end
+
   def validate_contract(output, frozen, inventory, now, contract)
-      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13) do
+      when contract in ~w(evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v5"),
          true <- Enum.all?(labelled, &complete_reason?(&1["reason"])) do
@@ -381,6 +445,12 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def validate_contract(_, _, _, _, _), do: {:error, :unsupported_output_contract}
 
   # This is a conservative completeness check, not a semantic grounding verifier.
+  defp unique_candidates?(rows),
+    do: length(Enum.uniq_by(rows, & &1["candidate_id"])) == length(rows)
+
+  defp codepoint_lengths?(rows),
+    do: Enum.all?(rows, &(length(String.codepoints(&1["reason"])) in 1..200))
+
   defp complete_reason?(reason) do
     Regex.match?(~r/[.!?]["”’']?$/u, String.trim(reason))
   end

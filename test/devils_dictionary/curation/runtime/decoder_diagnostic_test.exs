@@ -20,6 +20,30 @@ defmodule DevilsDictionary.Curation.Runtime.DecoderDiagnosticTest do
     struct(ModelConfig, attrs) |> Repo.insert!() |> ready!()
   end
 
+  test "non-thinking readiness omits unsupported think while all safeguards stay fixed" do
+    original = config!("D")
+    assert DecoderDiagnostic.valid?(original, DecoderDiagnostic.freeze(original, "S1"))
+
+    plain = %{
+      original
+      | capabilities: ["completion", "tools"],
+        generation: Map.delete(original.generation, "think")
+    }
+
+    frozen = DecoderDiagnostic.freeze(plain, "S1")
+    assert DecoderDiagnostic.valid?(plain, frozen)
+    refute Map.has_key?(DecoderDiagnostic.request_body(plain, frozen), :think)
+
+    for changed <- [
+          %{plain | capabilities: ["completion", "thinking"]},
+          %{plain | generation: Map.put(plain.generation, "think", true)},
+          %{plain | generation: Map.put(plain.generation, "num_predict", 1025)},
+          %{plain | generation: Map.put(plain.generation, "top_p", 0.5)}
+        ] do
+      refute DecoderDiagnostic.valid?(changed, DecoderDiagnostic.freeze(changed, "S1"))
+    end
+  end
+
   test "factor contrasts change only guidance or schema and exact expected objects are unambiguous" do
     configs = Map.new(~w(A B C D), &{&1, config!(&1)})
 

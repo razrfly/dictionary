@@ -10,11 +10,23 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
     do: capture(frozen, response, max_bytes, DevelopmentEvidence.version())
 
   def capture(frozen, response, max_bytes, version)
-      when version in ["source-faithful-development-v1", "source-faithful-development-v2"] do
+      when version in [
+             "source-faithful-development-v1",
+             "source-faithful-development-v2",
+             "task-structure-development-v1",
+             "capability-development-v2",
+             "granite-development-v1",
+             "granite-development-v2"
+           ] do
     dataset =
-      if version == "source-faithful-development-v1",
-        do: DevelopmentEvidence,
-        else: RepairEvidence
+      case version do
+        "source-faithful-development-v1" -> DevelopmentEvidence
+        "source-faithful-development-v2" -> RepairEvidence
+        "task-structure-development-v1" -> DevilsDictionary.Curation.Runtime.TaskEvidence
+        "capability-development-v2" -> DevilsDictionary.Curation.Runtime.CapabilityEvidence
+        "granite-development-v1" -> DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidence
+        "granite-development-v2" -> DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidenceV2
+      end
 
     with {:ok, inventory} <- dataset.inventory(frozen.packet["target"]["word"]),
          :ok <- EvidencePacket.verify(frozen, inventory, DateTime.utc_now()),
@@ -29,7 +41,12 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
          unvalidated_final_message: content,
          generation_stop: response["done_reason"],
          retention_basis:
-           "Exact checked-in development sources: public-domain passages and CC BY 4.0 lexical material; no expiring provider payload"
+           if(version in ["granite-development-v1", "granite-development-v2"],
+             do:
+               "Exact hash-pinned development inventories: attributed public-domain and government informational passages, lexical material and textual concept-description; no image pixels or expiring provider payload",
+             else:
+               "Exact checked-in development sources: public-domain passages and CC BY 4.0 lexical material; no expiring provider payload"
+           )
        }}
     else
       _ -> {:error, :capture_not_authorized}
@@ -48,14 +65,16 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
          request:
            DevilsDictionary.Curation.Runtime.Ollama.request_body(
              config,
-             DevilsDictionary.Curation.Runtime.evidence_messages(
+             DevilsDictionary.Curation.Runtime.task_messages(
                frozen,
                dossier,
-               config.output_contract_version
+               config.output_contract_version,
+               Map.get(frozen.evaluation, :stage)
              ),
-             DevilsDictionary.Curation.EvidenceSelection.schema(
+             DevilsDictionary.Curation.Runtime.task_schema(
                frozen,
-               config.output_contract_version
+               config.output_contract_version,
+               Map.get(frozen.evaluation, :stage)
              )
            ),
          captured: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.capture(reply)
