@@ -129,6 +129,15 @@ def measure(args):
             # Go template. Preserve content whitespace; Granite adds no BOS.
             expected = "".join("<|start_of_role|>"+m["role"]+"<|end_of_role|>"+m["content"]+"<|end_of_text|>\n" for m in messages)
             expected += "<|start_of_role|>assistant<|end_of_role|>"
+        elif renderer == "phi4mini-boundary-v1":
+            # Proposed, separately authorized local template correction. The
+            # cached registry template omits the no-tools system end marker.
+            # This exact projection matches Microsoft's documented format;
+            # artifact/tokenizer alignment must still pass before inference.
+            if pin["runtime_template_sha256"] != "1e8a63e92330684ba547df688fb7a80c6443a9a636309d948c7673441dcfd72d" or body.get("think") not in [None, False]:
+                raise ValueError("unsupported Phi template or thinking")
+            expected = "".join("<|"+m["role"]+"|>"+m["content"]+"<|end|>" for m in messages)
+            expected += "<|assistant|>"
         elif renderer == "qwen35":
             expected = "".join("<|im_start|>"+m["role"]+"\n"+m["content"].strip()+"<|im_end|>\n" for m in messages)
             expected += "<|im_start|>assistant\n" + ("<think>\n" if body.get("think",False) else "<think>\n\n</think>\n\n")

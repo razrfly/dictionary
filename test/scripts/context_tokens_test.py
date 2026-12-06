@@ -41,4 +41,13 @@ class PerModelTokenizerTest(unittest.TestCase):
   self.granite();pin=self.manifest['models']['B'];pin.update(template_file='native.jinja',native_template_sha256=sha(self.root/'native.jinja'));(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
  def test_unknown_renderer_refuses(self):
   self.manifest['models']['B']['renderer']='unknown';(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
+ def phi(self):
+  f=self.root/'phi.jinja';f.write_text('{% for m in messages %}<|{{m.role}}|>{{m.content}}<|end|>{% endfor %}<|assistant|>')
+  self.manifest['models']['B'].update(renderer='phi4mini-boundary-v1',template_file='phi.jinja',native_template_sha256=sha(f),runtime_template_sha256='1e8a63e92330684ba547df688fb7a80c6443a9a636309d948c7673441dcfd72d');(self.root/'manifest.json').write_text(json.dumps(self.manifest))
+ def test_phi_corrected_projection_preserves_whitespace(self):
+  self.phi();self.assertEqual(self.run_check('  cafe\u0301\n').returncode,0)
+ def test_phi_missing_system_boundary_refuses(self):
+  self.phi();f=self.root/'phi.jinja';f.write_text('{% for m in messages %}<|{{m.role}}|>{{m.content}}{% if m.role != "system" %}<|end|>{% endif %}{% endfor %}<|assistant|>');self.manifest['models']['B']['native_template_sha256']=sha(f);(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
+ def test_phi_uncorrected_runtime_template_pin_refuses(self):
+  self.phi();self.manifest['models']['B']['runtime_template_sha256']='813f53fdc6e58d35bb1c3853c93266380e9ca918a993e8eab193e8ede5d3a603';(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
 if __name__=='__main__':unittest.main()
