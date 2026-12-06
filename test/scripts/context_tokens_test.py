@@ -12,10 +12,10 @@ class PerModelTokenizerTest(unittest.TestCase):
   base={'manifest_sha256':'m','weights_sha256':'w','runtime_version':'synthetic','runtime_template_sha256':'r','template_file':'native.jinja','native_template_sha256':sha(self.root/'native.jinja')}
   self.manifest={'version':'synthetic-only','tokenizer_sha256':sha(self.root/'aligned-tokenizer.json'),'packages':{p:version(p)for p in ['tokenizers','gguf','Jinja2']},'models':{'A':dict(base),'B':{**base,'tokenizer_file':'b.json','tokenizer_sha256':sha(self.root/'b.json')}}}
   (self.root/'manifest.json').write_text(json.dumps(self.manifest))
- def run_check(self):
+ def run_check(self, user='hello'):
   requests=[]
   for name in ['A','B']:
-   pin=self.manifest['models'][name];body={'model':name,'messages':[{'role':'system','content':'policy'},{'role':'user','content':'hello'}],'options':{'num_ctx':8192,'num_predict':1024},'think':False}
+   pin=self.manifest['models'][name];body={'model':name,'messages':[{'role':'system','content':'policy'},{'role':'user','content':user}],'options':{'num_ctx':8192,'num_predict':1024},'think':False}
    requests.append({'body':body,'serialized':json.dumps(body),'pin':{k:pin[k]for k in ['manifest_sha256','weights_sha256','runtime_version','runtime_template_sha256']}})
   return subprocess.run([sys.executable,str(ROOT/'scripts/context_tokens.py'),'measure','--assets',str(self.root)],input=json.dumps({'requests':requests})+'\n',text=True,capture_output=True)
  def test_model_specific_tokenizer_and_legacy_fallback(self):
@@ -24,4 +24,21 @@ class PerModelTokenizerTest(unittest.TestCase):
   (self.root/'b.json').write_text('{}');self.assertNotEqual(self.run_check().returncode,0)
  def test_missing_model_tokenizer_refuses(self):
   self.manifest['models']['B']['tokenizer_file']='absent.json';(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
+ def granite(self):
+  template="{% for m in messages %}<|start_of_role|>{{m.role}}<|end_of_role|>{{m.content}}<|end_of_text|>\n{% endfor %}<|start_of_role|>assistant<|end_of_role|>"
+  (self.root/'granite.jinja').write_text(template)
+  pin=self.manifest['models']['B'];pin.update(renderer='granite41',template_file='granite.jinja',native_template_sha256=sha(self.root/'granite.jinja'),runtime_template_sha256='89a0ab46e638b17149f5a596060e815cb019117e9c7f745aa8861a02d63d66ef')
+  (self.root/'manifest.json').write_text(json.dumps(self.manifest))
+ def test_granite_native_renderer_uses_model_tokenizer(self):
+  self.granite();r=self.run_check();self.assertEqual(r.returncode,0,r.stdout+r.stderr);self.assertEqual(json.loads(r.stdout)['models'][1]['tokenizer_sha256'],sha(self.root/'b.json'))
+ def test_granite_wrong_runtime_template_refuses(self):
+  self.granite();self.manifest['models']['B']['runtime_template_sha256']='other';(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
+ def test_granite_preserves_boundary_whitespace_and_unicode(self):
+  self.granite();self.assertEqual(self.run_check('  cafe\u0301\n').returncode,0)
+ def test_granite_trimming_projection_refuses(self):
+  self.granite();f=self.root/'granite.jinja';f.write_text(f.read_text().replace('m.content}}','m.content|trim}}'));self.manifest['models']['B']['native_template_sha256']=sha(f);(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check('  hello\n').returncode,0)
+ def test_granite_qwen_native_projection_refuses(self):
+  self.granite();pin=self.manifest['models']['B'];pin.update(template_file='native.jinja',native_template_sha256=sha(self.root/'native.jinja'));(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
+ def test_unknown_renderer_refuses(self):
+  self.manifest['models']['B']['renderer']='unknown';(self.root/'manifest.json').write_text(json.dumps(self.manifest));self.assertNotEqual(self.run_check().returncode,0)
 if __name__=='__main__':unittest.main()

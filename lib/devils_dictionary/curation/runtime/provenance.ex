@@ -134,7 +134,9 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
   end
 
   defp known_instruction(version) do
-    if version == "decoder-structural-v1" or version in Packet.instruction_versions() or
+    if version == "decoder-structural-v1" or
+         version == DevilsDictionary.Curation.Agents.GenericEvidenceControl.version() or
+         version in Packet.instruction_versions() or
          Enum.any?(DevilsDictionary.Curation.Agents.PanelDossiers.all(), fn {_slug, m} ->
            m["template_version"] == version
          end),

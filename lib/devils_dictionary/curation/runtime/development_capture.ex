@@ -14,7 +14,8 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
              "source-faithful-development-v1",
              "source-faithful-development-v2",
              "task-structure-development-v1",
-             "capability-development-v2"
+             "capability-development-v2",
+             "granite-development-v1"
            ] do
     dataset =
       case version do
@@ -22,6 +23,7 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
         "source-faithful-development-v2" -> RepairEvidence
         "task-structure-development-v1" -> DevilsDictionary.Curation.Runtime.TaskEvidence
         "capability-development-v2" -> DevilsDictionary.Curation.Runtime.CapabilityEvidence
+        "granite-development-v1" -> DevilsDictionary.Curation.Runtime.GraniteDevelopmentEvidence
       end
 
     with {:ok, inventory} <- dataset.inventory(frozen.packet["target"]["word"]),
@@ -37,7 +39,12 @@ defmodule DevilsDictionary.Curation.Runtime.DevelopmentCapture do
          unvalidated_final_message: content,
          generation_stop: response["done_reason"],
          retention_basis:
-           "Exact checked-in development sources: public-domain passages and CC BY 4.0 lexical material; no expiring provider payload"
+           if(version == "granite-development-v1",
+             do:
+               "Exact hash-pinned development inventories: attributed public-domain and government informational passages, lexical material and textual concept-description; no image pixels or expiring provider payload",
+             else:
+               "Exact checked-in development sources: public-domain passages and CC BY 4.0 lexical material; no expiring provider payload"
+           )
        }}
     else
       _ -> {:error, :capture_not_authorized}

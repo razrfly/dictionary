@@ -28,7 +28,7 @@ defmodule DictionaryPhase4CaptureV4 do
     File.mkdir!(root)
     File.chmod!(root, 0o700)
     basis = Keyword.fetch!(opts, :basis)
-    true = basis in [:synthetic_decoder, :capability_development_v2]
+    true = basis in [:synthetic_decoder, :capability_development_v2, :granite_development_v1]
     owner = Keyword.get(opts, :owner)
     owner_monitor = if is_pid(owner), do: Process.monitor(owner), else: nil
 

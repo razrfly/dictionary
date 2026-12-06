@@ -140,6 +140,110 @@ defmodule DevilsDictionary.Curation.Runtime.PersonaComparisonTest do
     end
   end
 
+  test "generic controls reuse evidence comparison without becoming a panel persona",
+       ctx do
+    {:ok, dossier} = PanelDossiers.fetch("generic-editor")
+    assert map_size(PanelDossiers.all()) == 5
+    refute Map.has_key?(PanelDossiers.all(), "generic-editor")
+    a = config!(dossier, "4b", "evidence-selection-v13")
+    b = config!(dossier, "9b", "evidence-selection-v14")
+
+    profile =
+      Repo.insert!(%DevilsDictionary.Curation.Profile{
+        slug: "generic-editor",
+        kind: :generic_editor,
+        label: "Synthetic",
+        subject_label: "Synthetic",
+        state: :proposed
+      })
+
+    {:ok, pv} =
+      DevilsDictionary.Curation.Profiles.add_version(account([:contributor]), profile.id, %{
+        template_version: dossier["template_version"],
+        reason: "Synthetic completion contract",
+        dossier: dossier["dossier"],
+        source_refs: dossier["source_refs"],
+        deceased_evidence_refs: dossier["deceased_evidence_refs"]
+      })
+
+    arms =
+      for {label, config} <- [{"old", a}, {"strict", b}] do
+        source =
+          Repo.insert!(%DevilsDictionary.Sources.Source{
+            slug: "completion-" <> label,
+            name: "Synthetic",
+            tier: :plebs,
+            kind: :bot,
+            access: :user,
+            active: false
+          })
+
+        bot =
+          Repo.insert!(%DevilsDictionary.Sources.Actor{
+            actor_kind: :bot,
+            bot_source_id: source.id,
+            label: "Synthetic",
+            metadata: DevilsDictionary.Curation.SeatBinding.actor_metadata(pv, config)
+          })
+
+        binding = %{
+          profile_id: profile.id,
+          profile_version_id: pv.id,
+          model_config_id: config.id,
+          bot_actor_id: bot.id,
+          binding_hash: DevilsDictionary.Curation.SeatBinding.hash(pv, config)
+        }
+
+        %{label: label, config: config, dossier: dossier, binding: binding}
+      end
+
+    for {ending, index} <- Enum.with_index([nil, "stop"]) do
+      key = "completion-#{index}"
+      bind!(service_key: key)
+
+      stub_ollama!(a,
+        models: Enum.map([a, b], &%{"name" => &1.model_name, "digest" => &1.manifest_digest}),
+        chat: fn _ ->
+          response = answer(%{"decision" => "abstain", "selected" => []})
+
+          response =
+            if ending,
+              do: Map.put(response, "done_reason", ending),
+              else: Map.delete(response, "done_reason")
+
+          {:json, response}
+        end
+      )
+
+      inv = F.inventory()
+
+      {:ok, batch} =
+        Compare.freeze_evidence("completion-#{index}", [inv], arms,
+          now: F.now(),
+          seed: 318,
+          context_options: ctx.context
+        )
+
+      {:ok, report} =
+        Compare.run_evidence(batch,
+          actor_id: ctx.actor.id,
+          inventory: fn _ -> inv end,
+          service_key: key,
+          context_options: ctx.context
+        )
+
+      results = Map.new(hd(report.cases).results, &{&1.arm, &1.result})
+      assert {:ok, %{outcome: :abstained}} = results["old"]
+
+      if ending do
+        assert {:ok, %{outcome: :abstained}} = results["strict"]
+      else
+        assert {:ok, %{outcome: :refused, refusal_reasons: reasons}} = results["strict"]
+        assert "unknown_generation_stop" in reasons
+      end
+    end
+  end
+
   test "staged runtime sends nomination schema, requires strict completion and verifies the parent before stage two",
        ctx do
     {:ok, dossier} = PanelDossiers.fetch("hitchens")

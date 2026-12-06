@@ -116,13 +116,24 @@ def measure(args):
         env.globals["raise_exception"] = fail
         native = env.from_string(template).render(messages=body["messages"],
             add_generation_prompt=True, enable_thinking=body.get("think",False),
-            tools=None, add_vision_id=False, bos_token=None, eos_token="<|im_end|>")
+            tools=None, available_tools=None, documents=None, add_vision_id=False, bos_token=None, eos_token="<|im_end|>")
         messages = body["messages"]
         if [m["role"] for m in messages] != ["system", "user"] or body.get("tools"):
             raise ValueError("unsupported message topology")
         # Ollama v0.34.4 model/renderers/qwen35.go, text-only no-tool branch.
-        expected = "".join("<|im_start|>"+m["role"]+"\n"+m["content"].strip()+"<|im_end|>\n" for m in messages)
-        expected += "<|im_start|>assistant\n" + ("<think>\n" if body.get("think",False) else "<think>\n\n</think>\n\n")
+        renderer = pin.get("renderer", "qwen35")
+        if renderer == "granite41":
+            if pin["runtime_template_sha256"] != "89a0ab46e638b17149f5a596060e815cb019117e9c7f745aa8861a02d63d66ef" or body.get("think") not in [None, False]:
+                raise ValueError("unsupported Granite template or thinking")
+            # Exact no-tools system/user projection of the pinned official
+            # Go template. Preserve content whitespace; Granite adds no BOS.
+            expected = "".join("<|start_of_role|>"+m["role"]+"<|end_of_role|>"+m["content"]+"<|end_of_text|>\n" for m in messages)
+            expected += "<|start_of_role|>assistant<|end_of_role|>"
+        elif renderer == "qwen35":
+            expected = "".join("<|im_start|>"+m["role"]+"\n"+m["content"].strip()+"<|im_end|>\n" for m in messages)
+            expected += "<|im_start|>assistant\n" + ("<think>\n" if body.get("think",False) else "<think>\n\n</think>\n\n")
+        else:
+            raise ValueError("unsupported native renderer")
         if native != expected:
             raise ValueError("native renderer mismatch")
         wire = request["serialized"]
