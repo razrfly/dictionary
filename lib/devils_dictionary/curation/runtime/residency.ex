@@ -245,7 +245,7 @@ defmodule DevilsDictionary.Curation.Runtime.Residency do
            p["basis_kind"] in ["estimate", "measurement"] and is_binary(p["basis_sha256"]) and
              Regex.match?(~r/^[a-f0-9]{64}$/, p["basis_sha256"]),
          {:ok, manifest} <-
-           Endpoint.system(opts).read_file(Readiness.manifest_path(config.model_name)),
+           Endpoint.system(opts).read_file(Readiness.manifest_path(config.model_name, opts)),
          true <- Digest.sha256(manifest) == config.manifest_digest,
          %{"layers" => layers} <- Jason.decode!(manifest),
          artifact when artifact > 0 <-

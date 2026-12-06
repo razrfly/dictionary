@@ -97,6 +97,30 @@ defmodule DevilsDictionary.Curation.Runtime.ResidencyTest do
     assert {:error, :memory_admission_unverified} = Residency.prepare(c.config, c.attempt, c.opts)
   end
 
+  test "memory admission uses the explicit model root and never substitutes the default", c do
+    alias DevilsDictionary.Curation.Runtime.Readiness
+    opts = Keyword.put(c.opts, :models_root, "/synthetic-isolated-model-root")
+    {:ok, plan} = FakeSystem.read_file(Residency.plan_path(c.config, c.opts))
+    {:ok, manifest} = FakeSystem.read_file(Readiness.manifest_path(c.config.model_name, c.opts))
+    FakeSystem.put_file(Residency.plan_path(c.config, opts), plan)
+    assert {:error, :memory_admission_unverified} = Residency.memory_admit(c.config, :load, opts)
+    FakeSystem.put_file(Readiness.manifest_path(c.config.model_name, opts), manifest)
+
+    FakeSystem.put_file(
+      Readiness.manifest_path(c.config.model_name, c.opts),
+      "wrong default manifest"
+    )
+
+    assert :ok = Residency.memory_admit(c.config, :load, opts)
+
+    FakeSystem.put_file(
+      Readiness.manifest_path(c.config.model_name, opts),
+      "wrong explicit manifest"
+    )
+
+    assert {:error, :memory_admission_unverified} = Residency.memory_admit(c.config, :load, opts)
+  end
+
   test "unknown resident is not adopted or unloaded even when its tag matches", c do
     runner()
     stub(fn -> [model(c.config)] end, fn _ -> flunk("foreign model must not unload") end)
