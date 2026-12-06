@@ -106,17 +106,26 @@ defmodule DevilsDictionary.Curation.Runtime.DecoderDiagnostic do
 
   def valid?(config, frozen) do
     config.instruction_version == @instruction and known_contract?(config.output_contract_version) and
-      config.generation == %{
-        "num_ctx" => 8192,
-        "num_predict" => 1024,
-        "temperature" => 0,
-        "seed" => 195,
-        "think" => false,
-        "keep_alive" => "10m"
-      } and
+      diagnostic_generation?(config) and
       frozen == freeze(config, frozen.decoder_diagnostic.spec.id)
   rescue
     _ -> false
+  end
+
+  # Non-thinking artifacts must be able to omit an unsupported API field.
+  # Preserve every historical explicit-false configuration, while still
+  # requiring false for artifacts that advertise thinking. No bound changes.
+  defp diagnostic_generation?(config) do
+    base = %{
+      "num_ctx" => 8192,
+      "num_predict" => 1024,
+      "temperature" => 0,
+      "seed" => 195,
+      "keep_alive" => "10m"
+    }
+
+    config.generation == Map.put(base, "think", false) or
+      ("thinking" not in (config.capabilities || []) and config.generation == base)
   end
 
   def validate(response, frozen, opts) do
