@@ -4,6 +4,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   interpretation, never writes a factual claim and is not a semantic verifier.
   """
   alias DevilsDictionary.Curation.Runtime.EvidencePacket
+  alias DevilsDictionary.Curation.FactCoverage
 
   def schema do
     %{
@@ -67,6 +68,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
   # is a cross-item application invariant; uniqueItems alone cannot express it.
+  def schema(packet, "evidence-selection-v18"),
+    do: packet |> schema("evidence-selection-v17") |> FactCoverage.schema()
+
   def schema(packet, "evidence-selection-v17"), do: schema(packet, "evidence-selection-v16")
   def schema(packet, "evidence-selection-v16"), do: schema(packet, "evidence-selection-v15")
   def schema(packet, "evidence-selection-v15"), do: schema(packet, "evidence-selection-v13")
@@ -318,6 +322,23 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v14"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v18") do
+    [system, user] = guide_messages(messages, "evidence-selection-v17")
+
+    guidance = """
+
+    Before writing the reason, fill facts in evidence_ids order. For each cited
+    span give one role and a short distinctive anchor copied from that span.
+    Use each anchor in the sentence. Keep both voices or both claim and reply,
+    citing both spans when needed. Preserve the subject, value, unit, date and
+    uncertainty of a measurement together. Name speakers and distinguish genre.
+    Drop filler before dropping facts. Abstain if essential facts cannot fit.
+    An anchor alone is not an explanation. The lens still decides relevance.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
   def guide_messages(messages, "evidence-selection-v17") do
     [system, user] = guide_messages(messages, "evidence-selection-v16")
 
@@ -361,7 +382,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, contract)
-      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17) do
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18) do
     cond do
       response["done"] != true -> ["generation_not_done"]
       response["done_reason"] == "length" -> ["output_limit"]
@@ -397,6 +418,19 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v18") do
+    case diagnostics(
+           FactCoverage.projected(output),
+           frozen,
+           inventory,
+           now,
+           "evidence-selection-v17"
+         ) do
+      [] -> FactCoverage.diagnostics(output, frozen)
+      codes -> codes
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, "evidence-selection-v17") do
     case diagnostics(output, frozen, inventory, now, "evidence-selection-v16") do
       [] -> if quotes_supported?(output["selected"], frozen), do: [], else: ["uncited_quotation"]
@@ -437,6 +471,23 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
       codes ->
         codes
+    end
+  end
+
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v18") do
+    with {:ok, rows} <-
+           validate_contract(
+             FactCoverage.projected(output),
+             frozen,
+             inventory,
+             now,
+             "evidence-selection-v17"
+           ),
+         [] <- FactCoverage.diagnostics(output, frozen) do
+      {:ok, rows}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_selection}
     end
   end
 
