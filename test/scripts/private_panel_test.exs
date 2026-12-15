@@ -1,4 +1,4 @@
-for file <- ~w(panel queue page),
+for file <- ~w(offline panel queue page),
     do: Code.require_file("../../scripts/phase5a/#{file}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePanelTest do
@@ -196,5 +196,132 @@ defmodule DevilsDictionary.PrivatePanelTest do
              put_req_header(%{get | method: "POST"}, "origin", "http://127.0.0.1:4585"),
              pid
            ).status == 303
+  end
+
+  defp envelope(id, source, kind, meaning) do
+    attrs = %{
+      "candidate_id" => id,
+      "revision" => %{"id" => id},
+      "source" => source,
+      "kind" => kind,
+      "status" => "ok",
+      "source_url" => "https://example.org/corpus",
+      "attribution" => "Test source",
+      "meaning_ids" => [meaning],
+      "observed_at" => "2026-01-01T00:00:00Z",
+      "permitted_use" => %{"display" => true, "model_input" => true}
+    }
+
+    DevilsDictionary.Curation.Evidence.project(attrs, %{"body" => "text #{id}"}, [["body"]])
+  end
+
+  defp corpus do
+    [
+      envelope("lead", "bierce", "definition", "lexeme:1")
+      | for(
+          n <- 1..5,
+          do:
+            envelope(
+              "id-#{n}",
+              "wiktionary",
+              if(n <= 3, do: "quotation", else: "definition"),
+              "sense_revision:#{n}"
+            )
+        )
+    ]
+  end
+
+  defp freeze(items) do
+    Panel.Offline.freeze(
+      items,
+      "lead",
+      Enum.map(corpus(), &hd(&1["meaning_ids"])),
+      DateTime.utc_now()
+    )
+  end
+
+  defp unanimous(packet) do
+    for name <- Panel.seats() do
+      b = Panel.ballot(name, packet)
+      %{b | votes: Enum.map(b.votes, &%{&1 | decision: :yes, reason: "Synthetic support"})}
+    end
+  end
+
+  test "offline ballots pin each meaning and span, never select the lead, and enforce section caps" do
+    packet = freeze(corpus())
+    ballots = unanimous(packet)
+    result = Panel.decide(packet, ballots)
+    assert Enum.map(result.selected, & &1.id) == ~w(id-1 id-2 id-4)
+    refute Map.has_key?(result.counts, "lead")
+    assert Enum.all?(Panel.ballot("Voltaire", packet).votes, &(&1.decision == :abstain))
+    [first | rest] = ballots
+
+    for bad <- [
+          %{meaning: "lexeme:1"},
+          %{evidence_id: "other"},
+          %{relation: "news"},
+          %{id: "lead"}
+        ] do
+      votes = List.update_at(first.votes, 0, &Map.merge(&1, bad))
+      assert :invalid == Panel.decide(packet, [%{first | votes: votes} | rest])
+    end
+
+    assert :invalid == Panel.decide(packet, [nil | rest])
+    assert :invalid == Panel.decide(%{packet | sources: Enum.reverse(packet.sources)}, ballots)
+  end
+
+  test "display and voting eligibility are distinct and expiry vetoes unanimous support" do
+    [lead, a, b, c, d, e] = corpus()
+    expired = Map.put(a, "expires_at", "2026-01-02T00:00:00Z")
+    restricted = put_in(b, ["permitted_use", "display"], false)
+    display = put_in(c, ["permitted_use", "model_input"], false)
+    packet = freeze([lead, expired, restricted, display, d, e])
+    assert [%{id: "id-3"}] = packet.display_only
+    assert Enum.map(packet.sources, & &1.id) == ~w(id-4 id-5)
+    refute inspect(packet) =~ "text id-1"
+    refute inspect(packet) =~ "text id-2"
+
+    for altered <- [
+          put_in(d, ["permitted_use", "display"], false),
+          Map.put(d, "expires_at", "2026-01-02T00:00:00Z")
+        ] do
+      invalid =
+        update_in(
+          packet.sources,
+          &List.update_at(&1, 0, fn record -> %{record | envelope: altered} end)
+        )
+
+      assert :invalid == Panel.decide(invalid, unanimous(invalid))
+    end
+  end
+
+  test "a failed seat leaves an ordered attempt receipt without exposing partial selections" do
+    pid =
+      queue(
+        adapter: fn
+          "Bierce", _ -> exit(:offline)
+          name, p -> Panel.ballot(name, p)
+        end
+      )
+
+    Queue.visit(pid)
+    assert %{status: :failed, edition: nil, history: [failure]} = settled(pid)
+
+    assert failure.attempts == [
+             {"Voltaire", :returned},
+             {"Hitchens", :returned},
+             {"Bierce", :interrupted}
+           ]
+  end
+
+  test "ineligible frozen records block the page before any output or assessment" do
+    packet = freeze(corpus())
+    changed = put_in(packet.lead_record.envelope["permitted_use"]["display"], false)
+    pid = queue(packet: changed)
+    assert Queue.late_source(pid) == :frozen
+    conn = Page.call(conn(:get, "http://127.0.0.1:4585/nepotism"), pid)
+    assert conn.status == 503
+    refute conn.resp_body =~ "text lead"
+    assert Queue.snapshot(pid).spent == 0
   end
 end

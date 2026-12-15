@@ -1,7 +1,16 @@
-for file <- ~w(panel queue page), do: Code.require_file("#{file}.ex", __DIR__)
+for file <- ~w(offline panel queue page), do: Code.require_file("#{file}.ex", __DIR__)
 if Mix.env() == :prod, do: raise("Private fixtures require dev or test")
 {:ok, _} = Application.ensure_all_started(:bandit)
-{:ok, queue} = DevilsDictionary.PrivatePanel.Queue.start_link([])
+alias DevilsDictionary.PrivatePanel
+
+packet =
+  case System.argv() do
+    ["--offline"] -> PrivatePanel.Offline.start!()
+    [] -> PrivatePanel.packet()
+    _ -> raise "expected --offline or no arguments"
+  end
+
+{:ok, queue} = PrivatePanel.Queue.start_link(packet: packet)
 
 {:ok, _} =
   Bandit.start_link(

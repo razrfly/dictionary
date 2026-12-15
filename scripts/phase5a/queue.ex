@@ -12,7 +12,7 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
   def init(opts) do
     {:ok,
      %{
-       packet: Panel.packet(),
+       packet: Keyword.get(opts, :packet, Panel.packet()),
        status: :ready,
        barrier: Keyword.get(opts, :barrier, 30_000),
        late: Keyword.get(opts, :source, :waiting),
@@ -21,6 +21,7 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
        edition: nil,
        assessed: nil,
        history: [],
+       attempts: [],
        spent: 0,
        cap: Keyword.get(opts, :cap, 30),
        day: Date.utc_today(),
@@ -33,6 +34,8 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
 
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, s, s}
+
+  def handle_call(:late_source, _, %{packet: %{mode: :offline}} = s), do: {:reply, :frozen, s}
 
   def handle_call(:late_source, _, %{late: phase} = s)
       when phase in [:collecting, :outstanding] do
@@ -83,18 +86,35 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
       spawn_monitor(fn ->
         {us, result} =
           :timer.tc(fn ->
-            ballots = Enum.map(Panel.seats(), &s.adapter.(&1, s.packet))
-            Panel.decide(s.packet, ballots)
+            ballots =
+              Enum.map(Panel.seats(), fn name ->
+                send(parent, {:started, self(), name})
+                ballot = s.adapter.(name, s.packet)
+                send(parent, {:returned, self(), name})
+                ballot
+              end)
+
+            if Panel.Offline.current?(s.packet),
+              do: Panel.decide(s.packet, ballots),
+              else: :invalid
           end)
 
         send(parent, {:done, self(), result, us})
       end)
 
     timer = Process.send_after(self(), {:timeout, pid}, s.timeout)
-    %{s | job: {pid, ref, timer}, spent: s.spent + 5, status: :pending}
+    %{s | job: {pid, ref, timer}, attempts: [], spent: s.spent + 5, status: :pending}
   end
 
   @impl true
+  def handle_info({:started, pid, name}, %{job: {pid, _, _}} = s) do
+    {:noreply, %{s | attempts: s.attempts ++ [{name, :interrupted}]}}
+  end
+
+  def handle_info({:returned, pid, name}, %{job: {pid, _, _}} = s) do
+    {:noreply, %{s | attempts: List.keyreplace(s.attempts, name, 0, {name, :returned})}}
+  end
+
   def handle_info(:freeze, %{late: :collecting} = s) do
     {:noreply, check(%{s | late: :waiting}, :check)}
   end
@@ -151,7 +171,7 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
   def handle_info({:DOWN, ref, :process, _, _}, %{job: {_, ref, timer}} = s) do
     if s.late == :due, do: send(self(), :follow_up)
     Process.cancel_timer(timer)
-    failure = %{packet: s.packet, at: DateTime.utc_now(), outcome: :failed}
+    failure = %{packet: s.packet, attempts: s.attempts, at: DateTime.utc_now(), outcome: :failed}
 
     {:noreply,
      %{

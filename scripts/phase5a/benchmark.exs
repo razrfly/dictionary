@@ -1,10 +1,16 @@
 if Mix.env() == :prod, do: raise("Private fixtures require dev or test")
-for file <- ~w(panel queue), do: Code.require_file("#{file}.ex", __DIR__)
+for file <- ~w(offline panel queue), do: Code.require_file("#{file}.ex", __DIR__)
 
 alias DevilsDictionary.PrivatePanel, as: Panel
 
-ratings =
+{packet, args} =
   case System.argv() do
+    ["--offline" | rest] -> {Panel.Offline.start!(), rest}
+    args -> {Panel.packet(), args}
+  end
+
+ratings =
+  case args do
     [] ->
       %{}
 
@@ -22,7 +28,7 @@ ratings =
       end
   end
 
-{:ok, pid} = Panel.Queue.start_link([])
+{:ok, pid} = Panel.Queue.start_link(packet: packet)
 Panel.Queue.visit(pid)
 
 run =
@@ -32,13 +38,13 @@ run =
         Process.sleep(10)
         nil
 
-      %{edition: nil} ->
-        raise "Fixture assessment failed"
-
-      %{edition: receipt} ->
+      %{history: [%{ballots: _} = receipt | _]} ->
         receipt
+
+      _ ->
+        raise "Assessment failed"
     end
-  end) || raise "Fixture assessment timed out"
+  end) || raise "Assessment timed out"
 
 IO.puts(
   Jason.encode!(%{manifest: Panel.manifest(), report: Panel.Benchmark.report(run, ratings)},
