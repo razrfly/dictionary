@@ -22,6 +22,48 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
   def fetch(slug), do: Map.fetch(@catalog, slug)
   def hash(manifest), do: manifest |> Persona.body() |> Digest.term()
 
+  # Development-only rendering. Keep the immutable dossier, binding and source
+  # rules. The examples describe possible evidence, not mandatory story shapes.
+  @questions %{
+    "voltaire" =>
+      "Which confident claim or ideal does the passage test against concrete consequences? A fictional narrator can supply both sides within the same scene. Preserve the genre.",
+    "hitchens" =>
+      "What specific claim does this record let a reader check? Separate who alleges what from who disputes it. Keep the record’s date and material uncertainty with the claim. Mere usage adds no testable case.",
+    "bierce" =>
+      "Where do words meet deeds or a demand for proof? Show the precise gap. Distinguish a demand for evidence from proof of the outcome.",
+    "le-guin" =>
+      "Whose choices or perspectives differ, and how does power matter? Distinct voices within one work can supply the contrast. Attribute each view and leave absent voices unstated.",
+    "vonnegut" =>
+      "Where does an institution’s stated purpose collide with an actual human need? Require evidence of the concrete human consequence. An institutional plan alone is insufficient."
+  }
+
+  def instruction(%{"slug" => "generic-editor"} = manifest, _contract), do: instruction(manifest)
+
+  def instruction(%{"slug" => slug} = manifest, "evidence-selection-v16") do
+    true = Map.fetch!(@catalog, slug) == manifest
+    dossier = manifest["dossier"]
+
+    """
+    #{dossier["disclosure"]}
+    #{Map.fetch!(@questions, slug)}
+    #{Enum.join(dossier["principles"], " ")}
+    #{Enum.join(dossier["blind_spots"], " ")}
+
+    Check each eligible candidate against the intended meaning and this lens.
+    Select a highlight when its cited spans answer the question and add something
+    beyond the fixed lead. A restatement or a different sense does not qualify.
+    Abstain if none qualifies. Never fill a quota or favor agreement with this lens.
+    Use only supplied, current, eligible passages and exact meaning links.
+    No headline alone. Keep quotations exact. Never change or vote on the lead.
+    Name the source for claims about people. Never infer character or motives,
+    endorse a claim for the author, imitate their voice or invent missing evidence.
+    Keep policy, expiry, schema and publication guards in force.
+    #{dossier["voice_constraint"]}
+    """
+  end
+
+  def instruction(manifest, _contract), do: instruction(manifest)
+
   def instruction(%{"slug" => "generic-editor"} = manifest) do
     true = manifest == DevilsDictionary.Curation.Agents.GenericEvidenceControl.manifest()
     DevilsDictionary.Curation.Agents.GenericEvidenceControl.instruction()

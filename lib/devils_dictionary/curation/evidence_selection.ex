@@ -67,6 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
   # is a cross-item application invariant; uniqueItems alone cannot express it.
+  def schema(packet, "evidence-selection-v16"), do: schema(packet, "evidence-selection-v15")
   def schema(packet, "evidence-selection-v15"), do: schema(packet, "evidence-selection-v13")
 
   # V13 matches the unchanged validator's candidate-kind relation restrictions.
@@ -316,6 +317,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v14"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v16"),
+    do: guide_messages(messages, "evidence-selection-v15")
+
   def guide_messages(messages, "evidence-selection-v15") do
     [system, user] = guide_messages(messages, "evidence-selection-v11")
 
@@ -336,7 +340,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, contract)
-      when contract in ~w(evidence-selection-v14 evidence-selection-v15) do
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16) do
     cond do
       response["done"] != true -> ["generation_not_done"]
       response["done_reason"] == "length" -> ["output_limit"]
@@ -372,7 +376,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
-  def diagnostics(output, frozen, inventory, now, "evidence-selection-v15") do
+  def diagnostics(output, frozen, inventory, now, version)
+      when version in ~w(evidence-selection-v15 evidence-selection-v16) do
     case diagnostics(output, frozen, inventory, now, "evidence-selection-v14") do
       [] ->
         cond do
@@ -407,7 +412,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
-  def validate_contract(output, frozen, inventory, now, "evidence-selection-v15") do
+  def validate_contract(output, frozen, inventory, now, version)
+      when version in ~w(evidence-selection-v15 evidence-selection-v16) do
     with {:ok, labelled} <-
            validate_contract(output, frozen, inventory, now, "evidence-selection-v14"),
          true <- unique_candidates?(labelled),
