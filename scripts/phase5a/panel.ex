@@ -169,7 +169,18 @@ defmodule DevilsDictionary.PrivatePanel do
            "This is a reported accusation. Preserve the attribution without using a person as an example of wrongdoing."}
 
         nil ->
-          {:abstain, "No synthetic assessment is pinned to this revision."}
+          case item.envelope["source"] do
+            "guardian" ->
+              {:abstain,
+               "Dated reporting is available for inspection. No reviewed script supports a claim about the people it mentions."}
+
+            "urban-dictionary" ->
+              {:abstain,
+               "Individual contributor wording is available as usage evidence. No script is pinned to this observation."}
+
+            _ ->
+              {:abstain, "No synthetic assessment is pinned to this revision."}
+          end
 
         role ->
           Map.fetch!(choices(name), role)
@@ -184,12 +195,14 @@ defmodule DevilsDictionary.PrivatePanel do
       id: item.id,
       relation: item.kind,
       meaning: item[:meaning],
-      evidence_id: item[:evidence_id]
+      evidence_id: item[:evidence_id],
+      evidence_ids: for(span <- get_in(item, [:envelope, "spans"]) || [], do: span["evidence_id"])
     }
 
   defp valid_packet?(%{mode: :offline} = p), do: Offline.valid?(p)
   defp valid_packet?(p), do: p in [packet(), packet(:late)]
 
+  defp script_version(%{fresh: true}), do: "fresh-script-v1"
   defp script_version(%{mode: :offline}), do: "offline-script-v1"
   defp script_version(_), do: "script-v1"
 
@@ -222,7 +235,10 @@ defmodule DevilsDictionary.PrivatePanel do
         Enum.all?(ballots, fn b ->
           b.dossier == dossier(b.persona) and b.packet == fingerprint(packet) and
             b.model == script_version(packet) and b.sense == packet.sense and
-            Enum.map(b.votes, &Map.take(&1, [:id, :relation, :meaning, :evidence_id])) ==
+            Enum.map(
+              b.votes,
+              &Map.take(&1, [:id, :relation, :meaning, :evidence_id, :evidence_ids])
+            ) ==
               Enum.map(packet.sources, &reference/1) and
             Enum.all?(b.votes, fn vote ->
               vote.decision in [:yes, :no, :abstain] and is_binary(vote.reason) and
@@ -286,7 +302,12 @@ defmodule DevilsDictionary.PrivatePanel.Benchmark do
       end
 
     %{
-      case_id: if(run.packet[:mode] == :offline, do: "nepotism-offline-v1", else: "nepotism-v1"),
+      case_id:
+        cond do
+          run.packet[:fresh] -> "nepotism-fresh-v1"
+          run.packet[:mode] == :offline -> "nepotism-offline-v1"
+          true -> "nepotism-v1"
+        end,
       seats: rows,
       panel: scores(ratings, "Panel"),
       distinct_slates: length(Enum.uniq_by(rows, & &1.slate)),

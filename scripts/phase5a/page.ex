@@ -5,6 +5,13 @@ defmodule DevilsDictionary.PrivatePanel.Page do
   alias DevilsDictionary.PrivatePanel, as: Panel
   alias Panel.Queue
 
+  @guardian_mark "data:image/png;base64," <>
+                   Base.encode64(
+                     File.read!(
+                       Path.expand("../../priv/static/images/guardian-powered-by.png", __DIR__)
+                     )
+                   )
+
   def init(opts), do: opts
 
   def call(conn, pid) do
@@ -15,18 +22,18 @@ defmodule DevilsDictionary.PrivatePanel.Page do
       |> put_resp_header("x-robots-tag", "noindex, nofollow")
       |> put_resp_header(
         "content-security-policy",
-        "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
+        "default-src 'none'; img-src data:; style-src 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"
       )
 
     if conn.remote_ip == {127, 0, 0, 1} and conn.host == "127.0.0.1" and
          conn.request_path == "/nepotism" do
-      if Panel.Offline.current?(Queue.snapshot(pid).packet) do
+      if Queue.verify(pid) do
         serve(conn, pid)
       else
         send_resp(
           conn,
           503,
-          "The offline evidence has changed or is unavailable. Restart the preview to freeze a new packet."
+          "Evidence is unavailable or changed. No stored passages are being shown."
         )
       end
     else
@@ -45,30 +52,50 @@ defmodule DevilsDictionary.PrivatePanel.Page do
 
   defp serve(%{method: "GET"} = conn, pid) do
     state = Queue.visit(pid)
-    body = render(%{s: state, p: state.packet}) |> Phoenix.HTML.Safe.to_iodata()
-    conn |> put_resp_content_type("text/html") |> send_resp(200, body)
+
+    if state.packet do
+      body = render(%{s: state, p: state.packet}) |> Phoenix.HTML.Safe.to_iodata()
+      conn |> put_resp_content_type("text/html") |> send_resp(200, body)
+    else
+      send_resp(conn, 503, "Evidence unavailable")
+    end
   end
 
   defp serve(conn, _), do: send_resp(conn, 405, "")
 
   defp source(assigns) do
+    assigns = Map.put(assigns, :mark, @guardian_mark)
+
     ~H"""
     <%= if @item[:envelope] do %>
       <% e = @item.envelope %>
+      <a
+        :if={e["source"] == "guardian"}
+        href="https://www.theguardian.com/"
+        target="_blank"
+        rel="noreferrer"
+      ><img src={@mark} width="80" alt="Powered by The Guardian" /></a>
       <small><a href={e["source_url"]} target="_blank" rel="noreferrer">{e["source"]}</a>
-      · {@item.kind} · {e["publication_year"] || "observed " <> @item.date}</small>
-      <p class="passage">{@item.text}</p>
+      · {e["kind"]} · {e["publication_year"] || e["published_at"] || "observed " <> @item.date}</small>
+      <small :if={e["expires_at"]}>Observed {e["observed_at"]} · expires {e["expires_at"]}</small>
+      <small :if={e["source"] == "guardian"}>Reported usage · attributed excerpt</small>
+      <small :if={e["source"] == "urban-dictionary"}>Individual contribution · unverified usage</small>
+      <p :for={span <- e["spans"]} class="passage">{span["text"]}</p>
       <small>{e["attribution"]}</small>
       <details>
         <summary>Source record · {@item.id}</summary>
         <small>{e["permitted_use"]["license"]} · observed {e["observed_at"]}</small>
         <small>Meaning · {@item.meaning}</small>
-        <small>Revision · {e["revision"]["table"]} / {e["revision"]["id"]} · {Enum.join(
-          hd(e["spans"])["locator"]["path"],
-          " / "
-        )}</small>
-        <small>Evidence ID · {@item.evidence_id}</small>
-        <small>Text SHA-256 · {hd(e["spans"])["sha256"]}</small>
+        <small :if={e["source_meaning_ids"]}>Private partition · {Enum.join(
+          e["source_meaning_ids"],
+          ", "
+        )} · {e["run_id"] && "run #{e["run_id"]}"}</small>
+        <small>Revision · {e["revision"]["table"]} / {e["revision"]["id"]}</small>
+        <div :for={span <- e["spans"]}>
+          <small>Locator · {Enum.join(span["locator"]["path"], " / ")}</small>
+          <small>Evidence ID · {span["evidence_id"]}</small>
+          <small>Text SHA-256 · {span["sha256"]}</small>
+        </div>
       </details>
     <% else %>
       <small>{@item.id} · {@item.kind} · {@item.date}</small>{@item.text}
@@ -79,8 +106,33 @@ defmodule DevilsDictionary.PrivatePanel.Page do
   defp label(%{envelope: e} = item), do: "#{e["source"]} · #{item.kind} · #{item.id}"
   defp label(item), do: item.kind
 
+  # Recheck at the first displayed deadline even if the tab stays open.
+  defp refresh_after(%{job: job}) when not is_nil(job), do: 1
+
+  defp refresh_after(%{packet: %{fresh: true} = packet}) do
+    deadlines =
+      for item <- packet.sources ++ packet.display_only,
+          expires = item.envelope["expires_at"],
+          {:ok, at, _} <- [DateTime.from_iso8601(expires)],
+          do: max(1, DateTime.diff(at, DateTime.utc_now(), :second) + 1)
+
+    Enum.min(deadlines, fn -> nil end)
+  end
+
+  defp refresh_after(_), do: nil
+
   defp render(assigns) do
-    assigns = Map.put(assigns, :offline, assigns.p[:mode] == :offline)
+    {providers, corpus} =
+      Enum.split_with(assigns.p.sources, &get_in(&1, [:envelope, "expires_at"]))
+
+    assigns =
+      Map.merge(assigns, %{
+        offline: assigns.p[:mode] == :offline,
+        providers: providers,
+        corpus: corpus
+      })
+
+    assigns = Map.put(assigns, :refresh, refresh_after(assigns.s))
 
     ~H"""
     <!DOCTYPE html>
@@ -88,7 +140,7 @@ defmodule DevilsDictionary.PrivatePanel.Page do
       <head>
         <title>Nepotism · Private proof</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <meta :if={@s.job} http-equiv="refresh" content="1" />
+        <meta :if={@refresh} http-equiv="refresh" content={@refresh} />
         <style phx-no-curly-interpolation>
           body{max-width:780px;margin:auto;padding:5vw;background:#faf7ed;color:#242920;font:18px/1.5 Georgia,serif}
           nav,small,button,summary,header{font:600 14px/1.6 system-ui}
@@ -109,7 +161,11 @@ defmodule DevilsDictionary.PrivatePanel.Page do
       <body>
         <header>
           <span>PRIVATE / 01 &nbsp; {if @offline,
-            do: "OFFLINE CORPUS · SYNTHETIC BALLOTS",
+            do:
+              if(@p[:fresh],
+                do: "CORPUS + PROVIDERS · SYNTHETIC BALLOTS",
+                else: "OFFLINE CORPUS · SYNTHETIC BALLOTS"
+              ),
             else: "TEST FIXTURES ONLY"}</span><span>Phase 4 · HOLD</span>
         </header>
         <h1>nepotism</h1>
@@ -128,7 +184,15 @@ defmodule DevilsDictionary.PrivatePanel.Page do
         </aside>
         <h2 id="objective">01 / Objective</h2>
         <%= if @offline do %>
-          <small>Installed English records · {1 + length(@p.sources) + length(@p.display_only)} items · no live retrieval</small>
+          <small>{if @p[:fresh],
+            do: "English records and cached observations",
+            else: "Installed English records"} · {1 + length(@p.sources) + length(@p.display_only)} items · no retrieval on reload</small>
+          <%= if @p[:fresh] do %>
+            <h3>Recent source checks</h3>
+            <small :for={gap <- @p.gaps}>{gap}</small>
+            <article :for={item <- @providers} id={item.id}><.source item={item} /></article>
+            <h3>Installed dictionary records</h3>
+          <% end %>
           <article id="lead"><.source item={@p.lead_record} /></article>
           <article :for={item <- @p.display_only} id={item.id}>
             <small>Display only · excluded from voting</small><.source item={item} />
@@ -137,8 +201,11 @@ defmodule DevilsDictionary.PrivatePanel.Page do
           <small>Invented source inventory · all permitted records · sense 1</small>
           <article id="lead"><small>Desk glossary · 2026-12-09 · definition</small>{@p.lead}</article>
         <% end %>
-        <article :for={item <- @p.sources} id={item.id}><.source item={item} /></article>
-        <small :for={gap <- @p.gaps}>{gap}</small>
+        <article :for={item <- @corpus} id={item.id}><.source item={item} /></article>
+        <p :if={@p[:fresh]}>
+          Freshness is checked on each visit. A changed inventory starts a new assessment and clears earlier receipts.
+        </p>
+        <small :for={gap <- @p.gaps} :if={!@p[:fresh]}>{gap}</small>
         <h2 id="curated">02 / Curated</h2>
         <small>Proposed edition · unpublished ·
         <a href="#lead">{if @offline,

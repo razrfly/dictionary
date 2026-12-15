@@ -83,7 +83,7 @@ defmodule DevilsDictionary.PrivatePanel.Offline do
   end
 
   defp item(e) do
-    [span] = e["spans"]
+    [span | _] = e["spans"]
     [meaning] = e["meaning_ids"]
 
     %{
@@ -91,7 +91,7 @@ defmodule DevilsDictionary.PrivatePanel.Offline do
       meaning: meaning,
       evidence_id: span["evidence_id"],
       kind: e["kind"],
-      text: span["text"],
+      text: Enum.map_join(e["spans"], "\n\n", & &1["text"]),
       date: String.slice(e["observed_at"], 0, 10),
       envelope: e
     }
@@ -100,7 +100,8 @@ defmodule DevilsDictionary.PrivatePanel.Offline do
   def valid?(%{mode: :offline} = packet) do
     now = DateTime.utc_now()
     all = [packet.lead_record | packet.sources ++ packet.display_only]
-    distinct = Enum.uniq_by(all, & &1.id) == all and Enum.uniq_by(all, & &1.evidence_id) == all
+    spans = for record <- all, span <- record.envelope["spans"], do: span["evidence_id"]
+    distinct = Enum.uniq_by(all, & &1.id) == all and Enum.uniq(spans) == spans
 
     distinct and packet.lead == packet.lead_record.text and
       packet.lead_record.envelope["source"] == "bierce" and

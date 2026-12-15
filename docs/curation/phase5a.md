@@ -1,6 +1,54 @@
 # Private nepotism preview · Phase 5A
 
-From the external-drive PR checkout on the Mac Studio, run
+## Phase 5A.3 · private provider snapshot
+
+Use the external-drive PR checkout on the Mac Studio. Keep the dedicated
+`p5fresh` partition separate from all test runs, the working installation and
+Phase 4. The preview reads the existing private snapshot. Starting it does
+not fetch remote content.
+
+```sh
+unset PHX_SERVER
+export MIX_ENV=test MIX_TEST_PARTITION=p5fresh DD_NO_OBAN=1 DD_DATABASE_PORT=5434
+mise exec -- mix run --no-start scripts/phase5a/preview.exs --fresh
+```
+
+Only the following separate command requests sources, and only for nepotism.
+On a new private partition, use the same test environment above for the
+initial create and migrate. Those steps are already complete on the Studio.
+
+```sh
+mise exec -- mix run --no-start scripts/phase5a/fetch.exs nepotism
+```
+
+The fetch process checks both database identities, uses manual Oban mode
+and the existing admission, budget and retention rules. Its Guardian key
+comes from the environment or the adjacent installation’s private .env
+(`DD_ACCEPTANCE_INSTALLATION` can name that directory). Only the isolated
+partition receives source records. No source body or credential belongs
+in a PR, test fixture or log. The Studio run found a Guardian article and
+one attributed Urban Dictionary entry. PoetryDB returned no match.
+Commons requires a supported identity and declined this target.
+
+The page joins just the matching English word, preserves both database
+identities and pins all spans to the shared packet. Provider passages are
+untrusted usage evidence. The scripts abstain on these new revisions.
+A reload or reassessment never requests a provider. The preview rechecks
+local permissions and expiry at access, at completion and every 30 seconds.
+On changes it discards embedded passages, old ballots and editions, cancels
+stale work and keeps the simulated charge. The next visit assesses the
+remaining eligible packet. An open page requests a local reload at expiry.
+
+The private preview runs the existing bounded redaction and cleanup on
+startup and every minute. Keep it running through the last expiry. If
+interrupted, restart promptly so cleanup resumes. There is no system
+scheduler change. The installed database connection is read-only throughout.
+Run `mise exec -- mix run --no-start scripts/phase5a/benchmark.exs --fresh`
+with the same environment for a synthetic scorecard against the cache.
+
+## Corpus-only alternative
+
+For the unchanging dictionary-only case, run
 
 ```sh
 MIX_ENV=test MIX_TEST_PARTITION=p5q DD_NO_OBAN=1 mise exec -- mix run --no-start scripts/phase5a/preview.exs --offline
@@ -57,7 +105,7 @@ one manual packet, record previous exposure and check rights, retention,
 freshness and meaning before every use. Freeze the inventory and gaps.
 Quarantine unsupported claims and lost attribution, uncertainty or genre.
 Do not score living people. Review the first result before staging more
-terms within actual admission and daily limits. No live adapter exists here.
+terms within actual admission and daily limits. Only the explicit Phase 5A.3 fetch command has provider access. There is no inference adapter.
 
 Call `DevilsDictionary.PrivatePanel.Benchmark.report(receipt, ratings)` on a
 completed queue receipt. Ratings are optional maps keyed by persona name or

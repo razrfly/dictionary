@@ -7,12 +7,18 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
   def visit(pid, mode \\ :check), do: GenServer.call(pid, mode)
   # A single outstanding fixture provider may return after the initial freeze.
   def late_source(pid), do: GenServer.call(pid, :late_source)
+  def verify(pid), do: GenServer.call(pid, :verify, 20_000)
   def snapshot(pid), do: GenServer.call(pid, :snapshot)
   @impl true
   def init(opts) do
+    packet = Keyword.get(opts, :packet, Panel.packet())
+    loader = if packet[:fresh], do: Keyword.get(opts, :loader, &Panel.Fresh.read!/0)
+    if loader, do: Process.send_after(self(), :revalidate, 30_000)
+
     {:ok,
      %{
-       packet: Keyword.get(opts, :packet, Panel.packet()),
+       packet: packet,
+       loader: loader,
        status: :ready,
        barrier: Keyword.get(opts, :barrier, 30_000),
        late: Keyword.get(opts, :source, :waiting),
@@ -32,7 +38,51 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
      }}
   end
 
+  # Replace the entire snapshot on a rights or membership change. Receipts
+  # embed passages, so keeping their history would leak withdrawn material.
+  defp reconcile(%{loader: nil} = s), do: s
+
+  defp reconcile(s) do
+    packet =
+      try do
+        candidate = s.loader.()
+        if Panel.Offline.valid?(candidate), do: candidate
+      rescue
+        _ -> nil
+      catch
+        :exit, _ -> nil
+      end
+
+    if packet == s.packet do
+      s
+    else
+      if s.job do
+        {pid, ref, timer} = s.job
+        Process.cancel_timer(timer)
+        Process.demonitor(ref, [:flush])
+        Process.exit(pid, :kill)
+      end
+
+      %{
+        s
+        | packet: packet,
+          job: nil,
+          edition: nil,
+          history: [],
+          assessed: nil,
+          attempts: [],
+          status: if(packet, do: :ready, else: :unavailable)
+      }
+    end
+  end
+
   @impl true
+  def handle_call(:verify, _, s) do
+    next = reconcile(s)
+    ok = if next.loader, do: next.packet != nil, else: Panel.Offline.current?(next.packet)
+    {:reply, ok, next}
+  end
+
   def handle_call(:snapshot, _, s), do: {:reply, s, s}
 
   def handle_call(:late_source, _, %{packet: %{mode: :offline}} = s), do: {:reply, :frozen, s}
@@ -58,6 +108,9 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
     s = if s.day == Date.utc_today(), do: s, else: %{s | spent: 0, day: Date.utc_today()}
 
     cond do
+      is_nil(s.packet) ->
+        s
+
       s.late == :outstanding ->
         Process.send_after(self(), :freeze, s.barrier)
         %{s | status: :collecting, late: :collecting}
@@ -94,7 +147,7 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
                 ballot
               end)
 
-            if Panel.Offline.current?(s.packet),
+            if not is_nil(s.loader) or Panel.Offline.current?(s.packet),
               do: Panel.decide(s.packet, ballots),
               else: :invalid
           end)
@@ -107,6 +160,11 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
   end
 
   @impl true
+  def handle_info(:revalidate, s) do
+    Process.send_after(self(), :revalidate, 30_000)
+    {:noreply, reconcile(s)}
+  end
+
   def handle_info({:started, pid, name}, %{job: {pid, _, _}} = s) do
     {:noreply, %{s | attempts: s.attempts ++ [{name, :interrupted}]}}
   end
@@ -125,7 +183,36 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
 
   def handle_info(:follow_up, s), do: {:noreply, %{s | late: :due}}
 
-  def handle_info({:done, pid, %{selected: items} = result, us}, %{job: {pid, ref, timer}} = s) do
+  def handle_info({:done, pid, %{selected: _} = result, us}, %{job: {pid, _, _}} = s) do
+    case reconcile(s) do
+      %{job: nil} = changed -> {:noreply, changed}
+      same -> complete(same, result, us)
+    end
+  end
+
+  def handle_info({:timeout, pid}, %{job: {pid, _, _}} = s) do
+    Process.exit(pid, :kill)
+    {:noreply, s}
+  end
+
+  def handle_info({:DOWN, ref, :process, _, _}, %{job: {_, ref, timer}} = s) do
+    if s.late == :due, do: send(self(), :follow_up)
+    Process.cancel_timer(timer)
+    failure = %{packet: s.packet, attempts: s.attempts, at: DateTime.utc_now(), outcome: :failed}
+
+    {:noreply,
+     %{
+       s
+       | job: nil,
+         status: :failed,
+         history: [failure | s.history],
+         retry_at: System.system_time(:second) + s.backoff
+     }}
+  end
+
+  def handle_info(_, s), do: {:noreply, s}
+
+  defp complete(%{job: {_, ref, timer}} = s, %{selected: items} = result, us) do
     if s.late == :due, do: send(self(), :follow_up)
     Process.cancel_timer(timer)
     Process.demonitor(ref, [:flush])
@@ -162,26 +249,4 @@ defmodule DevilsDictionary.PrivatePanel.Queue do
          history: [receipt | s.history]
      }}
   end
-
-  def handle_info({:timeout, pid}, %{job: {pid, _, _}} = s) do
-    Process.exit(pid, :kill)
-    {:noreply, s}
-  end
-
-  def handle_info({:DOWN, ref, :process, _, _}, %{job: {_, ref, timer}} = s) do
-    if s.late == :due, do: send(self(), :follow_up)
-    Process.cancel_timer(timer)
-    failure = %{packet: s.packet, attempts: s.attempts, at: DateTime.utc_now(), outcome: :failed}
-
-    {:noreply,
-     %{
-       s
-       | job: nil,
-         status: :failed,
-         history: [failure | s.history],
-         retry_at: System.system_time(:second) + s.backoff
-     }}
-  end
-
-  def handle_info(_, s), do: {:noreply, s}
 end

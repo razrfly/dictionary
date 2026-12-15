@@ -1,10 +1,11 @@
 if Mix.env() == :prod, do: raise("Private fixtures require dev or test")
-for file <- ~w(offline panel queue), do: Code.require_file("#{file}.ex", __DIR__)
+for file <- ~w(offline fresh panel queue), do: Code.require_file("#{file}.ex", __DIR__)
 
 alias DevilsDictionary.PrivatePanel, as: Panel
 
 {packet, args} =
   case System.argv() do
+    ["--fresh" | rest] -> {Panel.Fresh.start!(), rest}
     ["--offline" | rest] -> {Panel.Offline.start!(), rest}
     args -> {Panel.packet(), args}
   end

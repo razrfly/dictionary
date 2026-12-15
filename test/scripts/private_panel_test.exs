@@ -1,4 +1,4 @@
-for file <- ~w(offline panel queue page),
+for file <- ~w(offline fresh panel queue page),
     do: Code.require_file("../../scripts/phase5a/#{file}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePanelTest do
@@ -323,5 +323,206 @@ defmodule DevilsDictionary.PrivatePanelTest do
     assert conn.status == 503
     refute conn.resp_body =~ "text lead"
     assert Queue.snapshot(pid).spent == 0
+  end
+
+  defp provider_items(now) do
+    for {source, kind} <- [{"guardian", "news"}, {"urban-dictionary", "definition"}] do
+      e = envelope(source, source, kind, "lexeme:7")
+
+      e =
+        Map.merge(e, %{
+          "observed_at" => DateTime.to_iso8601(now),
+          "expires_at" => DateTime.to_iso8601(DateTime.add(now, 30))
+        })
+
+      if source == "guardian" do
+        DevilsDictionary.Curation.Evidence.project(
+          e,
+          %{"line" => "attested line", "description" => "private second span"},
+          [["line"], ["description"]]
+        )
+      else
+        e
+      end
+    end
+  end
+
+  defp mixed(items, now, active \\ ~w(guardian urban-dictionary poetrydb commons)) do
+    inv = %{
+      target: %{"word" => "nepotism", "lexeme_ids" => [7]},
+      items: items,
+      provider_statuses: []
+    }
+
+    Panel.Fresh.merge(freeze(corpus()), inv, active, now)
+  end
+
+  test "fresh evidence maps only the matching word, pins every span and expires at the exact boundary" do
+    now = DateTime.utc_now()
+    [news, crowd] = items = provider_items(now)
+    packet = mixed(items, now)
+    assert length(packet.sources) == 7
+    assert Panel.Offline.valid?(packet)
+    receipt = Panel.ballot("Le Guin", packet)
+    vote = Enum.find(receipt.votes, &(&1.id == "guardian"))
+    assert vote.meaning == "lexeme:1"
+    assert vote.evidence_ids == Enum.map(news["spans"], & &1["evidence_id"])
+    assert length(vote.evidence_ids) == 2
+    assert vote.decision == :abstain
+    assert mixed(items, DateTime.add(now, 29)) == packet
+    expired = mixed(items, DateTime.add(now, 30))
+    assert length(expired.sources) == 5
+    assert "guardian · expired" in expired.gaps
+    assert :invalid == Panel.decide(expired, unanimous(packet))
+
+    for blocked <- [
+          Map.put(news, "status", "display_restricted"),
+          Map.put(news, "meaning_ids", ["lexeme:77"]),
+          Map.delete(news, "expires_at"),
+          put_in(news, ["permitted_use", "display"], false)
+        ] do
+      refute inspect(mixed([blocked, crowd], now)) =~ "private second span"
+    end
+  end
+
+  test "withdrawal clears prior edition, ballot history and all rendered spans without resetting the budget" do
+    now = DateTime.utc_now()
+    items = provider_items(now)
+    packet = mixed(items, now)
+    {:ok, store} = Agent.start_link(fn -> packet end)
+
+    pid =
+      queue(
+        packet: packet,
+        loader: fn -> Agent.get(store, & &1) end,
+        adapter: fn name, p ->
+          Enum.find(unanimous(p), &(&1.persona == name))
+        end
+      )
+
+    get = fn -> Page.call(conn(:get, "http://127.0.0.1:4585/nepotism"), pid) end
+    assert get.().resp_body =~ "private second span"
+    assert Enum.any?(settled(pid).edition.selected, &(&1.id == "guardian"))
+    assert get.().resp_body =~ "Powered by The Guardian"
+    Agent.update(store, fn _ -> mixed(items, now, ["urban-dictionary"]) end)
+    body = get.().resp_body
+    assert body =~ "guardian · withdrawn"
+    refute body =~ "private second span"
+    refute body =~ "Powered by The Guardian"
+    assert body =~ "text urban-dictionary"
+    assert %{history: [_], spent: 10} = state = settled(pid)
+    refute inspect(state.history) =~ "private second span"
+    Agent.update(store, fn _ -> nil end)
+    assert get.().status == 503
+    assert %{history: [], edition: nil, packet: nil} = Queue.snapshot(pid)
+  end
+
+  test "expiry while ballots are in progress fences even unanimous support" do
+    now = DateTime.utc_now()
+    items = provider_items(now)
+    packet = mixed(items, now)
+    expired = mixed(items, DateTime.add(now, 31))
+
+    pid =
+      queue(
+        packet: packet,
+        loader: fn -> expired end,
+        adapter: fn name, p -> Enum.find(unanimous(p), &(&1.persona == name)) end
+      )
+
+    Queue.visit(pid)
+    assert %{status: :ready, edition: nil, history: [], packet: ^expired, spent: 5} = settled(pid)
+    Queue.visit(pid)
+    assert %{status: :complete, spent: 10} = settled(pid)
+  end
+end
+
+defmodule DevilsDictionary.PrivatePanel.RecordTest do
+  use DevilsDictionary.DataCase, async: true
+  alias DevilsDictionary.{Registry, Repo, Lexicon, PrivatePanel}
+  alias DevilsDictionary.Curation.{Candidates, Evidence}
+  alias DevilsDictionary.Sources.{Catalog, CrowdEvidence, EvidenceLifecycle}
+
+  test "a withdrawn contribution disappears from the inventory and the deadline redacts its private revision" do
+    ctx = Catalog.seed!()
+
+    {:ok, lex} =
+      Registry.create_lexeme(%{
+        lemma: "nepotism",
+        slug: "nepotism",
+        language_tag: "en",
+        part_of_speech: "noun",
+        source_ids: [ctx.sources["wordnet"].id],
+        enriched_at: DateTime.utc_now()
+      })
+
+    Req.Test.stub(CrowdEvidence, fn conn ->
+      Req.Test.json(conn, %{
+        "list" => [
+          %{
+            "word" => "nepotism",
+            "defid" => 124,
+            "definition" => "Temporary test passage",
+            "author" => "Test contributor",
+            "written_on" => "2021-01-01T00:00:00Z",
+            "permalink" => "https://www.urbandictionary.com/define.php?term=nepotism&defid=124"
+          }
+        ]
+      })
+    end)
+
+    now = DateTime.utc_now()
+
+    {:ok, record} =
+      CrowdEvidence.fetch("nepotism", [lex.object_id],
+        now: now,
+        req_options: [plug: {Req.Test, CrowdEvidence}]
+      )
+
+    lead =
+      Evidence.project(
+        %{
+          "candidate_id" => "lead",
+          "revision" => %{"id" => 1},
+          "source" => "bierce",
+          "kind" => "definition",
+          "status" => "ok",
+          "source_url" => "https://example.org/lead",
+          "attribution" => "Test source",
+          "meaning_ids" => ["lexeme:99"],
+          "observed_at" => DateTime.to_iso8601(now),
+          "permitted_use" => %{"display" => true, "model_input" => true}
+        },
+        %{"body" => "Test lead"},
+        [["body"]]
+      )
+
+    base = PrivatePanel.Offline.freeze([lead], "lead", ["lexeme:99"], now)
+
+    snapshot = fn at ->
+      page = Lexicon.lookup("nepotism") |> Lexicon.WordPage.build(viewer: :public)
+
+      PrivatePanel.Fresh.merge(
+        base,
+        Candidates.evidence_for_page(page, now: at),
+        ["urban-dictionary"],
+        at
+      )
+    end
+
+    assert [%{text: "Temporary test passage", meaning: "lexeme:99"}] = snapshot.(now).sources
+    deadline = DateTime.add(now, 86_400)
+    assert [] == snapshot.(deadline).sources
+    Repo.update!(Ecto.Changeset.change(record, display_allowed: false))
+    assert [] == snapshot.(now).sources
+    assert EvidenceLifecycle.cleanup(now: deadline) >= 1
+
+    [[payload]] =
+      Repo.query!("SELECT payload FROM source_record_revisions WHERE source_record_id=$1", [
+        record.id
+      ]).rows
+
+    assert payload["_evidence_redacted"]
+    refute Map.has_key?(payload, "evidence")
   end
 end
