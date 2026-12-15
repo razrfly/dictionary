@@ -1,6 +1,6 @@
 defmodule DevilsDictionary.Curation.FactCoverage do
   @moduledoc """
-  Development-only v18. Check lexical evidence coverage before accepting prose.
+  Development-only v18 and v19. Check lexical evidence coverage before accepting prose.
   This cannot certify entailment, attribution or editorial merit.
   """
   @roles ~w(detail claim reply measurement qualification perspective consequence)
@@ -79,6 +79,52 @@ defmodule DevilsDictionary.Curation.FactCoverage do
     end)
     |> Enum.uniq()
   end
+
+  @doc "Resolve validated IDs from the frozen packet for private review only."
+  def citations(rows, frozen) do
+    index = Map.new(frozen.packet["candidates"], &{&1["candidate_id"], &1})
+
+    Enum.map(rows, fn row ->
+      candidate = Map.fetch!(index, row["candidate_id"])
+      spans = Map.new(candidate["spans"], &{&1["evidence_id"], &1})
+
+      candidate
+      |> Map.take(~w(candidate_id attribution source source_url source_genre published_at))
+      |> Map.put("spans", Enum.map(row["evidence_ids"], &Map.fetch!(spans, &1)))
+    end)
+  end
+
+  # Run after v17 has checked shape, eligibility, references and quotations.
+  def citation_checks(rows, frozen) do
+    sources = Map.new(frozen.packet["candidates"], &{&1["candidate_id"], &1["spans"]})
+
+    Enum.zip(rows, citations(rows, frozen))
+    |> Enum.flat_map(fn {row, ref} ->
+      all = Enum.map(Map.fetch!(sources, ref["candidate_id"]), & &1["text"])
+      cited = Enum.map(ref["spans"], & &1["text"])
+      reason = normalized(row["reason"])
+      coverage(all, cited, reason) ++ report_checks(ref, all, reason)
+    end)
+    |> Enum.uniq()
+  end
+
+  defp report_checks(%{"published_at" => <<year::binary-size(4), "-", _::binary>>}, all, reason) do
+    if Enum.any?(all, &Regex.match?(@measurement, &1)) do
+      for {missing, code} <- [
+            {not contains?(reason, year), "missing_report_year"},
+            {not Regex.match?(
+               ~r/\b(report(?:s|ed)?|according to|published|announced)\b/u,
+               reason
+             ), "missing_report_attribution"}
+          ],
+          missing,
+          do: code
+    else
+      []
+    end
+  end
+
+  defp report_checks(_, _, _), do: []
 
   defp valid_anchor?({%{"role" => role, "anchor" => text} = fact, source}, reason)
        when map_size(fact) == 2 and role in @roles and is_binary(text) do

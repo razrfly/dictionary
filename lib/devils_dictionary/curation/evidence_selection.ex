@@ -68,6 +68,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
   # is a cross-item application invariant; uniqueItems alone cannot express it.
+  def schema(packet, "evidence-selection-v19"), do: schema(packet, "evidence-selection-v17")
+
   def schema(packet, "evidence-selection-v18"),
     do: packet |> schema("evidence-selection-v17") |> FactCoverage.schema()
 
@@ -322,6 +324,23 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v14"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v19") do
+    [system, user] = guide_messages(messages, "evidence-selection-v17")
+
+    guidance = """
+
+    Select the supplied evidence IDs that support your explanation. The application
+    looks up their citations. Write only your editorial reason in the reason field.
+    For dialogue, name each speaker and what each asks for. For a dispute, keep
+    the allegation and the reply distinct. For a reported measurement, write
+    the publisher, original publication year, subject, value, units and precision
+    together. A publisher reports a result. Do not infer the researchers' employer.
+    Include both sides even when that takes more than 20 words, within 200 characters.
+    """
+
+    [%{system | content: system.content <> guidance}, user]
+  end
+
   def guide_messages(messages, "evidence-selection-v18") do
     [system, user] = guide_messages(messages, "evidence-selection-v17")
 
@@ -382,7 +401,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, contract)
-      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18) do
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19) do
     cond do
       response["done"] != true -> ["generation_not_done"]
       response["done_reason"] == "length" -> ["output_limit"]
@@ -418,6 +437,13 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v19") do
+    case diagnostics(output, frozen, inventory, now, "evidence-selection-v17") do
+      [] -> FactCoverage.citation_checks(output["selected"], frozen)
+      codes -> codes
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, "evidence-selection-v18") do
     case diagnostics(
            FactCoverage.projected(output),
@@ -471,6 +497,17 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
       codes ->
         codes
+    end
+  end
+
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v19") do
+    with {:ok, rows} <-
+           validate_contract(output, frozen, inventory, now, "evidence-selection-v17"),
+         [] <- FactCoverage.citation_checks(rows, frozen) do
+      {:ok, rows}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, :invalid_selection}
     end
   end
 
