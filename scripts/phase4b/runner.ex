@@ -1,0 +1,290 @@
+defmodule DevilsDictionary.PrivatePilot.Runner do
+  @moduledoc """
+  Single development panel. Each journal insert commits separately. A stopped
+  or interrupted panel stays claimed. Reconcile its request keys with Gateway,
+  never replay it. Only the operator can supply a fresh global admission.
+  """
+  alias DevilsDictionary.{Repo, PrivatePilot}
+  alias DevilsDictionary.Curation.{Digest, Runtime, EvidenceSelection}
+  alias Runtime.{Endpoint, Gateway, EvidencePacket}
+
+  @key "private-nepotism-4b1"
+  @dir "/Volumes/LLM Models/dictionary/private/4b1-runtime"
+  @columns "(panel text, event text, data jsonb NOT NULL, recorded_at timestamptz DEFAULT clock_timestamp(), PRIMARY KEY(panel,event))"
+  @fields ~w(candidate_id meaning_id evidence_ids relation reason)
+
+  def install! do
+    private!()
+    Repo.query!("CREATE TABLE IF NOT EXISTS pilot_events " <> @columns)
+  end
+
+  defp private! do
+    :test = Mix.env()
+    [["on"]] = Repo.query!("SHOW synchronous_commit").rows
+
+    [["devils_dictionary_testp4b1prep", "7693849764459364596"]] =
+      Repo.query!("select current_database(),system_identifier::text from pg_control_system()").rows
+  end
+
+  def rehearsal(plan, reader, adapter, available) do
+    :test = Mix.env()
+
+    if System.get_env("MIX_TEST_PARTITION") != "p4b1prep" do
+      Repo.query!("CREATE TEMP TABLE IF NOT EXISTS pilot_events " <> @columns)
+    else
+      private!()
+    end
+
+    budget = if is_function(available, 0), do: available, else: fn -> available end
+    execute(plan, reader, adapter, budget, "mock-verified-" <> plan.id)
+  end
+
+  # No CLI or page invokes this function. Global admission must include other
+  # partitions, setup, cleanup and concurrent reservations on every check.
+  def authorized(plan, reader, context, %{
+        approved_packet: hash,
+        approved_requests: requests,
+        day: day,
+        remaining_ms: remaining
+      }) do
+    private!()
+    false = Repo.in_transaction?()
+    [] = Endpoint.req_options()
+    Runtime.System = Endpoint.system()
+    {:ok, _} = Runtime.Authority.check(service_key: @key, run_dir: @dir)
+    true = day == Date.utc_today() and hash == plan.frozen.hash
+    true = requests == Digest.term(plan.bindings)
+    {:ok, time, 0} = DateTime.from_iso8601(plan.frozen.packet["frozen_at"])
+    ^plan = PrivatePilot.freeze!(reader.(), plan.seats, context, time)
+    opts = [service_key: @key, run_dir: @dir, context_options: context, max_transport_retries: 0]
+
+    available = fn ->
+      true = day == Date.utc_today()
+      global = remaining.()
+      true = is_integer(global) and global in 0..1_800_000
+      min(global, Gateway.budget(day, opts).remaining_ms)
+    end
+
+    adapter = fn seat, frozen, options ->
+      Runtime.compare_evidence(seat.config, frozen, seat.dossier, Keyword.merge(opts, options))
+    end
+
+    execute(plan, reader, adapter, available, @key)
+  end
+
+  defp record(panel, event, data) do
+    inserted =
+      Repo.query!(
+        "INSERT INTO pilot_events(panel,event,data) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING",
+        [panel, event, Jason.decode!(Jason.encode!(data))]
+      ).num_rows
+
+    [[saved]] =
+      Repo.query!("SELECT data FROM pilot_events WHERE panel=$1 AND event=$2", [panel, event]).rows
+
+    if inserted == 1, do: true = saved == Jason.decode!(Jason.encode!(data))
+    inserted
+  end
+
+  def verify!(panel) do
+    expected =
+      ["claimed", "complete"] ++
+        for slug <- PrivatePilot.names(),
+            prefix <- ~w(started receipt validated),
+            do: prefix <> "-" <> slug
+
+    rows = Repo.query!("SELECT event FROM pilot_events WHERE panel=$1", [panel]).rows
+    true = Enum.sort(List.flatten(rows)) == Enum.sort(expected)
+    :ok
+  end
+
+  defp execute(plan, reader, adapter, available, panel) do
+    :ok = PrivatePilot.check!(plan.seats)
+    inv = reader.()
+    ^plan = PrivatePilot.seal!(inv, plan.seats, plan.frozen)
+    reserve = Endpoint.reservation_ms()
+
+    cond do
+      not funded?(available.(), reserve * 5) ->
+        {:error, :budget}
+
+      record(panel, "claimed", %{
+        identity: plan.id,
+        packet: plan.frozen.hash,
+        bindings: plan.bindings,
+        reserved_ms: reserve * 5
+      }) == 0 ->
+        {:error, :duplicate}
+
+      true ->
+        collect(plan, reader, adapter, available, panel, reserve)
+    end
+  rescue
+    _ -> {:error, :preflight}
+  end
+
+  defp funded?(ms, amount), do: is_integer(ms) and ms >= amount
+
+  defp collect(plan, reader, adapter, available, panel, reserve) do
+    ballots =
+      for {seat, index} <- Enum.with_index(plan.seats) do
+        current!(plan, reader)
+        unless funded?(available.(), reserve * (5 - index)), do: throw(:budget)
+        key = panel <> ":" <> seat.slug
+
+        options = [
+          request_key: key,
+          purpose: :comparison,
+          comparison: %{arm: seat.slug, case: @key <> ":nepotism:1", snapshot: plan.frozen.hash},
+          actor_id: seat.config.created_by_actor_id,
+          inventory: reader,
+          binding: seat.binding,
+          review_pid: self(),
+          max_transport_retries: 0
+        ]
+
+        1 = record(panel, "started-" <> seat.slug, %{request_key: key, reserved_ms: reserve})
+        result = adapter.(seat, plan.frozen, options)
+
+        receipt =
+          case result do
+            {:ok, r} ->
+              summary =
+                Map.take(r, [
+                  :attempt_id,
+                  :state,
+                  :outcome,
+                  :reserved_ms,
+                  :packet_hash,
+                  :prompt_sha256,
+                  :model_config_id,
+                  :transport_retries
+                ])
+
+              1 =
+                record(
+                  panel,
+                  "receipt-" <> seat.slug,
+                  Map.put(summary, :wall_ms, r.metrics["wall_ms"])
+                )
+
+              r
+
+            {:error, :timeout} ->
+              throw(:timeout)
+
+            _ ->
+              throw(:refused)
+          end
+
+        inv = current!(plan, reader)
+        ballot = decode!(receipt, seat, plan.frozen, Enum.at(plan.bindings, index), key, inv)
+
+        1 =
+          record(panel, "validated-" <> seat.slug, %{
+            decision: ballot.decision,
+            votes:
+              Enum.map(ballot.votes, fn v ->
+                Map.put(
+                  Map.delete(v, :reason),
+                  :reason_hash,
+                  if(v.reason, do: Digest.sha256(v.reason))
+                )
+              end)
+          })
+
+        ballot
+      end
+
+    current!(plan, reader)
+
+    counts =
+      for item <- plan.frozen.packet["candidates"], into: %{} do
+        {item["candidate_id"],
+         Enum.count(ballots, fn b ->
+           Enum.any?(b.votes, &(&1.id == item["candidate_id"] and &1.decision == :yes))
+         end)}
+      end
+
+    selected = for {id, n} <- counts, n >= 4, do: id
+    1 = record(panel, "complete", %{counts: counts, selected: selected})
+    :ok = verify!(panel)
+    {:ok, %{counts: counts, selected: selected, ballots: ballots}}
+  catch
+    kind, reason ->
+      code =
+        if kind == :throw and reason in [:stale, :budget, :timeout, :refused, :invalid],
+          do: reason,
+          else: :interrupted
+
+      record(panel, "stopped", %{reason: code})
+      {:error, code}
+  end
+
+  defp current!(plan, reader) do
+    inv = reader.()
+
+    unless Digest.term(inv) == plan.inventory_hash and
+             EvidencePacket.verify(plan.frozen, inv, DateTime.utc_now()) == :ok,
+           do: throw(:stale)
+
+    inv
+  end
+
+  defp decode!(r, seat, frozen, binding, key, inv) do
+    id = r.attempt_id
+
+    review =
+      receive do
+        {:evidence_review, ^id, data} -> data
+      after
+        0 -> throw(:invalid)
+      end
+
+    rows = Enum.map(review.selected, &Map.take(&1, @fields))
+    decision = if rows == [], do: :abstained, else: :accepted
+    output = %{"decision" => if(rows == [], do: "abstain", else: "select"), "selected" => rows}
+
+    unless r.state == :completed and r.outcome == decision and r.request_key == key and
+             r.transport_retries == 0 and
+             r.packet_hash == frozen.hash and review.frozen.hash == frozen.hash and
+             r.prompt_sha256 == binding.prompt and
+             r.model_config_id == seat.config.id and
+             length(Enum.uniq_by(rows, & &1["candidate_id"])) == length(rows) and
+             match?(
+               {:ok, _},
+               EvidenceSelection.validate_contract(
+                 output,
+                 frozen,
+                 inv,
+                 DateTime.utc_now(),
+                 seat.config.output_contract_version
+               )
+             ),
+           do: throw(:invalid)
+
+    votes =
+      for item <- frozen.packet["candidates"] do
+        case Enum.find(rows, &(&1["candidate_id"] == item["candidate_id"])) do
+          nil ->
+            %{
+              id: item["candidate_id"],
+              decision: if(rows == [], do: :abstain, else: :unselected),
+              reason: nil
+            }
+
+          row ->
+            %{
+              id: row["candidate_id"],
+              decision: :yes,
+              meaning: row["meaning_id"],
+              evidence_ids: row["evidence_ids"],
+              relation: row["relation"],
+              reason: row["reason"]
+            }
+        end
+      end
+
+    %{persona: seat.slug, attempt_id: id, decision: decision, votes: votes}
+  end
+end
