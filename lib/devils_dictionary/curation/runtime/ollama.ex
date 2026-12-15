@@ -25,7 +25,7 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
 
   alias DevilsDictionary.Curation.Runtime.{Endpoint, ModelConfig}
 
-  @generation_options ~w(num_ctx num_predict temperature top_p top_k min_p seed repeat_penalty)
+  @generation_options ~w(num_ctx num_predict temperature top_p top_k min_p seed repeat_penalty presence_penalty frequency_penalty repeat_last_n)
 
   @doc "The runtime's version string."
   def version(opts \\ []) do
@@ -38,6 +38,15 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
          do: {:ok, models}
   end
 
+  @doc "Resident models only; this read never loads one."
+  def loaded(opts \\ []) do
+    with {:ok, %{"models" => models}} when is_list(models) <- get("/api/ps", opts),
+         do: {:ok, models}
+  end
+
+  @doc "Unload an already verified task-owned resident. Never a preload probe."
+  def unload(model, opts \\ []), do: post("/api/generate", %{model: model, keep_alive: 0}, opts)
+
   @doc "A model's details: template, license, parameters, capabilities, quantization."
   def show(model, opts \\ []), do: post("/api/show", %{model: model}, opts)
 
@@ -46,18 +55,7 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
   already rendered; `format` is the output JSON schema.
   """
   def chat(%ModelConfig{} = config, messages, format, opts \\ []) do
-    generation = config.generation || %{}
-
-    body =
-      %{
-        model: config.model_name,
-        messages: messages,
-        stream: false,
-        format: format,
-        options: Map.take(generation, @generation_options),
-        keep_alive: Map.get(generation, "keep_alive", "10m")
-      }
-      |> maybe_put(:think, Map.get(generation, "think"))
+    body = request_body(config, messages, format)
 
     case request(:post, "/api/chat", body, Endpoint.get(:deadline_ms, opts), opts) do
       {:ok, %Req.Response{status: 200, body: %{} = response}} ->
@@ -75,6 +73,21 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
       {:error, exception} ->
         {:error, {:uncertain, exception.__struct__}}
     end
+  end
+
+  @doc "The exact request envelope shared by dispatch and context admission."
+  def request_body(%ModelConfig{} = config, messages, format) do
+    generation = config.generation || %{}
+
+    %{
+      model: config.model_name,
+      messages: messages,
+      stream: false,
+      format: format,
+      options: Map.take(generation, @generation_options),
+      keep_alive: Map.get(generation, "keep_alive", "10m")
+    }
+    |> maybe_put(:think, Map.get(generation, "think"))
   end
 
   @doc """
@@ -116,17 +129,34 @@ defmodule DevilsDictionary.Curation.Runtime.Ollama do
   end
 
   defp request(method, path, body, receive_timeout, opts) do
-    [
-      method: method,
-      url: Endpoint.get(:base_url, opts) <> path,
-      retry: false,
-      receive_timeout: receive_timeout,
-      connect_options: [timeout: 5_000]
-    ]
-    |> then(fn base -> if body, do: Keyword.put(base, :json, body), else: base end)
-    |> Keyword.merge(Endpoint.req_options())
-    |> Keyword.merge(Keyword.get(opts, :req_options, []))
-    |> Req.request()
+    remaining =
+      case opts[:operation_deadline] do
+        nil -> receive_timeout
+        deadline -> min(receive_timeout, max(deadline - System.monotonic_time(:millisecond), 0))
+      end
+
+    if remaining == 0 do
+      {:error, %Req.TransportError{reason: :timeout}}
+    else
+      [
+        method: method,
+        url: Endpoint.get(:base_url, opts) <> path,
+        retry: false,
+        receive_timeout: remaining,
+        connect_options: [timeout: min(5_000, remaining)]
+      ]
+      |> then(fn base -> if body, do: Keyword.put(base, :json, body), else: base end)
+      |> Keyword.merge(Endpoint.req_options())
+      |> Keyword.merge(Keyword.get(opts, :req_options, []))
+      |> Keyword.put(:retry, false)
+      |> Keyword.put(:receive_timeout, remaining)
+      |> Keyword.update(
+        :connect_options,
+        [timeout: min(5_000, remaining)],
+        &Keyword.put(&1, :timeout, min(5_000, remaining))
+      )
+      |> Req.request()
+    end
   end
 
   defp transport_reason(%Req.TransportError{reason: reason}), do: reason

@@ -71,7 +71,12 @@ defmodule DevilsDictionary.Installation.DiscoveryProjection do
 
     revision = """
     SELECT (jsonb_populate_record(NULL::source_record_revisions,
-      CASE WHEN #{provider} AND #{shape.("rv")} THEN to_jsonb(rv) || jsonb_build_object(
+      CASE WHEN rv.payload ? 'evidence_term' THEN to_jsonb(rv) || jsonb_build_object(
+        'payload',(SELECT coalesce(jsonb_object_agg(k,v),'{}'::jsonb) FROM jsonb_each(rv.payload) j(k,v)
+          WHERE k IN ('definition_id','definition_sha256','meaning_ids','published_at','observed_at','expires_at','attribution','permitted_use')) ||
+          jsonb_build_object('_evidence_redacted',true,'content_sha256',rv.checksum),
+        'revision_key','redacted-evidence:' || rv.id::text || ':' || rv.checksum)
+      WHEN #{provider} AND #{shape.("rv")} THEN to_jsonb(rv) || jsonb_build_object(
         'payload',discovery_retained_payload(src.slug,rv.payload,'#{timestamp}'::timestamptz),
         'revision_key',CASE WHEN discovery_retained_payload(src.slug,rv.payload,'#{timestamp}'::timestamptz) IS DISTINCT FROM (rv.payload)
           THEN CASE WHEN rv.revision_key LIKE 'redacted-discovery:%' THEN rv.revision_key ELSE 'redacted-discovery:' || rv.id::text || ':' || rv.checksum END ELSE rv.revision_key END)

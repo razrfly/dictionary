@@ -131,6 +131,36 @@ defmodule DevilsDictionary.Discovery.Providers.CommonsTest do
     end
   end
 
+  test "retains an actual source description separately from its title" do
+    file =
+      put_in(
+        page(1042, "pd", "Public domain"),
+        ["imageinfo", Access.at(0), "extmetadata", "ImageDescription"],
+        %{"value" => "<p>Synthetic source description of a soldier crossing a bridge.</p>"}
+      )
+
+    request = fn
+      "search", payload ->
+        assert "ImageDescription" in String.split(
+                 payload["params"]["iiextmetadatafilter"] || "",
+                 "|"
+               )
+
+        {:ok, %{"query" => %{"pages" => [file]}}}
+
+      "entities", _ ->
+        {:ok, %{"entities" => %{"M1042" => entity(["Q4991371"])}}}
+    end
+
+    assert {:ok, %{items: [item]}} =
+             Commons.retrieve(@operation, @mapping, %{"first" => 1}, request)
+
+    assert item.preview_metadata["description"] ==
+             "Synthetic source description of a soldier crossing a bridge."
+
+    refute item.preview_metadata["description"] == item.preview_metadata["title"]
+  end
+
   describe "depicted/2 — the statements dispose" do
     test "keeps the QIDs in the page's index and nothing else" do
       entity = %{

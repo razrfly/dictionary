@@ -1,0 +1,13 @@
+{
+  "word": "hope",
+  "source_url": "https://www.gutenberg.org/cache/epub/2679/pg2679.txt",
+  "retrieval_sha256": "17644025fcb3cb307c252c6528cfa0279fda93ff632174872b1ee726b319500d",
+  "observed_at": "2026-12-04T19:04:28.324624+00:00",
+  "published_at": "1891-01-01T00:00:00Z",
+  "attribution": "Emily Dickinson, Hope, Poems: Second Series (1891), Project Gutenberg #2679; posthumous edited edition, lyric poem and figurative speech.",
+  "passages": [
+    "Hope is the thing with feathers That perches in the soul, And sings the tune without the words, And never stops at all, And sweetest in the gale is heard; And sore must be the storm That could abash the little bird That kept so many warm. I 've heard it in the chillest land, And on the strangest sea; Yet, never, in extremity, It asked a crumb of me."
+  ],
+  "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown.",
+  "license": "Public-domain original literary text"
+}

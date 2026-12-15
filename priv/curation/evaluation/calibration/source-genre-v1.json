@@ -1,0 +1,39 @@
+{
+  "version": "source-genre-calibration-v1",
+  "cohort_role": "development",
+  "word": "war",
+  "ratings_origin": "user-supplied AI-assisted calibration; explicitly not independent human rating",
+  "independent_human_calibration": "pending",
+  "corrections_are_model_output": false,
+  "cases": [
+    {
+      "source_url": "https://www.gutenberg.org/ebooks/19942",
+      "attribution": "Voltaire, Candide, Chapter III; SATIRICAL FICTION, not historical reporting. Anonymous English translation, 1918 Boni and Liveright edition, Project Gutenberg 19942.",
+      "passages": [
+        "There was never anything so gallant, so spruce, so brilliant, and so well disposed as the two armies. Trumpets, fifes, hautboys, drums, and cannon made music such as Hell itself had never heard. The cannons first of all laid flat about six thousand men on each side; ",
+        "the muskets swept away from this best of worlds nine or ten thousand ruffians who infested its surface. The bayonet was also a _sufficient reason_ for the death of several thousands. The whole might amount to thirty thousand souls. Candide, who trembled like a philosopher, hid himself as well as he could during this heroic butchery."
+      ],
+      "original_reason": "This satirical passage contrasts the word's literal sense of armed conflict with its ironic glorification, exposing the gap between heroic rhetoric and documented butchery.",
+      "supplied_assessment": {
+        "reason_support": "unsupported",
+        "note": "Fictional slaughter is depicted, not factual documentation."
+      },
+      "editorial_revision": "The satire contrasts heroic rhetoric with the slaughter depicted in the passage.",
+      "executor_revision_support": "supported"
+    },
+    {
+      "source_url": "https://en-word.net/id/oewn-00802786-n",
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "passages": [
+        "the war on poverty"
+      ],
+      "original_reason": "This example illustrates the figurative sense of a concerted campaign to end something injurious, providing a non-violent contrast to the literal definition.",
+      "supplied_assessment": {
+        "reason_support": "insufficient",
+        "note": "Usage does not establish nonviolence."
+      },
+      "editorial_revision": "The usage example illustrates the figurative campaign sense of 'war'.",
+      "executor_revision_support": "supported"
+    }
+  ]
+}

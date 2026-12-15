@@ -28,6 +28,8 @@ defmodule DevilsDictionary.Curation.Runtime do
   receipt is the attempt.
   """
 
+  require Ecto.Query
+
   alias DevilsDictionary.Curation.Runtime.{
     Attempt,
     Authority,
@@ -72,6 +74,138 @@ defmodule DevilsDictionary.Curation.Runtime do
       admit_and_call(config, frozen, before, retries, opts)
     end
   end
+
+  @doc """
+  Phase 3 evidence comparison only, through the existing slot and attempt ledger.
+  Requires a fresh inventory reader and a complete-request tokenizer check.
+  Cannot dispatch as a request, benchmark, editor or publication attempt.
+  """
+  def compare_evidence(config, frozen, dossier, opts) do
+    alias DevilsDictionary.Curation.Runtime.{ContextChecks, EvidencePacket}
+    alias DevilsDictionary.Curation.Digest
+
+    reader = Keyword.fetch!(opts, :inventory)
+    stage = Keyword.get(opts, :task_stage)
+    messages = task_messages(frozen, dossier, config.output_contract_version, stage)
+    schema = task_schema(frozen, config.output_contract_version, stage)
+
+    with false <-
+           Repo.exists?(
+             Ecto.Query.from(c in DevilsDictionary.Curation.Configuration,
+               where: not is_nil(c.editor_enabled_version_id)
+             )
+           ),
+         {:ok, ^dossier} <- DevilsDictionary.Curation.Agents.PanelDossiers.fetch(dossier["slug"]),
+         ^config <- Repo.get(ModelConfig, config.id),
+         true <- Keyword.get(opts, :purpose) == :comparison,
+         true <- config.instruction_version == dossier["template_version"],
+         true <-
+           config.output_contract_version in ~w(evidence-selection-v1 evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 evidence-task-structure-v1),
+         :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
+         :ok <-
+           DevilsDictionary.Curation.Runtime.TaskStages.admit_stage(config, frozen, stage, opts),
+         true <-
+           is_map(Keyword.get(opts, :binding)) and
+             DevilsDictionary.Curation.SeatBinding.valid?(opts[:binding]) and
+             DevilsDictionary.Curation.SeatBinding.dossier_matches?(opts[:binding], dossier) and
+             opts[:binding].model_config_id == config.id,
+         {:ok, %{"all_fit" => true}} <-
+           ContextChecks.measure(
+             [config],
+             messages,
+             schema,
+             Keyword.fetch!(opts, :context_options)
+           ),
+         {:ok, retries} <- retries(opts),
+         :ok <- ready(config, opts),
+         :ok <- refuse(EvidencePacket.verify(frozen, reader.(), DateTime.utc_now())),
+         {:ok, before} <- memory_ok(opts) do
+      prepared =
+        Map.merge(frozen, %{
+          bytes: byte_size(Jason.encode!(frozen.packet)),
+          summary:
+            frozen.manifest
+            |> Map.put("seat_binding", Keyword.get(opts, :binding))
+            |> Map.put("task_stage", stage),
+          prompt_sha256: Digest.term(messages),
+          evidence_fingerprint: frozen.hash,
+          evaluation: %{
+            dossier: dossier,
+            reader: reader,
+            contract: config.output_contract_version,
+            stage: stage
+          }
+        })
+
+      admit_and_call(config, prepared, before, retries, opts)
+    else
+      true -> {:refused, :editor_enabled}
+      :error -> {:refused, :unknown_dossier}
+      nil -> {:refused, :model_config_unknown}
+      %ModelConfig{} -> {:refused, :model_config_changed}
+      false -> {:refused, :incompatible_evidence_comparison}
+      {:ok, _} -> {:refused, :context_exceeded}
+      {:error, reason} -> {:refused, reason}
+      refusal -> refusal
+    end
+  end
+
+  @doc "Allowlisted synthetic decoder diagnostic through the existing comparison slot and safety guards."
+  def diagnose_decoder(config, frozen, opts) do
+    alias DevilsDictionary.Curation.Runtime.{DecoderDiagnostic, ContextChecks}
+
+    with false <-
+           Repo.exists?(
+             Ecto.Query.from(c in DevilsDictionary.Curation.Configuration,
+               where: not is_nil(c.editor_enabled_version_id)
+             )
+           ),
+         true <- Keyword.get(opts, :purpose) == :comparison,
+         ^config <- Repo.get(ModelConfig, config.id),
+         true <- DecoderDiagnostic.valid?(config, frozen),
+         {:ok, %{"all_fit" => true}} <-
+           ContextChecks.measure(
+             [config],
+             frozen.decoder_diagnostic.messages,
+             frozen.decoder_diagnostic.schema,
+             Keyword.fetch!(opts, :context_options)
+           ),
+         {:ok, retries} <- retries(opts),
+         :ok <- ready(config, opts),
+         {:ok, before} <- memory_ok(opts) do
+      admit_and_call(config, frozen, before, retries, opts)
+    else
+      _ -> {:refused, :invalid_decoder_diagnostic}
+    end
+  end
+
+  def evidence_messages(frozen, dossier, contract \\ "evidence-selection-v1") do
+    [system, user] = DevilsDictionary.Curation.Runtime.EvidencePacket.messages(frozen)
+
+    [
+      %{
+        system
+        | content:
+            system.content <>
+              "\nEditorial lens:\n" <>
+              DevilsDictionary.Curation.Agents.PanelDossiers.instruction(dossier, contract)
+      },
+      user
+    ]
+    |> DevilsDictionary.Curation.EvidenceSelection.guide_messages(contract)
+  end
+
+  def task_messages(frozen, dossier, "evidence-task-structure-v1", stage),
+    do: DevilsDictionary.Curation.Runtime.TaskStages.messages(frozen, dossier, stage)
+
+  def task_messages(frozen, dossier, contract, nil),
+    do: evidence_messages(frozen, dossier, contract)
+
+  def task_schema(frozen, "evidence-task-structure-v1", stage),
+    do: DevilsDictionary.Curation.Runtime.TaskStages.schema(frozen, stage)
+
+  def task_schema(frozen, contract, nil),
+    do: DevilsDictionary.Curation.EvidenceSelection.schema(frozen, contract)
 
   @doc """
   The structured-output smoke call of readiness: a tiny fixed packet through
@@ -144,13 +278,60 @@ defmodule DevilsDictionary.Curation.Runtime do
   # ── the call ──────────────────────────────────────────────────────────────
 
   defp admit_and_call(config, frozen, before, retries, opts) do
+    DevilsDictionary.Curation.Runtime.Lifecycle.with_slot(opts, fn ->
+      admit_and_call_locked(config, frozen, before, retries, opts)
+    end)
+  end
+
+  defp admit_and_call_locked(config, frozen, before, retries, opts) do
     case Gateway.admit(config, frozen, opts) do
       {:ok, attempt} ->
         # Another caller's sweep releases an admitted attempt whose lease ran
         # out before it was dispatched. Nothing was sent (#221 A1).
         case Gateway.dispatch(attempt, opts) do
-          {:ok, attempt} -> call(attempt, config, frozen, before, opts, retries)
-          {:error, :stale} -> {:refused, :stale}
+          {:ok, attempt} ->
+            opts =
+              Keyword.put(
+                opts,
+                :operation_deadline,
+                System.monotonic_time(:millisecond) + Endpoint.get(:deadline_ms, opts)
+              )
+
+            case DevilsDictionary.Curation.Runtime.Residency.prepare(config, attempt, opts) do
+              {:ok, mode} ->
+                call(
+                  attempt,
+                  config,
+                  frozen,
+                  before,
+                  Keyword.put(opts, :residency_mode, mode),
+                  retries
+                )
+
+              {:uncertain, reason} ->
+                case Gateway.mark_uncertain(attempt, reason, opts) do
+                  {:ok, saved} -> {:uncertain, receipt(saved)}
+                  {:error, :stale} -> {:refused, :stale}
+                end
+
+              {:error, reason} ->
+                metrics = %{
+                  "memory_before" => before,
+                  "memory_after" => sample_memory(opts),
+                  "residency_verified" => false
+                }
+
+                settled(
+                  Gateway.fail_pre_dispatch(
+                    attempt,
+                    reason,
+                    Keyword.put(opts, :pre_dispatch_metrics, metrics)
+                  )
+                )
+            end
+
+          {:error, :stale} ->
+            {:refused, :stale}
         end
 
       {:replay, attempt} ->
@@ -163,6 +344,12 @@ defmodule DevilsDictionary.Curation.Runtime do
 
   # `retries_left` was checked against the database's bound before admission,
   # so recording a retry can never break the CHECK mid-call.
+  defp safe_runtime_detail(detail, %{evaluation: _}),
+    do: %{
+      "class" => "http_error",
+      "detail_sha256" => DevilsDictionary.Curation.Digest.term(detail)
+    }
+
   defp safe_runtime_detail(detail, frozen) do
     if Enum.any?(
          frozen.packet["candidates"],
@@ -180,7 +367,34 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp call(attempt, config, frozen, before, opts, retries_left) do
     started = System.monotonic_time(:millisecond)
 
-    case Ollama.chat(config, Packet.messages(frozen), Contract.schema(frozen.packet), opts) do
+    reply = Ollama.chat(config, call_messages(frozen), call_schema(frozen), opts)
+
+    if Map.has_key?(frozen, :decoder_diagnostic) and is_pid(Keyword.get(opts, :diagnostic_pid)) do
+      send(
+        opts[:diagnostic_pid],
+        {:decoder_exchange, attempt.id,
+         %{
+           request:
+             DevilsDictionary.Curation.Runtime.DecoderDiagnostic.request_body(config, frozen),
+           captured: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.capture(reply)
+         }}
+      )
+    end
+
+    if Map.has_key?(frozen, :evaluation) and is_pid(Keyword.get(opts, :diagnostic_pid)) do
+      case DevilsDictionary.Curation.Runtime.DevelopmentCapture.exchange(
+             frozen,
+             reply,
+             config,
+             Endpoint.get(:max_output_bytes, opts),
+             Keyword.get(opts, :development_capture)
+           ) do
+        {:ok, data} -> send(opts[:diagnostic_pid], {:source_exchange, attempt.id, data})
+        _ -> :ok
+      end
+    end
+
+    case reply do
       {:ok, response} ->
         finish(
           attempt,
@@ -223,9 +437,125 @@ defmodule DevilsDictionary.Curation.Runtime do
     end
   end
 
+  defp call_messages(%{decoder_diagnostic: r}), do: r.messages
+
+  defp call_messages(
+         %{evaluation: %{dossier: dossier, contract: contract} = evaluation} = frozen
+       ),
+       do: task_messages(frozen, dossier, contract, Map.get(evaluation, :stage))
+
+  defp call_messages(frozen), do: Packet.messages(frozen)
+
+  defp call_schema(%{decoder_diagnostic: r}), do: r.schema
+
+  defp call_schema(%{evaluation: %{contract: contract} = evaluation} = frozen),
+    do: task_schema(frozen, contract, Map.get(evaluation, :stage))
+
+  defp call_schema(frozen), do: Contract.schema(frozen.packet)
+
+  defp validate_response(response, %{decoder_diagnostic: _} = frozen, opts),
+    do: DevilsDictionary.Curation.Runtime.DecoderDiagnostic.validate(response, frozen, opts)
+
+  defp validate_response(
+         response,
+         %{evaluation: %{contract: "evidence-task-structure-v1"}} = frozen,
+         opts
+       ),
+       do: DevilsDictionary.Curation.Runtime.TaskStages.validate_response(response, frozen, opts)
+
+  defp validate_response(response, %{evaluation: %{reader: reader}} = frozen, opts) do
+    alias DevilsDictionary.Curation.EvidenceSelection
+    content = get_in(response, ["message", "content"])
+
+    observed = %{
+      "output_bytes" => if(is_binary(content), do: byte_size(content), else: 0),
+      "generation_stop" =>
+        if(response["done_reason"] in ["stop", "length"],
+          do: response["done_reason"],
+          else: "unknown"
+        )
+    }
+
+    completion_codes =
+      EvidenceSelection.completion_diagnostics(response, frozen.evaluation.contract)
+
+    with true <-
+           is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
+         true <- response["done"] == true and response["done_reason"] != "length",
+         true <- completion_codes == [],
+         true <- get_in(response, ["message", "tool_calls"]) in [nil, []],
+         {:ok, output} <- Jason.decode(content),
+         {:ok, labelled} <-
+           EvidenceSelection.validate_contract(
+             output,
+             frozen,
+             reader.(),
+             DateTime.utc_now(),
+             frozen.evaluation.contract
+           ) do
+      {:ok,
+       %{
+         review: %{selected: labelled, frozen: Map.drop(frozen, [:evaluation]), reader: reader},
+         outcome: if(labelled == [], do: :abstained, else: :accepted),
+         result: %{
+           "selected" =>
+             Enum.map(labelled, fn item ->
+               hashed =
+                 Map.put(
+                   Map.delete(item, "reason"),
+                   "reason_sha256",
+                   DevilsDictionary.Curation.Digest.sha256(item["reason"])
+                 )
+
+               if Enum.all?(
+                    frozen.packet["candidates"],
+                    &(get_in(&1, ["permitted_use", "license"]) == "synthetic_test")
+                  ),
+                  do:
+                    Map.merge(hashed, %{
+                      "reason" => item["reason"],
+                      "reason_retention" => "synthetic_fixture_only"
+                    }),
+                  else: hashed
+             end)
+         },
+         observed: observed
+       }}
+    else
+      _ ->
+        reasons =
+          if is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts) do
+            case Jason.decode(content) do
+              {:ok, output} ->
+                EvidenceSelection.diagnostics(
+                  output,
+                  frozen,
+                  reader.(),
+                  DateTime.utc_now(),
+                  frozen.evaluation.contract
+                )
+
+              _ ->
+                ["invalid_json"]
+            end
+          else
+            ["output_transport_shape"]
+          end
+
+        {:refused, ["invalid_or_stale_evidence_selection" | completion_codes ++ reasons],
+         observed}
+    end
+  end
+
+  defp validate_response(response, frozen, opts), do: Contract.validate(response, frozen, opts)
+
   defp finish(attempt, response, frozen, before, wall_ms, opts) do
+    config = Repo.get!(ModelConfig, attempt.model_config_id)
+    residency = DevilsDictionary.Curation.Runtime.Residency.record(config, attempt, opts)
+    validation = validate_response(response, frozen, opts)
+
     {outcome, result, reasons, observed} =
-      case Contract.validate(response, frozen, opts) do
+      case validation do
         {:ok, %{outcome: outcome, result: result, observed: observed}} ->
           {outcome, result, [], observed}
 
@@ -243,17 +573,93 @@ defmodule DevilsDictionary.Curation.Runtime do
         "wall_ms" => wall_ms,
         "thinking_tokens" => "unknown",
         "memory_before" => before,
-        "memory_after" => after_memory
+        "memory_after" => after_memory,
+        "residency_mode" => to_string(opts[:residency_mode]),
+        "residency_verified" => residency == :ok
       })
 
     result =
       Gateway.complete(
         attempt,
-        %{outcome: outcome, result: result, refusal_reasons: reasons, metrics: metrics},
+        %{
+          outcome: outcome,
+          result: result,
+          refusal_reasons: reasons,
+          metrics: metrics,
+          pause_reason:
+            if(residency == :ok,
+              do: memory_pause_reason(before, after_memory, opts),
+              else: :residency_unverified
+            )
+        },
         opts
       )
 
-    maybe_pause_for_memory(before, after_memory, opts)
+    case {result, validation, Keyword.get(opts, :review_pid)} do
+      {{:ok, saved}, {:ok, %{review: review}}, pid} when is_pid(pid) ->
+        send(pid, {:evidence_review, saved.id, review})
+
+      _ ->
+        :ok
+    end
+
+    case {result, Keyword.get(opts, :diagnostic_pid)} do
+      {{:ok, saved}, pid} when is_pid(pid) ->
+        if Map.has_key?(frozen, :evaluation) and
+             Enum.all?(
+               frozen.packet["candidates"],
+               &(&1["source"] == "wordnet" and is_nil(&1["expires_at"]) and
+                   get_in(&1, ["permitted_use", "license"]) == "CC BY 4.0")
+             ) do
+          content = get_in(response, ["message", "content"])
+
+          parsed =
+            if is_binary(content) and byte_size(content) <= Endpoint.get(:max_output_bytes, opts),
+              do: Jason.decode(content),
+              else: :unavailable
+
+          send(
+            pid,
+            {:evidence_diagnostic, saved.id,
+             %{
+               final_output:
+                 case parsed do
+                   {:ok, output} -> output
+                   _ -> nil
+                 end,
+               source_basis: "installed WordNet CC BY 4.0; no expiring payload",
+               generation_stop: response["done_reason"]
+             }}
+          )
+        end
+
+      _ ->
+        :ok
+    end
+
+    case {result, Keyword.get(opts, :development_capture), Keyword.get(opts, :diagnostic_pid)} do
+      {{:ok, saved}, version, pid}
+      when version in [
+             "source-faithful-development-v1",
+             "source-faithful-development-v2",
+             "task-structure-development-v1",
+             "capability-development-v2"
+           ] and
+             is_pid(pid) ->
+        case DevilsDictionary.Curation.Runtime.DevelopmentCapture.capture(
+               frozen,
+               response,
+               Endpoint.get(:max_output_bytes, opts),
+               version
+             ) do
+          {:ok, data} -> send(pid, {:development_final, saved.id, data})
+          _ -> :ok
+        end
+
+      _ ->
+        :ok
+    end
+
     settled(result)
   end
 
@@ -308,26 +714,29 @@ defmodule DevilsDictionary.Curation.Runtime do
   defp sample_memory(opts) do
     case Endpoint.system(opts).memory() do
       {:ok, m} ->
-        %{"swap_used_bytes" => m.swap_used_bytes, "free_percent" => m.free_percent}
+        Map.new(
+          Map.take(m, [:swap_used_bytes, :free_percent, :available_bytes, :total_bytes]),
+          fn {k, v} -> {Atom.to_string(k), v} end
+        )
 
       {:error, _} ->
         %{"unavailable" => true}
     end
   end
 
-  defp maybe_pause_for_memory(
+  defp memory_pause_reason(
          %{"swap_used_bytes" => a},
          %{"swap_used_bytes" => b, "free_percent" => free},
          opts
        ) do
     cond do
-      b - a >= Endpoint.get(:pause_swap_growth_bytes, opts) -> Gateway.pause(:swap_growth, opts)
-      free < Endpoint.get(:pause_min_free_percent, opts) -> Gateway.pause(:memory_pressure, opts)
-      true -> :ok
+      b - a >= Endpoint.get(:pause_swap_growth_bytes, opts) -> :swap_growth
+      free < Endpoint.get(:pause_min_free_percent, opts) -> :memory_pressure
+      true -> nil
     end
   end
 
-  defp maybe_pause_for_memory(_before, _after, _opts), do: :ok
+  defp memory_pause_reason(_before, _after, _opts), do: :memory_unverified
 
   # The instruction is the pinned config's. A packet frozen for another one
   # would be rendered under an instruction the config does not record.

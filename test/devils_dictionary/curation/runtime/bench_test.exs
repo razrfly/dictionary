@@ -772,7 +772,7 @@ defmodule DevilsDictionary.Curation.Runtime.BenchTest do
       assert gap == %{
                model: ctx.config.slug,
                what: "2 planned calls, from cold ordinary",
-               why: "unload_timeout"
+               why: "unload_unknown"
              }
 
       summary = Bench.summarize([smoke], ctx.plan, ctx.tmp_dir)

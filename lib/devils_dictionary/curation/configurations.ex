@@ -181,6 +181,8 @@ defmodule DevilsDictionary.Curation.Configurations do
                :invalid_highlight_limit
              ),
            :ok <- admitted_members(Map.get(attrs, :members, [])),
+           :ok <-
+             DevilsDictionary.Curation.SeatBinding.validate_members(Map.get(attrs, :members, [])),
            {:ok, editor} <- editor_binding(Map.get(attrs, :editor)),
            :ok <-
              Transaction.check(
@@ -296,6 +298,7 @@ defmodule DevilsDictionary.Curation.Configurations do
           slot: slot,
           voting_weight: 1
         }
+        |> Map.merge(Map.take(m, [:model_config_id, :bot_actor_id, :binding_hash]))
       end)
 
     manifest = %{
@@ -307,7 +310,7 @@ defmodule DevilsDictionary.Curation.Configurations do
           :max_highlights,
           if(Map.get(attrs, :selection_scope) == "whole_entry_v1", do: 12, else: 3)
         ),
-      "roster" => Enum.map(members, &Map.new(&1, fn {k, v} -> {to_string(k), v} end))
+      "roster" => Enum.map(members, &member_manifest/1)
     }
 
     manifest =
@@ -333,6 +336,23 @@ defmodule DevilsDictionary.Curation.Configurations do
         else: manifest
 
     {members, manifest}
+  end
+
+  defp member_manifest(member) do
+    base = Map.new(member, fn {k, v} -> {to_string(k), v} end)
+
+    if Map.get(member, :model_config_id) do
+      model = Repo.get!(ModelConfig, member.model_config_id)
+      dossier = Repo.get!(ProfileVersion, member.profile_version_id)
+
+      Map.merge(base, %{
+        "model_config_hash" => model.config_hash,
+        "instruction_version" => model.instruction_version,
+        "dossier_manifest_hash" => dossier.manifest_hash
+      })
+    else
+      base
+    end
   end
 
   defp insert_version!(configuration, actor_id, attrs) do

@@ -2,6 +2,12 @@ defmodule DevilsDictionary.Sources.UrbanDictionary do
   @moduledoc """
   Urban Dictionary as one 📱 definition per word page, fetched by the reader.
 
+  This module describes the existing browser card. The opt-in Phase 2
+  `Sources.CrowdEvidence` companion separately retrieves one bounded,
+  individually attributed definition under the owner's 4 December decision
+  recorded in #320. It is not browser forwarding or an automatic visit hook.
+
+
   The first **on-demand definition source** (#136, from #134 Finding 3). It is
   neither an absorb adapter nor a discovery provider, and the reason is the
   same both times: a registry is a promise about what a module can be asked

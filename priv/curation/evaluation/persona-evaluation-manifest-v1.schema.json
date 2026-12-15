@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dictionary:persona-evaluation-manifest-v1",
+  "title": "persona-evaluation-manifest-v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "persona-evaluation-manifest-v1"
+    },
+    "batch": {
+      "type": "string"
+    },
+    "code_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "machine_manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "persona": {
+      "enum": [
+        "voltaire",
+        "hitchens",
+        "bierce",
+        "vonnegut",
+        "le-guin"
+      ]
+    },
+    "dossier_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "policy": {
+      "const": "substantive-common-cut-v2"
+    },
+    "rubric_version": {
+      "const": "persona-rubric-v1"
+    },
+    "seed": {
+      "type": [
+        "integer",
+        "string"
+      ]
+    },
+    "frozen_at": {
+      "type": "string"
+    },
+    "scope": {
+      "type": "string"
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "required": [
+          "label",
+          "config_id",
+          "config_hash",
+          "manifest_digest",
+          "binding"
+        ]
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "target",
+          "evidence_hash",
+          "candidates"
+        ]
+      }
+    }
+  },
+  "required": [
+    "version",
+    "batch",
+    "code_sha",
+    "machine_manifest_hash",
+    "persona",
+    "dossier_hash",
+    "policy",
+    "rubric_version",
+    "seed",
+    "frozen_at",
+    "scope",
+    "arms",
+    "cases"
+  ],
+  "additionalProperties": true
+}

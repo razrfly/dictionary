@@ -1,0 +1,198 @@
+{
+  "observed_at": "2026-12-04T18:04:17.589862+00:00",
+  "source": "Open English WordNet 2025",
+  "records": [
+    {
+      "url": "https://en-word.net/id/oewn-07248890-n",
+      "word": "accusation",
+      "gloss": "a formal charge of wrongdoing brought against a person; the act of imputing blame or guilt",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-06743529-n",
+      "word": "accusation",
+      "gloss": "an assertion that someone is guilty of a fault or offence",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "the newspaper published charges that Jones was guilty of drunken driving"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-04647895-n",
+      "word": "patience",
+      "gloss": "good-natured tolerance of delay or incompetence",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-00496535-n",
+      "word": "patience",
+      "gloss": "a card game played by one person",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-06035684-n",
+      "word": "population",
+      "gloss": "(statistics) the entire aggregation of items from which samples can be drawn",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "it is an estimate of the mean of the population"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-13802016-n",
+      "word": "population",
+      "gloss": "the number of inhabitants (either the total number or the number of a particular race or class) in a given place (country or city etc.)",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "people come and go, but the population of this town has remained approximately constant for the past decade"
+        },
+        {
+          "text": "the African-American population of Salt Lake City has been increasing"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-08196797-n",
+      "word": "population",
+      "gloss": "the people who inhabit a territory or state",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "the population seemed to be well fed and clothed"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-08195659-n",
+      "word": "population",
+      "gloss": "a group of organisms of the same species inhabiting a given area",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "they hired hunters to keep down the deer population"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-01260649-n",
+      "word": "population",
+      "gloss": "the act of populating (causing to live in a place)",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "he deplored the population of colonies with convicted criminals"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-14516729-n",
+      "word": "poverty",
+      "gloss": "the state of having little or no money and few or no material possessions",
+      "license": "CC BY 4.0",
+      "examples": [],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-01238861-n",
+      "word": "war",
+      "gloss": "an active struggle between competing entities",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "a price war"
+        },
+        {
+          "text": "a war of wits"
+        },
+        {
+          "text": "diplomatic warfare"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-00975181-n",
+      "word": "war",
+      "gloss": "the waging of armed conflict against an enemy",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "thousands of people were killed in the war"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-00802786-n",
+      "word": "war",
+      "gloss": "a concerted campaign to end something that is injurious",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "the war on poverty"
+        },
+        {
+          "text": "the war against crime"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    },
+    {
+      "url": "https://en-word.net/id/oewn-14004888-n",
+      "word": "war",
+      "gloss": "a legal state created by a declaration of war and ended by official declaration during which the international rules of war apply",
+      "license": "CC BY 4.0",
+      "examples": [
+        {
+          "text": "war was declared in November but actual fighting did not begin until the following spring"
+        }
+      ],
+      "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+      "license_url": "https://creativecommons.org/licenses/by/4.0/",
+      "source_name": "Open English WordNet 2025"
+    }
+  ]
+}

@@ -40,7 +40,7 @@ defmodule DevilsDictionary.Curation.Agents.PersonaBySlugTest do
     end
 
     assert Persona.manifest() == Persona.manifest!("voltaire", 1)
-    assert Persona.versions("voltaire") == Enum.to_list(1..8)
+    assert Persona.versions("voltaire") == Enum.to_list(1..9)
   end
 
   test "lens/1 composes a manifest's lens exactly as every pinned Voltaire instruction does" do

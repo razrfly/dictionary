@@ -29,12 +29,16 @@ defmodule DevilsDictionary.Absorb.Clients.HTTP do
         url: url,
         params: params,
         headers: [{"user-agent", user_agent()}, {"accept", "application/json"}],
-        retry: &retry?/2,
-        max_retries: 3,
-        receive_timeout: 30_000
+        retry: Keyword.get(opts, :retry, &retry?/2),
+        max_retries: Keyword.get(opts, :max_retries, 3),
+        receive_timeout: 30_000,
+        into: DevilsDictionary.Sources.BoundedBody.collector(8_388_608)
       ] ++ Application.get_env(:devils_dictionary, :req_options, [])
 
     case Req.request(options) do
+      {:ok, %Req.Response{private: %{body_capped: true}}} ->
+        {:error, :response_too_large}
+
       {:ok, %Req.Response{status: 200, body: body}} when is_map(body) ->
         {:ok, body}
 

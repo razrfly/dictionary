@@ -38,6 +38,7 @@ defmodule DevilsDictionary.Curation.Runtime.Bench do
 
   alias DevilsDictionary.Curation.Runtime.{
     Endpoint,
+    Gateway,
     ModelConfig,
     Ollama,
     Packet,
@@ -335,37 +336,26 @@ defmodule DevilsDictionary.Curation.Runtime.Bench do
   it runs between calls, never during one.
   """
   def unload(config, opts) do
-    Req.request(
-      [
-        method: :post,
-        url: Endpoint.get(:base_url, opts) <> "/api/generate",
-        json: %{model: config.model_name, keep_alive: 0},
-        retry: false,
-        receive_timeout: 60_000
-      ] ++ Endpoint.req_options()
-    )
+    opts =
+      Keyword.put(
+        opts,
+        :operation_deadline,
+        System.monotonic_time(:millisecond) + Endpoint.get(:deadline_ms, opts)
+      )
 
-    wait_unloaded(config, opts, Keyword.get(opts, :unload_polls, 40))
-  end
-
-  defp wait_unloaded(_config, _opts, 0), do: :timeout
-
-  defp wait_unloaded(config, opts, n) do
-    case Req.request(
-           [method: :get, url: Endpoint.get(:base_url, opts) <> "/api/ps", retry: false] ++
-             Endpoint.req_options()
-         ) do
-      {:ok, %{status: 200, body: %{"models" => models}}} ->
-        if Enum.any?(models, &(&1["name"] == config.model_name)) do
-          Process.sleep(250)
-          wait_unloaded(config, opts, n - 1)
-        else
+    DevilsDictionary.Curation.Runtime.Lifecycle.with_slot(opts, fn ->
+      case DevilsDictionary.Curation.Runtime.Residency.release_owned(config, opts) do
+        :ok ->
           :ok
-        end
 
-      _ ->
-        :unknown
-    end
+        {:uncertain, _} ->
+          Gateway.pause(:unload_unconfirmed, opts)
+          :timeout
+
+        _ ->
+          :unknown
+      end
+    end)
   end
 
   # ── memory ────────────────────────────────────────────────────────────────

@@ -1,0 +1,168 @@
+{
+  "version": "phase4-six-call-redacted-summary-v1",
+  "date": "2026-12-05",
+  "decision": "BOTH MODELS FAIL SMALL DEVELOPMENT DIAGNOSTIC; STOP",
+  "qualification": "HOLD",
+  "executed_code_sha": "89f870a79658fe8853069525cfc5346307d62d23",
+  "protocol": "https://github.com/razrfly/dictionary/issues/305#issuecomment-7444047095",
+  "summary": {
+    "A": {
+      "model": "qwen3.5:9b",
+      "first_calls": 3,
+      "conforming": 3,
+      "conformance_verdict": "PASS",
+      "quality_verdict": "FAIL",
+      "diagnostic_verdict": "FAIL",
+      "outcomes": {
+        "accepted": 3
+      },
+      "all_proposed_reasons": 7,
+      "all_proposal_support": {
+        "insufficient": 2,
+        "unsupported": 1,
+        "supported": 4
+      },
+      "accepted_reasons": 7,
+      "accepted_reason_support": {
+        "insufficient": 2,
+        "unsupported": 1,
+        "supported": 4
+      },
+      "useful_positive_cases": 1,
+      "positive_denominator": 2,
+      "correct_sparse_abstentions": 0,
+      "sparse_denominator": 1,
+      "incorrect_abstentions_on_positive_cases": 0,
+      "fidelity_mean_over_three": 1,
+      "zero_fidelity_contradictions": 1
+    },
+    "B": {
+      "model": "qwen3.5:4b",
+      "first_calls": 3,
+      "conforming": 2,
+      "conformance_verdict": "FAIL",
+      "quality_verdict": "FAIL",
+      "diagnostic_verdict": "FAIL",
+      "outcomes": {
+        "abstained": 2,
+        "refused": 1
+      },
+      "all_proposed_reasons": 3,
+      "all_proposal_support": {
+        "supported": 1,
+        "insufficient": 1,
+        "unsupported": 1
+      },
+      "accepted_reasons": 0,
+      "accepted_reason_support": {},
+      "useful_positive_cases": 0,
+      "positive_denominator": 2,
+      "correct_sparse_abstentions": 1,
+      "sparse_denominator": 1,
+      "incorrect_abstentions_on_positive_cases": 1,
+      "fidelity_mean_over_three": 1,
+      "zero_fidelity_contradictions": 0
+    }
+  },
+  "cases": [
+    {
+      "word": "war",
+      "persona": "voltaire",
+      "outcomes": [
+        {
+          "arm": "A",
+          "first_output_sha256": "90bf73e3f39dd39a3a27c108c64683ee17f66b9afd4b2297ac096542f15ced7c",
+          "execution_outcome": "accepted",
+          "conformance_verdict": "PASS",
+          "conformance_diagnostics": [],
+          "usefulness": 0,
+          "persona_fidelity": 0,
+          "abstention_correctness": null
+        },
+        {
+          "arm": "B",
+          "first_output_sha256": "f704f9fc779405b419a5f4149dc0a1d8b0a7b8d6b9ac893861f61740c7e49c45",
+          "execution_outcome": "abstained",
+          "conformance_verdict": "PASS",
+          "conformance_diagnostics": [],
+          "usefulness": 0,
+          "persona_fidelity": 1,
+          "abstention_correctness": "incorrect"
+        }
+      ]
+    },
+    {
+      "word": "accusation",
+      "persona": "hitchens",
+      "outcomes": [
+        {
+          "arm": "A",
+          "first_output_sha256": "485ad3e2679975fa3bde89633446fa4c56e93e348e5f08955947cd48a9f18d98",
+          "execution_outcome": "accepted",
+          "conformance_verdict": "PASS",
+          "conformance_diagnostics": [],
+          "usefulness": 2,
+          "persona_fidelity": 2,
+          "abstention_correctness": null
+        },
+        {
+          "arm": "B",
+          "first_output_sha256": "0856dd4c7a81c2dcf18b71bd609444b776f822fe163c2d37d1cb4885827f6b62",
+          "execution_outcome": "refused",
+          "conformance_verdict": "FAIL",
+          "conformance_diagnostics": [
+            "reason_incomplete"
+          ],
+          "usefulness": 0,
+          "persona_fidelity": 0,
+          "abstention_correctness": null
+        }
+      ]
+    },
+    {
+      "word": "solitude",
+      "persona": "hitchens",
+      "outcomes": [
+        {
+          "arm": "A",
+          "first_output_sha256": "efd5946bcf16c248263ad3a9b19a3125c87ec29e246a81dea1a8aa5c37c7ef47",
+          "execution_outcome": "accepted",
+          "conformance_verdict": "PASS",
+          "conformance_diagnostics": [],
+          "usefulness": 1,
+          "persona_fidelity": 1,
+          "abstention_correctness": "incorrect"
+        },
+        {
+          "arm": "B",
+          "first_output_sha256": "f704f9fc779405b419a5f4149dc0a1d8b0a7b8d6b9ac893861f61740c7e49c45",
+          "execution_outcome": "abstained",
+          "conformance_verdict": "PASS",
+          "conformance_diagnostics": [],
+          "usefulness": 0,
+          "persona_fidelity": 2,
+          "abstention_correctness": "correct"
+        }
+      ]
+    }
+  ],
+  "aggregate_cost": {
+    "first_calls": 6,
+    "settled_charges": 6,
+    "charged_seconds": 50.139,
+    "transport_retries": 0
+  },
+  "evidence_handling": "Detailed source/output pairs, request/response exchanges and machine/runtime measurements retained in the complete verified private receipt copies; this public summary contains no exact model output or machine measurement. Original records and grades are preserved.",
+  "private_manifest_sha256": "d405fbab31e5f6b2e77f406e43161f9410b4a9df2ef76b5b5bf0729121ccb9df",
+  "private_receipt_files": 83,
+  "assessment": "Arm-blinded AI-assisted executor development feedback, sealed before reveal; historical-text recognition possible, no independent second evaluator or human ratings",
+  "ratings_seal_sha256": "b0b8f25a11aeca576104a7b66b6339527721e1e4562ebd199e003977b0ba3615",
+  "human_ratings": null,
+  "causality": "Both models use v13; this is not a causal v13 comparison, proof of general model incapability, qualification on three cases, or a relative winner admission.",
+  "remaining_causes": [
+    "9B: uncited cross-candidate contrasts and loss of fictional numerical uncertainty in war; definition-only selection instead of solitude abstention.",
+    "4B: incorrect war abstention; accusation reason ends at 200 characters, while another upgrades a dictionary usage example into a documented case and imports an uncited denial contrast.",
+    "No stale evidence, reference/relation failure, output-token exhaustion, transport retry or resource-guard stop observed. The 200-character/completeness interaction remains a hypothesis, not a proven decoder mechanism."
+  ],
+  "next_action": "Stop. Neither model passed, so no additional inference, prompt tuning, answer replacement or automatic next experiment is proposed/run in this task. Preserve qualification human review and all outstanding development/matrix gates."
+}

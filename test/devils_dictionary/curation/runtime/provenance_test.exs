@@ -33,6 +33,24 @@ defmodule DevilsDictionary.Curation.Runtime.ProvenanceTest do
     refute Repo.get_by(ModelConfig, slug: "unknown")
   end
 
+  test "the repaired evidence contract registers only with an evidence instruction", ctx do
+    {:ok, dossier} = DevilsDictionary.Curation.Agents.PanelDossiers.fetch("voltaire")
+
+    assert {:ok, config} =
+             register(ctx, "kind-aware-v13",
+               instruction_version: dossier["template_version"],
+               output_contract_version: "evidence-selection-v13"
+             )
+
+    assert config.output_contract_version == "evidence-selection-v13"
+
+    assert {:error, :unsupported_output_contract} =
+             register(ctx, "wrong-repair-instruction",
+               instruction_version: "generic-editor-v1",
+               output_contract_version: "evidence-selection-v13"
+             )
+  end
+
   test "the same artifact under another instruction is another row; the same one is the same row",
        ctx do
     assert {:ok, v1} = register(ctx, "served-v1", instruction_version: "generic-editor-v1")

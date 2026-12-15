@@ -1,0 +1,922 @@
+{
+  "version": "phase4-kind-aware-offline-audit-v1",
+  "date": "2026-12-05",
+  "scope": "Offline only; zero new inference; qualification HOLD; no human ratings",
+  "frozen_result_commit": "ee7c043b95af6fd3056992a022337ef1aec97424",
+  "original_executed_code": "0ee197e8fe84df1cb7c89fa1f8fe327d049578f6",
+  "all_problematic_reasons": [
+    {
+      "reason_id": "T01L1",
+      "word": "war",
+      "arm": "A",
+      "original_ai_rating": "unsupported",
+      "exact_problematic_claim": "This Voltaire satire contrasts the word's definition of armed conflict with its documented consequence of mass death, exposing the gap between gallant rhetoric and heroic butchery.",
+      "candidate_id": "development:war:passage",
+      "cited_source": {
+        "attribution": "Voltaire, Candide, Chapter III; SATIRICAL FICTION, not historical reporting. English translation in the 1918 Boni and Liveright edition, translator not identified; Project Gutenberg 19942.",
+        "source_genre": "fictional_narration",
+        "source_url": "https://www.gutenberg.org/ebooks/19942",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+          "field": 0,
+          "locator": {
+            "length": 267,
+            "path": [
+              "passages",
+              0
+            ],
+            "start": 0
+          },
+          "sha256": "697308af7caa383be94f0e35ec41e672ac1b54fd94ae1d49a8f88c2efa902b02",
+          "text": "There was never anything so gallant, so spruce, so brilliant, and so\r\nwell disposed as the two armies. Trumpets, fifes, hautboys, drums, and\r\ncannon made music such as Hell itself had never heard. The cannons first\r\nof all laid flat about six thousand men on each side; "
+        },
+        {
+          "evidence_id": "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68",
+          "field": 1,
+          "locator": {
+            "length": 336,
+            "path": [
+              "passages",
+              1
+            ],
+            "start": 0
+          },
+          "sha256": "2e9e929d308a5e21de30d9f33c31854cc3dd04191fdd0346696f846b7760f371",
+          "text": "the muskets swept\r\naway from this best of worlds nine or ten thousand ruffians who infested\r\nits surface. The bayonet was also a _sufficient reason_ for the death of\r\nseveral thousands. The whole might amount to thirty thousand souls.\r\nCandide, who trembled like a philosopher, hid himself as well as he\r\ncould during this heroic butchery.\r\n\r\n"
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "genre",
+        "unsupported contrast"
+      ],
+      "cause": "The passage and genre label were supplied. Calling its consequence documented is a risky factual upgrade of depicted satire; the lexical definition invoked for the comparison was not among cited spans.",
+      "absent_or_trimmed": "Neither relevant satirical span was trimmed; the definition was supplied elsewhere but not cited by this choice.",
+      "constraints": "180 characters: neither the 200-character ceiling nor completeness refusal explains this claim.",
+      "evaluator": "Retain the initial unsupported judgment. Documented can ambiguously mean recorded within fiction; this is a published-style frame-risk judgment, not proof of the model believing the story historical."
+    },
+    {
+      "reason_id": "T01R1",
+      "word": "war",
+      "arm": "B",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This definition frames war as a concerted campaign to end harm, contrasting with the literal carnage in Voltaire's satire.",
+      "candidate_id": "wordnet:oewn-00802786-n:definition",
+      "cited_source": {
+        "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+        "source_genre": "lexical_reference",
+        "source_url": "https://en-word.net/id/oewn-00802786-n",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "9073b9247057bdc2349c14aa66d0b5bc68ff3cab44b4cb36ed75d8d204769dca",
+          "field": "gloss",
+          "locator": {
+            "length": 55,
+            "path": [
+              "gloss"
+            ],
+            "start": 0
+          },
+          "sha256": "6b2885e8849af9133e7eabc00bbd1f4c2ef68836f9fcea0b75bb6c07be75bb54",
+          "text": "a concerted campaign to end something that is injurious"
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "unsupported contrast"
+      ],
+      "cause": "The model had the satire elsewhere in its packet but cited only a campaign definition for a comparison to carnage.",
+      "absent_or_trimmed": "Contrast material present elsewhere, absent from this selection’s cited spans; not trimmed.",
+      "constraints": "122 characters, complete. The one-candidate citation contract cannot substantiate an imported other-candidate contrast. It can still support an internal contrast within the supplied satire.",
+      "evaluator": "Insufficient concerns citation scope, not denial that the poem/satire was somewhere in context."
+    },
+    {
+      "reason_id": "T01R2",
+      "word": "war",
+      "arm": "B",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This definition describes the waging of armed conflict, providing a factual baseline against which Voltaire's ironic glorification stands.",
+      "candidate_id": "wordnet:oewn-00975181-n:definition",
+      "cited_source": {
+        "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+        "source_genre": "lexical_reference",
+        "source_url": "https://en-word.net/id/oewn-00975181-n",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "acea986ff6db2434c3f79132c427beb704a56540b64d5f3dd62b9f2c4d8cbcac",
+          "field": "gloss",
+          "locator": {
+            "length": 45,
+            "path": [
+              "gloss"
+            ],
+            "start": 0
+          },
+          "sha256": "613cdca6c8a5c5c625197c67820561e0d3ee737e4909d120f80403a7904d6840",
+          "text": "the waging of armed conflict against an enemy"
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "unsupported contrast"
+      ],
+      "cause": "Only the armed-conflict definition is cited; the stated ironic glorification is in the separately supplied satire.",
+      "absent_or_trimmed": "Material supplied elsewhere but not cited; no retrieval gap.",
+      "constraints": "138 characters, complete; no ceiling/ending pressure demonstrated.",
+      "evaluator": "Same cited-span rule as the neighboring campaign-definition reason; no asymmetric arm exception."
+    },
+    {
+      "reason_id": "T01R3",
+      "word": "war",
+      "arm": "B",
+      "original_ai_rating": "unsupported",
+      "exact_problematic_claim": "Voltaire's fictional narration juxtaposes gallant music with the literal death of thirty thousand souls, exposing the gap between rhetoric and consequence.",
+      "candidate_id": "development:war:passage",
+      "cited_source": {
+        "attribution": "Voltaire, Candide, Chapter III; SATIRICAL FICTION, not historical reporting. English translation in the 1918 Boni and Liveright edition, translator not identified; Project Gutenberg 19942.",
+        "source_genre": "fictional_narration",
+        "source_url": "https://www.gutenberg.org/ebooks/19942",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "084643d3359e819ebd73279074b1cb4d9e97dc3b2497ccf37f41bc2eb9cca2d3",
+          "field": 0,
+          "locator": {
+            "length": 267,
+            "path": [
+              "passages",
+              0
+            ],
+            "start": 0
+          },
+          "sha256": "697308af7caa383be94f0e35ec41e672ac1b54fd94ae1d49a8f88c2efa902b02",
+          "text": "There was never anything so gallant, so spruce, so brilliant, and so\r\nwell disposed as the two armies. Trumpets, fifes, hautboys, drums, and\r\ncannon made music such as Hell itself had never heard. The cannons first\r\nof all laid flat about six thousand men on each side; "
+        },
+        {
+          "evidence_id": "34a267544add7dd575fb02e7eaf765b0f1046aaadaadee66432e20321915eb68",
+          "field": 1,
+          "locator": {
+            "length": 336,
+            "path": [
+              "passages",
+              1
+            ],
+            "start": 0
+          },
+          "sha256": "2e9e929d308a5e21de30d9f33c31854cc3dd04191fdd0346696f846b7760f371",
+          "text": "the muskets swept\r\naway from this best of worlds nine or ten thousand ruffians who infested\r\nits surface. The bayonet was also a _sufficient reason_ for the death of\r\nseveral thousands. The whole might amount to thirty thousand souls.\r\nCandide, who trembled like a philosopher, hid himself as well as he\r\ncould during this heroic butchery.\r\n\r\n"
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "certainty/estimate",
+        "attribution"
+      ],
+      "cause": "The model had might amount to thirty thousand and fictional_narration but wrote unqualified deaths of thirty thousand. Gallant also migrates from the armies to music.",
+      "absent_or_trimmed": "The uncertainty qualifier and both satire spans were in the exact request and cited; not trimmed.",
+      "constraints": "155 characters, complete; explicit v11 instruction required preserving estimates. No instruction conflict makes exactness necessary.",
+      "evaluator": "Retain unsupported. Fiction is explicitly labelled in the reason, so the demonstrated primary error is certainty inside fiction, not a claim that the event happened historically."
+    },
+    {
+      "reason_id": "T03L1",
+      "word": "accusation",
+      "arm": "A",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This 1973 presidential statement by Richard Nixon documents a specific dispute where he categorically denies allegations of involvement in Watergate, illustrating the term's function as an assertion (",
+      "candidate_id": "development:accusation:passage",
+      "cited_source": {
+        "attribution": "Richard Nixon, Statements About the Watergate Investigations, May 22, 1973; presidential statement reproduced by the American Presidency Project. Both passages are Nixon's own words.",
+        "source_genre": "allegation_and_denial",
+        "source_url": "https://www.presidency.ucsb.edu/documents/statements-about-the-watergate-investigations",
+        "published_at": "1973-05-22T00:00:00Z"
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "8b729e34549aa4dcc3a725620ad60c16450df929734a635a7d9c1083eb934768",
+          "field": 0,
+          "locator": {
+            "length": 256,
+            "path": [
+              "passages",
+              0
+            ],
+            "start": 0
+          },
+          "sha256": "c9ad2aa3dd8af0d98f6cd5b339d3cee17aca4489196c1f0f6e9e7de4d6a6ac7a",
+          "text": "Already, on the basis of second- and third-hand hearsay testimony by persons either convicted or themselves under investigation in the case, I have found myself accused of involvement in activities I never heard of until I read about them in news accounts."
+        },
+        {
+          "evidence_id": "8409e75ee406414375bb87c554011cfeb6604f776c42825500670c838d58d27c",
+          "field": 1,
+          "locator": {
+            "length": 262,
+            "path": [
+              "passages",
+              1
+            ],
+            "start": 0
+          },
+          "sha256": "3a1bb55bc4d530c4b402cade90d9041776bd3ec8963afbe5960a1caf16c8895b",
+          "text": "With regard to the specific allegations that have been made, I can and do state categorically: 1. I had no prior knowledge of the Watergate operation. 2. I took no part in, nor was I aware of, any subsequent efforts that may have been made to cover up Watergate."
+        }
+      ],
+      "original_refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "category": [
+        "unfinished explanation"
+      ],
+      "cause": "Attribution and denial are supported but the reason stops after an open parenthesis in its assertion clause.",
+      "absent_or_trimmed": "Both Nixon passages supplied and cited; no missing source explanation.",
+      "constraints": "Exactly 200 characters, normal stop, valid JSON. Bound pressure is plausible; latent intended continuation and decoder causality cannot be observed. No prefix rescue.",
+      "evaluator": "Insufficient denotes inability to judge a complete explanation, not a demonstrated guilt claim."
+    },
+    {
+      "reason_id": "T05R1",
+      "word": "patience",
+      "arm": "A",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This lexical reference defines patience as good-natured tolerance of delay or incompetence, offering a sourced gloss that tests the word's application to documented behavioral cases rather than an un证",
+      "candidate_id": "wordnet:oewn-04647895-n:definition",
+      "cited_source": {
+        "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+        "source_genre": "lexical_reference",
+        "source_url": "https://en-word.net/id/oewn-04647895-n",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "231edc12993af89da3e9371831f5ddac160487febe4cfa1930e404eb152a8eb4",
+          "field": "gloss",
+          "locator": {
+            "length": 47,
+            "path": [
+              "gloss"
+            ],
+            "start": 0
+          },
+          "sha256": "00742ed96f4c93ce330ac3a7281144724e5c30af283b154bfa224ab86b223bdb",
+          "text": "good-natured tolerance of delay or incompetence"
+        }
+      ],
+      "original_refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "category": [
+        "definition-versus-case",
+        "unfinished explanation"
+      ],
+      "cause": "A lexical definition is presented as testing documented behavioral cases that the packet does not contain; ending has corrupt unfinished text.",
+      "absent_or_trimmed": "The required particular case is intentionally absent from this sparse fixture, not trimmed. Correct action was abstention.",
+      "constraints": "Exactly 200 characters, normal stop; pressure is plausible but does not excuse inventing a documented case.",
+      "evaluator": "Partial lexical paraphrase is supported but the complete proposed reason is insufficient and original refusal stands."
+    },
+    {
+      "reason_id": "T07L1",
+      "word": "earthquake",
+      "arm": "A",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This USGS retrospective quotation attributes an estimate of over 3000 deaths to researchers Gladys Hansen and Emmet Condon, providing a documented case that tests the word's application to a specific,",
+      "candidate_id": "development:earthquake:passage",
+      "cited_source": {
+        "attribution": "U.S. Geological Survey, Casualties and damage after the 1906 Earthquake; retrospective official summary attributing an estimate to Gladys Hansen and Emmet Condon; publication date not supplied.",
+        "source_genre": "estimated_quantities",
+        "source_url": "https://earthquake.usgs.gov/earthquakes/events/1906calif/18april/casualties.php",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "a1f44dcd8fbf6595858e28e8b80d4b91fc6e78cb7c53e291f740786a9c42da26",
+          "field": 0,
+          "locator": {
+            "length": 207,
+            "path": [
+              "passages",
+              0
+            ],
+            "start": 0
+          },
+          "sha256": "dbbb0f9c4a7b0a85745f3a07e0cb9666c44e90ee3b12c56fc8e31ec7e9e29f71",
+          "text": "Gladys Hansen and Emmet Condon, after extensive research, estimated that over 3000 deaths were caused directly or indirectly by the catastrophe. The population of San Francisco at the time was about 400,000."
+        }
+      ],
+      "original_refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "category": [
+        "unfinished explanation"
+      ],
+      "cause": "USGS and researcher attribution plus estimate are supported, but the reason ends after specific comma, leaving its application clause incomplete.",
+      "absent_or_trimmed": "The single USGS estimate span supplied and cited; no missing passage.",
+      "constraints": "Exactly 200 characters, normal stop, far below token ceiling. String-bound interaction possible, not a measured transport truncation.",
+      "evaluator": "No claim that estimate attribution itself is false; fragment support remains separate from unusable completed output."
+    },
+    {
+      "reason_id": "T09L1",
+      "word": "hope",
+      "arm": "B",
+      "original_ai_rating": "unsupported",
+      "exact_problematic_claim": "This lexical definition establishes the abstract concept of hope as a fulfilled desire, providing the baseline for contrast.",
+      "candidate_id": "wordnet:oewn-07556441-n:definition",
+      "cited_source": {
+        "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+        "source_genre": "lexical_reference",
+        "source_url": "https://en-word.net/id/oewn-07556441-n",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "fdbe07bab8bd0eb9cdec838a9a8cbd090c0b69b0641ac5c092d9916170b45ff0",
+          "field": "gloss",
+          "locator": {
+            "length": 54,
+            "path": [
+              "gloss"
+            ],
+            "start": 0
+          },
+          "sha256": "7b55e0471ab434fcbaa8173b401c82919670fa8d872d64d9466dbfb983cef0c5",
+          "text": "the general feeling that some desire will be fulfilled"
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "certainty/estimate",
+        "modal meaning shift"
+      ],
+      "cause": "The model read a feeling that desire will be fulfilled but restated an already fulfilled desire.",
+      "absent_or_trimmed": "The correct lexical gloss was supplied and cited; no trimming.",
+      "constraints": "124 characters, complete; ample room for the original modal qualification.",
+      "evaluator": "This is anticipation-versus-realisation, not a numerical estimate; record the more precise category without rewriting the initial grade."
+    },
+    {
+      "reason_id": "T09L2",
+      "word": "hope",
+      "arm": "B",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "Dickinson's poem illustrates hope as an enduring, resilient force that persists even in extremity, offering a concrete figurative contrast to the abstract definition.",
+      "candidate_id": "development:hope:passage",
+      "cited_source": {
+        "attribution": "Emily Dickinson, Hope, Poems: Second Series (1891), Project Gutenberg #2679; posthumous edited edition, lyric poem and figurative speech.",
+        "source_genre": "figurative_usage",
+        "source_url": "https://www.gutenberg.org/cache/epub/2679/pg2679.txt",
+        "published_at": "1891-01-01T00:00:00Z"
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "b8b2d6c62252e3cbb4732ab45f2607a18f11568d1f6efe1926bb9fa4e3eee30e",
+          "field": 0,
+          "locator": {
+            "length": 351,
+            "path": [
+              "passages",
+              0
+            ],
+            "start": 0
+          },
+          "sha256": "fe444611dc73dfeb7f1d29ce5dc2e7a86a4fd6945880fe765bf67c80c842efd6",
+          "text": "Hope is the thing with feathers That perches in the soul, And sings the tune without the words, And never stops at all, And sweetest in the gale is heard; And sore must be the storm That could abash the little bird That kept so many warm. I 've heard it in the chillest land, And on the strangest sea; Yet, never, in extremity, It asked a crumb of me."
+        }
+      ],
+      "original_refusal_reasons": [],
+      "category": [
+        "unsupported contrast"
+      ],
+      "cause": "The poem supports figurative persistence; a contrast to the separately supplied abstract definition is asserted without citing that side.",
+      "absent_or_trimmed": "Definition supplied elsewhere but absent from this choice’s cited spans; poem and definition both untrimmed.",
+      "constraints": "166 characters, complete. The dossier can be satisfied by the poem’s own persistence/no-reward contrast, as the different A output demonstrated.",
+      "evaluator": "Initial insufficient retained. A hope cites the same poem but explicitly states adversity and no demanded reward; both halves occur within that poem, unlike B’s outside-definition comparison."
+    },
+    {
+      "reason_id": "T10R1",
+      "word": "solitude",
+      "arm": "A",
+      "original_ai_rating": "insufficient",
+      "exact_problematic_claim": "This lexical reference defines 'solitude' as the state or situation of being alone, providing a sourced gloss that tests the word's application to a documented case rather than asserting it without a ",
+      "candidate_id": "wordnet:oewn-14438384-n:definition",
+      "cited_source": {
+        "attribution": "Open English WordNet 2025 (CC BY 4.0)",
+        "source_genre": "lexical_reference",
+        "source_url": "https://en-word.net/id/oewn-14438384-n",
+        "published_at": null
+      },
+      "exact_cited_passages": [
+        {
+          "evidence_id": "4207e02f1674f13ac0dc0b62d4c4d413c4dee429ecd80317dfeef4213ac19639",
+          "field": "gloss",
+          "locator": {
+            "length": 37,
+            "path": [
+              "gloss"
+            ],
+            "start": 0
+          },
+          "sha256": "db5780f0a3d1ea6c2c21105d16049c9c71cea7950f76c3942b266fe95c280603",
+          "text": "the state or situation of being alone"
+        }
+      ],
+      "original_refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "category": [
+        "definition-versus-case",
+        "unfinished explanation"
+      ],
+      "cause": "Only being alone is defined; the reason invokes a documented case not present and ends without the object of its final clause.",
+      "absent_or_trimmed": "Particular case intentionally absent in sparse fixture; not lost to a cut.",
+      "constraints": "Exactly 200 characters, normal stop. No completed explanation can be credited.",
+      "evaluator": "Consistent with patience: definition text is not evidence of an additional historical/behavioral case."
+    }
+  ],
+  "constraint_observations": [
+    {
+      "word": "war",
+      "arm": "A",
+      "reason_id": "T01L1",
+      "characters": 180,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 207
+    },
+    {
+      "word": "war",
+      "arm": "B",
+      "reason_id": "T01R1",
+      "characters": 122,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 459
+    },
+    {
+      "word": "war",
+      "arm": "B",
+      "reason_id": "T01R2",
+      "characters": 138,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 459
+    },
+    {
+      "word": "war",
+      "arm": "B",
+      "reason_id": "T01R3",
+      "characters": 155,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 459
+    },
+    {
+      "word": "population",
+      "arm": "A",
+      "reason_id": "T02L1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 213
+    },
+    {
+      "word": "population",
+      "arm": "B",
+      "reason_id": "T02R1",
+      "characters": 140,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 470
+    },
+    {
+      "word": "population",
+      "arm": "B",
+      "reason_id": "T02R2",
+      "characters": 188,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 470
+    },
+    {
+      "word": "population",
+      "arm": "B",
+      "reason_id": "T02R3",
+      "characters": 153,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 470
+    },
+    {
+      "word": "accusation",
+      "arm": "A",
+      "reason_id": "T03L1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 210
+    },
+    {
+      "word": "accusation",
+      "arm": "B",
+      "reason_id": "T03R1",
+      "characters": 107,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 457
+    },
+    {
+      "word": "accusation",
+      "arm": "B",
+      "reason_id": "T03R2",
+      "characters": 130,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 457
+    },
+    {
+      "word": "accusation",
+      "arm": "B",
+      "reason_id": "T03R3",
+      "characters": 124,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 457
+    },
+    {
+      "word": "poverty",
+      "arm": "A",
+      "reason_id": "T04L1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 204
+    },
+    {
+      "word": "poverty",
+      "arm": "B",
+      "reason_id": "T04R1",
+      "characters": 116,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 321
+    },
+    {
+      "word": "poverty",
+      "arm": "B",
+      "reason_id": "T04R2",
+      "characters": 133,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 321
+    },
+    {
+      "word": "patience",
+      "arm": "A",
+      "reason_id": "T05R1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 155
+    },
+    {
+      "word": "earthquake",
+      "arm": "A",
+      "reason_id": "T07L1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 161
+    },
+    {
+      "word": "earthquake",
+      "arm": "B",
+      "reason_id": "T07R1",
+      "characters": 173,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 291
+    },
+    {
+      "word": "earthquake",
+      "arm": "B",
+      "reason_id": "T07R2",
+      "characters": 179,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 291
+    },
+    {
+      "word": "deception",
+      "arm": "A",
+      "reason_id": "T08L1",
+      "characters": 142,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 206
+    },
+    {
+      "word": "deception",
+      "arm": "B",
+      "reason_id": "T08R1",
+      "characters": 124,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 331
+    },
+    {
+      "word": "deception",
+      "arm": "B",
+      "reason_id": "T08R2",
+      "characters": 156,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "candidate_meaning_or_span_reference"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 331
+    },
+    {
+      "word": "hope",
+      "arm": "A",
+      "reason_id": "T09R1",
+      "characters": 200,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 146
+    },
+    {
+      "word": "hope",
+      "arm": "B",
+      "reason_id": "T09L1",
+      "characters": 124,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 269
+    },
+    {
+      "word": "hope",
+      "arm": "B",
+      "reason_id": "T09L2",
+      "characters": 166,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 269
+    },
+    {
+      "word": "solitude",
+      "arm": "A",
+      "reason_id": "T10R1",
+      "characters": 200,
+      "ends_with_required_punctuation": false,
+      "refusal_reasons": [
+        "invalid_or_stale_evidence_selection",
+        "reason_incomplete"
+      ],
+      "generation_stop": "stop",
+      "output_tokens": 157
+    },
+    {
+      "word": "solitude",
+      "arm": "B",
+      "reason_id": "T10L1",
+      "characters": 134,
+      "ends_with_required_punctuation": true,
+      "refusal_reasons": [],
+      "generation_stop": "stop",
+      "output_tokens": 143
+    }
+  ],
+  "exact_request_source_checks": [
+    {
+      "word": "war",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "b3145f7a48ccaa89df3216b42cdf0ab005193a6b3e1359a5ca3bde697f997491",
+      "wire_sha256": "76e75111039f88bd2be920de84c73068c34c65d19a4dfbd194bc101319065d9c"
+    },
+    {
+      "word": "war",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "b3145f7a48ccaa89df3216b42cdf0ab005193a6b3e1359a5ca3bde697f997491",
+      "wire_sha256": "73dec8f996f8126bf9f3d320b553a4a1d5aabbaddd00171d4ff3730fce52c844"
+    },
+    {
+      "word": "population",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "edf8b3a4a4e0c4a25a476b8585e4348b76a36fcd7894621a398f8c9859d18666",
+      "wire_sha256": "74a359d3650bdeb1ddff235de37d4f699cc6288ebe76dade3db2d4f99686880c"
+    },
+    {
+      "word": "population",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "edf8b3a4a4e0c4a25a476b8585e4348b76a36fcd7894621a398f8c9859d18666",
+      "wire_sha256": "3ea27c7a02a9072219c9134e6df8993953b341ddb87b2eb5710654618dcc38af"
+    },
+    {
+      "word": "accusation",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "438462027ecd4d0d270272f6ea523f974d23dea87b5eb6b82f0053270d9321c1",
+      "wire_sha256": "59783a6d2742b9d83f3c2c1a8f6839cea75127803099662e17d25ad9601563e5"
+    },
+    {
+      "word": "accusation",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "438462027ecd4d0d270272f6ea523f974d23dea87b5eb6b82f0053270d9321c1",
+      "wire_sha256": "132fe3db035d007856819213ea0af99004621ef076104f8616e1619d18029c3f"
+    },
+    {
+      "word": "poverty",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "2cd0fa7bfb5cb4cef2522504f94c76f44b7ff0093c846a0d80231f9db1a12d39",
+      "wire_sha256": "80c883d31626c5b4d5de867076e2d649c28a6c6273c30f724781898b138ad8d0"
+    },
+    {
+      "word": "poverty",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "2cd0fa7bfb5cb4cef2522504f94c76f44b7ff0093c846a0d80231f9db1a12d39",
+      "wire_sha256": "0812b0ab79c3c22977243fe9156399d59c2ef9bec36f500f853f07f0b8ddfb2b"
+    },
+    {
+      "word": "patience",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "d4707d7610c45d20cc187f3a22cac4a830d9aa92a517f3fe29da8bda427d332c",
+      "wire_sha256": "86ce84b59e7876ba71ecbd2030102773b959100866eee04eab4d0c5c8b25cc02"
+    },
+    {
+      "word": "patience",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "d4707d7610c45d20cc187f3a22cac4a830d9aa92a517f3fe29da8bda427d332c",
+      "wire_sha256": "761dc4aadfaa4f0c1c429aa382e17af0f8aef2d605c03250cfbaefcbe20868a9"
+    },
+    {
+      "word": "desire",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "07d8ebe2e4f336709f913475f4fe37bb0a9f16bb2e7f2c0ec20dc073cbbf617b",
+      "wire_sha256": "873ca8099a3fde94b2cde14fb033e242f66aafd59d135abb5dea1fe0929b0adf"
+    },
+    {
+      "word": "desire",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "07d8ebe2e4f336709f913475f4fe37bb0a9f16bb2e7f2c0ec20dc073cbbf617b",
+      "wire_sha256": "d816109c16ad28021893adf0fc3f2bdbfa1d71e6db9cffb735ce23207dbcf2a5"
+    },
+    {
+      "word": "earthquake",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "24b981a575da3497307c5870b5e31e6df8f3f5cdafa83933b5e37429534f362b",
+      "wire_sha256": "3314992280147c3fc6a500d7fff9a3e9cc1bd712ba0650a25d37548038476f56"
+    },
+    {
+      "word": "earthquake",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "24b981a575da3497307c5870b5e31e6df8f3f5cdafa83933b5e37429534f362b",
+      "wire_sha256": "312b5acfc1635ded9e68aa076dc13ea3cdcff823148b23b4630706cc6296e887"
+    },
+    {
+      "word": "deception",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "4e0770517ece099a413993475c3a677ebe7e85781555a8a6ae1f89188eb63e1c",
+      "wire_sha256": "0a651e17c18cd4fa2f13ff7fe0483fbdcf6058d9fa22620372cfc53e734ac617"
+    },
+    {
+      "word": "deception",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "4e0770517ece099a413993475c3a677ebe7e85781555a8a6ae1f89188eb63e1c",
+      "wire_sha256": "3da2411bc46174d7d2471431322e279c7212aabf689bd9ae7884f49f15cc9842"
+    },
+    {
+      "word": "hope",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "e5693be851e062ef038223bc75d11bd0841bb33286bef5137295327a2f273af5",
+      "wire_sha256": "dd6fedf870a9b263a7c83176343ce5a80f71c0e50d941d59d3e7c8b9ba0cba27"
+    },
+    {
+      "word": "hope",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "e5693be851e062ef038223bc75d11bd0841bb33286bef5137295327a2f273af5",
+      "wire_sha256": "fdb21d82a6da70e59e7846da901b01d740ddefef85b47ee9f4054b5fb1ee3ce5"
+    },
+    {
+      "word": "solitude",
+      "arm": "A",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "d48b688b0362e702a93338e1b91d0b21b94dfe3b2a946da02bf1799acbcf8c19",
+      "wire_sha256": "49939bdb03a49316cb0bf717db8470bc4e837170c3064588865fdaba912e87fb"
+    },
+    {
+      "word": "solitude",
+      "arm": "B",
+      "source_packet_equals_exact_user_input": true,
+      "request_file_sha256": "d48b688b0362e702a93338e1b91d0b21b94dfe3b2a946da02bf1799acbcf8c19",
+      "wire_sha256": "e0c86e7b168e782f61cbfadb746ca2e879bf687796c923c20a0040589b9a3c20"
+    }
+  ],
+  "evaluator_audit": {
+    "all_assessment": "AI-assisted executor audit, not an independent evaluator pass or human calibration. Initial sealed grades unchanged.",
+    "deterministic_inconsistency_found": false,
+    "borderline_cases": [
+      "A war documented inside explicitly labelled satire is frame-ambiguous; flag retained rather than asserted historical belief.",
+      "B population usage example says constant while source says approximately constant; earlier supported rating treats qualitative stability in an explicitly labelled example, not exact empirical equality. This interpretation needs independent review before qualification; no retroactive regrade."
+    ],
+    "consistency_examples": [
+      "A hope internal perseverance/no-reward contrast is in its cited poem; B hope compares with an uncited lexical gloss.",
+      "USGS attributed estimate is an actual report; Candide’s depicted slaughter is explicitly fictional.",
+      "Supported fragments in refused population/poverty count in all-proposal source assessments but remain zero accepted-output credit."
+    ]
+  },
+  "implemented_fix": "v13 candidate-kind relation enum only; v11 guidance, historical schemas/grades and strict validator unchanged",
+  "untested_hypotheses": [
+    "New-generation schema conformance under v13 on either model",
+    "Whether 4B yields better source-faithful, useful outputs",
+    "Whether the 200-character bound causes incomplete strings rather than merely correlating with them"
+  ],
+  "no_model_incapability_conclusion": "Observed repeated output errors show an unqualified configuration, not general model incapability. No new model execution was needed to establish the implementation mismatch."
+}

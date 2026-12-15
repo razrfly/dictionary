@@ -34,12 +34,12 @@ defmodule DevilsDictionary.Examples.Seeder do
 
   ## Minting a nominee
 
-  A subject whose QID the registry does not hold is minted through the
-  creator path (#164): `Creators.prepare/2` fetches every missing QID in one
-  bounded batch **before** any transaction, and `Creators.resolve_identified/3`
-  matches or mints under the QID's lock inside it, with `minted_by:
-  "community"`. A QID that is not a human or an organization is refused, as a
-  creator's is. Nothing is looked up by label.
+  Persons and organizations retain the creator path (#164). Event, work and
+  artifact subjects use a bounded source-typed Wikidata batch, fetched before
+  the transaction and required to match the manifest kind. A held concept can
+  be retyped only when its verified identifier's stored source revision and
+  stored class metadata support that kind; its audit history is appended in
+  the same transaction as the nomination. Nothing is looked up by label.
 
   The fetch is paced by `:claim` (a `fn stage -> {:ok, wait_ms} | {:error, _}
   end`). The shared `wikidata` budget cannot be used here: its ledger row
@@ -51,7 +51,7 @@ defmodule DevilsDictionary.Examples.Seeder do
   import Ecto.Query
 
   alias DevilsDictionary.Claims.{AssertionRevision, Contributions, PredicateEndpointRule}
-  alias DevilsDictionary.Examples.{Community, Manifest}
+  alias DevilsDictionary.Examples.{Community, Manifest, TypedNominees}
   alias DevilsDictionary.Registry
   alias DevilsDictionary.Registry.{Entity, Lexeme, Sense, SenseRevision}
   alias DevilsDictionary.Repo
@@ -82,7 +82,7 @@ defmodule DevilsDictionary.Examples.Seeder do
       else
         planned
         |> Enum.flat_map(fn
-          {_i, _row, {:ok, %{subject: {:mint, qid}}}} -> [qid]
+          {_i, row, {:ok, %{subject: {:mint, qid}}}} -> [{qid, row["subject"]["kind"]}]
           _ -> []
         end)
         |> prepare(opts[:claim])
@@ -229,8 +229,16 @@ defmodule DevilsDictionary.Examples.Seeder do
 
   defp held_subject(object_id, kind) do
     case Repo.get(Entity, object_id) do
-      %Entity{entity_kind: :concept} ->
-        {:error, :subject_held_as_concept, %{object_id: object_id}}
+      %Entity{entity_kind: :concept} = entity ->
+        case TypedNominees.retype_kind(entity, kind) do
+          {:ok, typed} ->
+            if subject_allowed?(typed),
+              do: {:ok, {:retype, object_id, kind}},
+              else: {:error, :subject_kind_not_allowed, %{}}
+
+          :error ->
+            {:error, :subject_held_as_concept, %{object_id: object_id}}
+        end
 
       %Entity{entity_kind: entity_kind} ->
         cond do
@@ -263,7 +271,12 @@ defmodule DevilsDictionary.Examples.Seeder do
 
   defp prepare([], _claim), do: %{}
 
-  defp prepare(qids, claim) do
+  defp prepare(targets, claim) do
+    {creators, typed} =
+      Enum.split_with(targets, fn {_qid, kind} -> kind in ["person", "organization"] end)
+
+    qids = Enum.map(creators, &elem(&1, 0))
+
     entries =
       qids
       |> Enum.uniq()
@@ -276,7 +289,11 @@ defmodule DevilsDictionary.Examples.Seeder do
       end)
 
     opts = if claim, do: [claim: claim], else: []
-    Creators.prepare(entries, opts)
+
+    Map.merge(
+      Creators.prepare(entries, opts),
+      TypedNominees.prepare(Enum.map(typed, &elem(&1, 0)), claim)
+    )
   end
 
   # ── writing ──────────────────────────────────────────────────────────────
@@ -285,6 +302,11 @@ defmodule DevilsDictionary.Examples.Seeder do
     wanted = row["subject"]["kind"]
 
     case Map.get(prepared, qid) do
+      {:ok, %{kind: kind}} when kind in [:event, :work, :artifact] ->
+        if Atom.to_string(kind) == wanted,
+          do: write(plan, scope, prepared),
+          else: refused(:subject_kind_mismatch, %{qid: qid})
+
       {:ok, %{kind: kind}} when kind not in [:person, :organization] or wanted == nil ->
         refused(:subject_kind_mismatch, %{qid: qid, held_as: kind})
 
@@ -306,7 +328,23 @@ defmodule DevilsDictionary.Examples.Seeder do
 
   defp write(plan, scope, prepared) do
     Repo.transaction(fn ->
-      {subject_id, minted?} = subject!(plan.subject, prepared)
+      {subject_id, minted?} =
+        case plan.subject do
+          {:retype, id, wanted} ->
+            TypedNominees.retype!(id, wanted, plan.manifest)
+
+          {:mint, qid} ->
+            case prepared[qid] do
+              {:ok, %{kind: kind} = attrs} when kind in [:event, :work, :artifact] ->
+                TypedNominees.mint!(qid, attrs, plan.row["subject"]["kind"])
+
+              _ ->
+                subject!(plan.subject, prepared)
+            end
+
+          _ ->
+            subject!(plan.subject, prepared)
+        end
 
       evidence =
         Enum.map(plan.row["evidence"] || [], fn entry ->
@@ -369,7 +407,11 @@ defmodule DevilsDictionary.Examples.Seeder do
   end
 
   defp would_seed(%{subject: subject}),
-    do: %{outcome: :would_seed, mint: match?({:mint, _}, subject)}
+    do: %{
+      outcome: :would_seed,
+      mint: match?({:mint, _}, subject),
+      retype: match?({:retype, _, _}, subject)
+    }
 
   defp refused(reason, details), do: Map.merge(%{outcome: :refused, reason: reason}, details)
 

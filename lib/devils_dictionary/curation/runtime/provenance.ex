@@ -64,6 +64,11 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
     instruction = Keyword.get(opts, :instruction_version)
 
     with :ok <- known_instruction(instruction),
+         :ok <-
+           known_contract(
+             instruction,
+             Keyword.get(opts, :output_contract_version, Contract.version(instruction))
+           ),
          {:ok, version} <- Ollama.version(opts),
          {:ok, models} <- Ollama.tags(opts),
          {:ok, digest} <- served_digest(models, model_name),
@@ -90,7 +95,8 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
         capabilities: capabilities,
         generation: generation(capabilities, Keyword.get(opts, :generation, %{})),
         instruction_version: instruction,
-        output_contract_version: Contract.version(instruction)
+        output_contract_version:
+          Keyword.get(opts, :output_contract_version, Contract.version(instruction))
       }
 
       hash = Digest.term(Map.new(attrs, fn {k, v} -> {to_string(k), v} end))
@@ -113,10 +119,29 @@ defmodule DevilsDictionary.Curation.Runtime.Provenance do
 
   # The instruction is chosen, never defaulted: it is part of what the row
   # pins, and a new one is a new row.
-  defp known_instruction(version) do
-    if version in Packet.instruction_versions(),
+  defp known_contract("decoder-structural-v1", contract) do
+    if DevilsDictionary.Curation.Runtime.DecoderDiagnostic.known_contract?(contract),
       do: :ok,
-      else: {:error, {:unsupported_instruction_version, version}}
+      else: {:error, :unsupported_output_contract}
+  end
+
+  defp known_contract(instruction, contract) do
+    if contract == Contract.version(instruction) or
+         (contract in ~w(evidence-selection-v2 evidence-selection-v3 evidence-selection-v4 evidence-selection-v5 evidence-selection-v6 evidence-selection-v7 evidence-selection-v8 evidence-selection-v9 evidence-selection-v10 evidence-selection-v11 evidence-selection-v12 evidence-selection-v13 evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 evidence-task-structure-v1) and
+            Contract.version(instruction) == "evidence-selection-v1"),
+       do: :ok,
+       else: {:error, :unsupported_output_contract}
+  end
+
+  defp known_instruction(version) do
+    if version == "decoder-structural-v1" or
+         version == DevilsDictionary.Curation.Agents.GenericEvidenceControl.version() or
+         version in Packet.instruction_versions() or
+         Enum.any?(DevilsDictionary.Curation.Agents.PanelDossiers.all(), fn {_slug, m} ->
+           m["template_version"] == version
+         end),
+       do: :ok,
+       else: {:error, {:unsupported_instruction_version, version}}
   end
 
   defp served_digest(models, model_name) do

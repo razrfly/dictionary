@@ -1,0 +1,14 @@
+{
+  "word": "desire",
+  "source_url": "https://www.gutenberg.org/cache/epub/19994/pg19994.txt",
+  "retrieval_sha256": "1a98d0ccac59f1017763d25099ea57c330fc96caaa4c039915ae4e74ca3cee05",
+  "observed_at": "2026-12-04T19:04:28.323431+00:00",
+  "published_at": "1919-01-01T00:00:00Z",
+  "attribution": "Aesop, The Fox and the Grapes, The Aesop for Children (1919), Project Gutenberg #19994; fictional fable with editorial moral.",
+  "passages": [
+    "A Fox one day spied a beautiful bunch of ripe grapes hanging from a vine trained along the branches of a tree. The grapes seemed ready to burst with juice, and the Fox's mouth watered as he gazed longingly at them. The bunch hung from a high branch, and the Fox had to jump for it. The first time he jumped he missed it by a long way. So he walked off a short distance and took a running leap at it, only to fall short once more. Again and again he tried, but in vain.",
+    "Now he sat down and looked at the grapes in disgust. \"What a fool I am,\" he said. \"Here I am wearing myself out to get a bunch of sour grapes that are not worth gaping for.\" And off he walked very, very scornfully. _There are many who pretend to despise and belittle that which is beyond their reach._"
+  ],
+  "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown.",
+  "license": "Public-domain original literary text"
+}

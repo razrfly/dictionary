@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:dictionary:persona-comparison-v1",
+  "title": "persona-comparison-v1",
+  "type": "object",
+  "properties": {
+    "version": {
+      "const": "persona-comparison-v1"
+    },
+    "manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "code_sha": {
+      "type": "string"
+    },
+    "machine_manifest_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "rubric_version": {
+      "const": "persona-rubric-v1"
+    },
+    "batch": {
+      "type": "string"
+    },
+    "persona": {
+      "type": "string"
+    },
+    "dossier_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "frozen_at": {
+      "type": "string"
+    },
+    "finished_at": {
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case_id",
+          "evidence_hash",
+          "evidence",
+          "context",
+          "results"
+        ]
+      }
+    },
+    "scorecard": {
+      "type": "object",
+      "required": [
+        "planned",
+        "completed",
+        "schema_and_reference_valid",
+        "failed_or_unrun",
+        "semantic_ratings"
+      ]
+    },
+    "publication": {
+      "const": "forbidden"
+    }
+  },
+  "required": [
+    "version",
+    "manifest_hash",
+    "code_sha",
+    "machine_manifest_hash",
+    "rubric_version",
+    "batch",
+    "persona",
+    "dossier_hash",
+    "frozen_at",
+    "finished_at",
+    "cases",
+    "scorecard",
+    "publication"
+  ],
+  "additionalProperties": true
+}

@@ -104,6 +104,8 @@ defmodule DevilsDictionaryWeb.WordLive do
        record_claims: [],
        record_subjects: nil,
        record_claims_for: nil,
+       record_evidence: nil,
+       record_evidence_for: nil,
        record_params: %{},
        record_filters: %{},
        slug: nil,
@@ -273,6 +275,11 @@ defmodule DevilsDictionaryWeb.WordLive do
         socket
       end
 
+    socket =
+      if socket.assigns.records? and socket.assigns.record_evidence_for != claim_scope,
+        do: assign_record_evidence(socket),
+        else: socket
+
     case socket.assigns[:follow] do
       nil ->
         head =
@@ -382,6 +389,10 @@ defmodule DevilsDictionaryWeb.WordLive do
       |> assign(:choices, choices(slug, socket.assigns.object_id))
       |> assign(:loaded_mode, socket.assigns.reading_mode)
       |> assign_on(page)
+
+    if connected?(socket) and not demo and not records_preview_read_only?() and
+         page.headword.lexemes != [],
+       do: send(self(), :provision_word_evidence)
 
     socket
     |> assign(:page_title, title(page, slug, socket.assigns))
@@ -609,7 +620,46 @@ defmodule DevilsDictionaryWeb.WordLive do
     %{page: page, cultures: cultures, browsers: browsers, urban_dictionary: crowd} =
       socket.assigns
 
-    assign(socket, :page_sources, page_sources(page, cultures, browsers, crowd))
+    socket
+    |> assign(:page_sources, page_sources(page, cultures, browsers, crowd))
+    |> assign_record_evidence()
+  end
+
+  # Refresh on page/source changes, not while rendering a drawer patch.
+  defp assign_record_evidence(socket) do
+    if socket.assigns.records? do
+      page = socket.assigns.page
+      ids = Enum.map(page.headword.lexemes, & &1.id)
+
+      inventory = DevilsDictionary.Curation.Candidates.evidence_for_page(page)
+      if timer = socket.assigns[:evidence_expiry_timer], do: Process.cancel_timer(timer)
+
+      expiries =
+        for item <- inventory.items,
+            is_binary(item["expires_at"]),
+            {:ok, at, _} <- [DateTime.from_iso8601(item["expires_at"])],
+            DateTime.compare(at, DateTime.utc_now()) == :gt,
+            do: at
+
+      timer =
+        if connected?(socket) and expiries != [] do
+          at = Enum.min(expiries, DateTime)
+
+          Process.send_after(
+            self(),
+            {:expire_word_evidence, ids},
+            max(DateTime.diff(at, DateTime.utc_now(), :millisecond), 1)
+          )
+        end
+
+      assign(socket,
+        evidence_expiry_timer: timer,
+        record_evidence: inventory,
+        record_evidence_for: {socket.assigns.base, ids, socket.assigns.reading_mode}
+      )
+    else
+      socket
+    end
   end
 
   defp page_sources(page, cultures, browsers, crowd) do
@@ -862,6 +912,45 @@ defmodule DevilsDictionaryWeb.WordLive do
   defp state_for_outcome(state, _outcome), do: state
 
   @impl true
+  def handle_info({:expire_word_evidence, ids}, socket) do
+    current = Enum.map(socket.assigns.page.headword.lexemes, & &1.id)
+    if ids == current, do: {:noreply, assign_record_evidence(socket)}, else: {:noreply, socket}
+  end
+
+  def handle_info(:provision_word_evidence, socket) do
+    page = socket.assigns.page
+    ids = page.headword.lexemes |> Enum.map(& &1.id) |> Enum.uniq() |> Enum.sort()
+
+    socket =
+      if socket.assigns[:evidence_subscription_scope] == ids do
+        socket
+      else
+        if old = socket.assigns[:evidence_subscription_scope],
+          do: DevilsDictionary.Sources.EvidenceLifecycle.unsubscribe(old)
+
+        DevilsDictionary.Sources.EvidenceLifecycle.subscribe(ids)
+        assign(socket, :evidence_subscription_scope, ids)
+      end
+
+    DevilsDictionary.Sources.EvidenceLifecycle.provision(page)
+    {:noreply, socket}
+  end
+
+  def handle_info({:evidence_ready, ids}, socket) do
+    if Enum.sort(ids) == Enum.sort(Enum.map(socket.assigns.page.headword.lexemes, & &1.id)) do
+      {:noreply,
+       load(
+         socket,
+         socket.assigns.slug,
+         socket.assigns.trail,
+         socket.assigns.demo,
+         socket.assigns.opening_reader
+       )}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_info(:load_record_discovery, socket) do
     if socket.assigns.records? and socket.assigns.page do
       {:noreply,
@@ -1584,6 +1673,12 @@ defmodule DevilsDictionaryWeb.WordLive do
   end
 
   defp record_view(assigns) do
+    assigns =
+      assign(assigns,
+        evidence_inventory: assigns.record_evidence,
+        evidence_now: DateTime.utc_now()
+      )
+
     ~H"""
     <article id="source-record-view" class="min-w-0">
       <header class="flex flex-col gap-3 border-t border-mist-950/10 py-6 dark:border-white/10">
@@ -1624,6 +1719,10 @@ defmodule DevilsDictionaryWeb.WordLive do
           </li>
         </ul>
       </details>
+      <DevilsDictionaryWeb.EvidenceMaterials.panel
+        inventory={@evidence_inventory}
+        now={@evidence_now}
+      />
       <details
         id="record-inventory"
         class="min-w-0 border-t border-mist-950/10 py-6"

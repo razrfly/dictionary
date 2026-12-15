@@ -30,7 +30,9 @@ defmodule DevilsDictionary.Curation.Runtime.FakeSystem do
     commands: %{},
     processes: [],
     survives: %{},
-    signals: []
+    signals: [],
+    listener_pids: {:ok, [424_242]},
+    process_started: {:ok, "synthetic-server-start"}
   }
 
   @doc "Overrides the host for this test (and its processes)."
@@ -96,18 +98,45 @@ defmodule DevilsDictionary.Curation.Runtime.FakeSystem do
     end
   end
 
+  def local_endpoint?(url),
+    do: URI.parse(url).host in ["ollama.test", "127.0.0.1", "localhost", "::1"]
+
+  def listener_pids(_port), do: state().listener_pids
+  def process_started(_pid), do: state().process_started
+
+  def write_runtime_state(path, body), do: put_file(path, body)
+
+  def ensure_runtime(pid, binary, path) do
+    host = state()
+    row = %{pid: pid, ppid: 1, command: binary}
+
+    put(
+      alive: MapSet.put(host.alive, pid),
+      commands: Map.put(host.commands, pid, binary),
+      processes:
+        Enum.uniq_by([row | if(is_list(host.processes), do: host.processes, else: [])], & &1.pid)
+    )
+
+    put_file(path, Integer.to_string(pid))
+  end
+
   # A list is a sequence: each call takes the next sample, and the last one
   # repeats.
   def memory do
     case state().memory do
       [only] ->
-        only
+        memory_bytes(only)
 
       [next | rest] ->
         put(memory: rest)
-        next
+        memory_bytes(next)
     end
   end
+
+  defp memory_bytes({:ok, m}),
+    do: {:ok, Map.merge(%{total_bytes: 64 * 1024 ** 3, available_bytes: 48 * 1024 ** 3}, m)}
+
+  defp memory_bytes(other), do: other
 
   @doc "Whether `pid` is in this test's `alive` set."
   def process_alive?(pid), do: MapSet.member?(state().alive, pid)

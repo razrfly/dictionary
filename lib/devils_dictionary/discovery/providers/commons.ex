@@ -54,7 +54,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
   alias DevilsDictionary.Discovery.PageEvidence
   alias DevilsDictionary.SourceIdentity.Entry
 
-  @adapter_version "commons.depicts.v1"
+  @adapter_version "commons.depicts.evidence.v2"
   @operation "depicts_qid_discovery"
 
   import DevilsDictionary.Discovery.Provider.Helpers,
@@ -94,7 +94,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
   @thumb_width 640
 
   @extmetadata ~w(License LicenseShortName LicenseUrl Artist Credit Attribution
-    ObjectName DateTimeOriginal UsageTerms)
+    ObjectName ImageDescription DateTimeOriginal UsageTerms)
 
   @impl true
   def slug, do: "commons"
@@ -122,7 +122,8 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
         "operation" => @operation,
         "match" => "P180 depicts statements on the hydrated file equal a QID a sense refers to",
         "licence_gate" => "extmetadata.License on the hydrated file",
-        "preview_storage" => "thumbnail and full-size URL, author and licence only",
+        "preview_storage" =>
+          "thumbnail/full-size URLs, author, licence and normalized source description",
         "image_delivery" =>
           "thumb.wikimedia.org reference for the card, upload.wikimedia.org as the " <>
             "fold key; images are not rehosted"
@@ -419,6 +420,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
       %{
         pageid: pageid,
         title: file_title(metadata, title),
+        description: presence(text(metadata, "ImageDescription")),
         thumbnail_url: thumb,
         # D4 of #116 Phase 3. `iiprop=url` returns both: `thumburl` is the
         # 640 px derivative this project asked for and `url` is the file
@@ -614,6 +616,7 @@ defmodule DevilsDictionary.Discovery.Providers.Commons do
       },
       preview_metadata: %{
         "title" => candidate.title,
+        "description" => candidate.description,
         "year" => year(candidate.date),
         "thumbnail_url" => candidate.thumbnail_url,
         "image_url" => candidate.image_url,

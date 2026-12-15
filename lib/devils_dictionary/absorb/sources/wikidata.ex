@@ -718,27 +718,23 @@ defmodule DevilsDictionary.Absorb.Sources.Wikidata do
     organization: ~w(Q43229 Q4830453 Q163740 Q783794),
     work: ~w(Q386724 Q7725634 Q47461344 Q17537576 Q571),
     place: ~w(Q17334923 Q2221906 Q515 Q200250 Q486972 Q56061),
-    event: ~w(Q1656682 Q1190554 Q495307 Q752783)
+    event: ~w(Q1656682 Q1190554 Q495307 Q752783 Q645883 Q198 Q178561 Q934744 Q1255828),
+    artifact: ~w(Q8205328)
   }
 
-  defp entity_kind(_raw, scientific_name) when is_binary(scientific_name), do: :taxon
-
-  defp entity_kind(raw, _scientific_name) do
-    classes = MapSet.new(Client.entity_ids(raw, "P31"))
-
-    cond do
-      Enum.any?(@film_classes, &MapSet.member?(classes, &1)) ->
-        :work
-
-      Enum.any?(@artwork_classes, &MapSet.member?(classes, &1)) ->
-        :work
-
-      true ->
-        Enum.find_value(@kind_classes, :concept, fn {kind, recognized} ->
-          if Enum.any?(recognized, &MapSet.member?(classes, &1)), do: kind
-        end)
+  @doc "Source P31 classification, version 2; no label inference."
+  def kind_from_classes(classes) do
+    if Enum.any?(@film_classes ++ @artwork_classes, &(&1 in classes)) do
+      :work
+    else
+      Enum.find_value(@kind_classes, :concept, fn {kind, recognized} ->
+        if Enum.any?(recognized, &(&1 in classes)), do: kind
+      end)
     end
   end
+
+  defp entity_kind(_raw, scientific_name) when is_binary(scientific_name), do: :taxon
+  defp entity_kind(raw, _scientific_name), do: kind_from_classes(Client.entity_ids(raw, "P31"))
 
   defp work_kind(raw) do
     classes = MapSet.new(Client.entity_ids(raw, "P31"))

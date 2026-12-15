@@ -1,0 +1,14 @@
+{
+  "word": "deception",
+  "source_url": "https://www.presidency.ucsb.edu/documents/radio-and-television-report-the-american-people-the-soviet-arms-buildup-cuba",
+  "retrieval_sha256": "74add406f213d25f751e043e32a2a5dd61bd1248d6b0e3de8b5436738f1ef8d7",
+  "observed_at": "2026-12-04T19:04:28.324144+00:00",
+  "published_at": "1962-10-22T00:00:00Z",
+  "attribution": "John F. Kennedy, Radio and Television Report to the American People on the Soviet Arms Buildup in Cuba, 22 October 1962; presidential address reproduced by the American Presidency Project. The quoted assurances and contrary characterization are presented in Kennedy’s own account.",
+  "passages": [
+    "Only last Thursday, as evidence of this rapid offensive buildup was already in my hand, Soviet Foreign Minister Gromyko told me in my office that he was instructed to make it clear once again, as he said his government had already done, that Soviet assistance to Cuba, and I quote, \"pursued solely the purpose of contributing to the defense capabilities of Cuba,\" that, and I quote him,",
+    "\"training by Soviet specialists of Cuban nationals in handling defensive armaments was by no means offensive, and if it were otherwise,\" Mr. Gromyko went on, \"the Soviet Government would never become involved in rendering such assistance.\" That statement also was false."
+  ],
+  "projection": "Exact contiguous source substrings after collapsing layout whitespace. Year-only publication dates use January 1 as a disclosed precision placeholder; USGS publication date unknown.",
+  "license": "Public-domain U.S. federal government text; hosting-site material excluded"
+}

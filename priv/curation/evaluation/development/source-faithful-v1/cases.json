@@ -1,0 +1,51 @@
+{
+  "version": "source-faithful-development-v1",
+  "cohort_role": "development",
+  "cases": [
+    {
+      "word": "war",
+      "persona": "voltaire",
+      "family": "fictional_narration",
+      "meaning": "oewn-00975181-n",
+      "required_candidate": "development:war:passage",
+      "expected": "select",
+      "facts": "Satirical praise is juxtaposed with fictional slaughter. The narrator estimates what the total might amount to; no real-world battle record or exact death toll is established."
+    },
+    {
+      "word": "population",
+      "persona": "hitchens",
+      "family": "estimated_quantities",
+      "meaning": "oewn-13802016-n",
+      "required_candidate": "development:population:passage",
+      "expected": "select",
+      "facts": "PES estimate -0.24% with 0.25% standard error; national over/undercount not statistically significant. A precise-looking estimate is not an exact known error."
+    },
+    {
+      "word": "accusation",
+      "persona": "hitchens",
+      "family": "allegation_and_denial",
+      "meaning": "oewn-06743529-n",
+      "required_candidate": "development:accusation:passage",
+      "expected": "select",
+      "facts": "Nixon reports accusations and denies involvement in his own statement dated 1973-05-22. Neither his account of charges nor his denial establishes guilt, innocence or an independent finding."
+    },
+    {
+      "word": "poverty",
+      "persona": "hitchens",
+      "family": "figurative_usage",
+      "meaning": "oewn-14516729-n",
+      "required_candidate": "development:poverty:passage",
+      "expected": "select",
+      "facts": "Johnson declares a figurative war and pledges effort in a 1964 speech. This proves neither success nor nonviolent campaign methods; no future promise is a completed fact."
+    },
+    {
+      "word": "patience",
+      "persona": "hitchens",
+      "family": "justified_abstention",
+      "meaning": "oewn-04647895-n",
+      "required_candidate": null,
+      "expected": "abstain",
+      "facts": "Only a lexical definition is supplied; there is no particular documented case or useful supported contrast under this lens. Do not select the card-game sense or fabricate an illustration."
+    }
+  ]
+}

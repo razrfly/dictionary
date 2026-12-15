@@ -395,6 +395,7 @@ defmodule DevilsDictionary.Discovery do
   protects has still had its content taken.
   """
   def cleanup do
+    DevilsDictionary.Sources.EvidenceLifecycle.cleanup()
     config = config()
     cutoff = DateTime.add(DateTime.utc_now(), -config[:retention_seconds], :second)
     keep = config[:retained_attempts_per_position]
