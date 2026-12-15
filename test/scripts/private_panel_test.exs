@@ -173,32 +173,28 @@ defmodule DevilsDictionary.PrivatePanelTest do
     assert Enum.all?(report.seats, &(&1.worker_bytes > 0))
   end
 
-  test "private, no-store, same-origin refresh only, no work before authentication" do
+  test "loopback opens without login and only same-origin requests can refresh" do
     pid = queue()
-    opts = {pid, "secret"}
     get = conn(:get, "http://127.0.0.1:4585/nepotism")
-    assert Page.call(get, opts).status == 401
-
-    auth =
-      put_req_header(get, "authorization", Plug.BasicAuth.encode_basic_auth("staff", "secret"))
-
-    assert Page.call(%{auth | remote_ip: {10, 0, 0, 1}}, opts).status == 404
-    assert Page.call(%{auth | host: "other"}, opts).status == 404
-    assert Page.call(%{auth | method: "POST"}, opts).status == 403
-    assert :sys.get_state(pid).spent == 0
-    response = Page.call(auth, opts)
+    assert Page.call(%{get | remote_ip: {10, 0, 0, 1}}, pid).status == 404
+    assert Page.call(%{get | host: "other"}, pid).status == 404
+    assert Page.call(%{get | method: "POST"}, pid).status == 403
+    assert Queue.snapshot(pid).spent == 0
+    response = Page.call(get, pid)
+    assert response.status == 200
+    assert get_resp_header(response, "www-authenticate") == []
     assert get_resp_header(response, "cache-control") == ["private, no-store"]
     assert response.resp_body =~ "TEST FIXTURES"
     assert response.resp_body =~ "waived"
     settled(pid)
-    body = Page.call(auth, opts).resp_body
+    body = Page.call(get, pid).resp_body
 
     for label <- Panel.seats() ++ ["4/5", "3/5", "below threshold", "abstain"],
         do: assert(body =~ label)
 
     assert Page.call(
-             put_req_header(%{auth | method: "POST"}, "origin", "http://127.0.0.1:4585"),
-             opts
+             put_req_header(%{get | method: "POST"}, "origin", "http://127.0.0.1:4585"),
+             pid
            ).status == 303
   end
 end

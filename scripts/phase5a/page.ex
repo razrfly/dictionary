@@ -7,7 +7,7 @@ defmodule DevilsDictionary.PrivatePanel.Page do
 
   def init(opts), do: opts
 
-  def call(conn, {pid, password}) do
+  def call(conn, pid) do
     conn =
       conn
       |> put_resp_header("cache-control", "private, no-store")
@@ -20,8 +20,7 @@ defmodule DevilsDictionary.PrivatePanel.Page do
 
     if conn.remote_ip == {127, 0, 0, 1} and conn.host == "127.0.0.1" and
          conn.request_path == "/nepotism" do
-      conn = Plug.BasicAuth.basic_auth(conn, username: "staff", password: password)
-      if conn.halted, do: conn, else: serve(conn, pid)
+      serve(conn, pid)
     else
       send_resp(conn, 404, "")
     end

@@ -6,17 +6,16 @@ From a checkout with the project's Elixir and dependencies installed, run
 MIX_ENV=test mix run --no-start scripts/phase5a/preview.exs
 ```
 
-Open http://127.0.0.1:4585/nepotism on the same machine. Sign in as
-`staff` with the random password printed at startup. Keep that terminal private.
+Open http://127.0.0.1:4585/nepotism on the same machine. No login is required.
 Stop with Ctrl-C twice. For an authorized remote checkout, forward the port
-with `ssh -N -L 127.0.0.1:4585:127.0.0.1:4585 holdens-mac-studio` from the
-viewing machine. Keep the exact host and port for origin checks.
+with `ssh -N -L 127.0.0.1:4585:127.0.0.1:4585 holden@holdens-mac-studio` from the
+viewing machine. Substitute the reachable Studio address if necessary. Keep the exact host and port for origin checks.
 
 This starts only an isolated Bandit listener and a single fixture queue.
 No application startup, public route, database, editor, source fetch, model,
-publication or persistent review record. Anyone with the session password
-and local access can view and reassess. Do not proxy or expose the listener.
-Restarting discards history, password and budget. Never supply real data.
+publication or persistent review record.
+Anyone with local access can view and reassess. Do not proxy or expose the listener.
+Restarting discards history and budget. Never supply real data.
 
 ## What to inspect
 
