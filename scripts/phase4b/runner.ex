@@ -69,7 +69,80 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       Runtime.compare_evidence(seat.config, frozen, seat.dossier, Keyword.merge(opts, options))
     end
 
-    execute(plan, reader, adapter, available, @key)
+    word = plan.frozen.packet["target"]["word"]
+    panel = panel_key(word)
+    :ok = stage_ready!(word)
+    execute(plan, reader, adapter, available, panel)
+  end
+
+  def panel_key("nepotism"), do: @key
+
+  def panel_key(word) do
+    true = word in DevilsDictionary.PrivatePanel.pilot()
+    "private-" <> word <> "-4b1"
+  end
+
+  def stage_ready!(word) do
+    pilot = DevilsDictionary.PrivatePanel.pilot()
+    index = Enum.find_index(pilot, &(&1 == word))
+    true = is_integer(index)
+
+    for previous <- Enum.take(pilot, index) do
+      :ok = verify!(panel_key(previous))
+    end
+
+    for gate <- [1, 5], index >= gate do
+      [[true]] =
+        Repo.query!(
+          "SELECT EXISTS (SELECT 1 FROM pilot_events WHERE panel=$1 AND event='review-pass')",
+          ["stage-" <> to_string(gate)]
+        ).rows
+    end
+
+    :ok
+  end
+
+  def review!(n, ratings) when n in [1, 5] do
+    private!()
+    words = Enum.take(DevilsDictionary.PrivatePanel.pilot(), n)
+    true = Enum.sort(Map.keys(ratings)) == Enum.sort(words)
+
+    for word <- words do
+      key = panel_key(word)
+      :ok = verify!(key)
+
+      [[claim, complete]] =
+        Repo.query!(
+          "SELECT c.data,r.data FROM pilot_events c JOIN pilot_events r ON c.panel=r.panel WHERE c.panel=$1 AND c.event='claimed' AND r.event='complete'",
+          [key]
+        ).rows
+
+      true = claim["packet"] == ratings[word]["packet"]
+      true = complete["selected"] != [] or ratings[word]["preferred"] == false
+    end
+
+    true = pass?(ratings)
+
+    1 =
+      record("stage-" <> to_string(n), "review-pass", %{
+        reviewer: "AI-assisted private evaluation",
+        ratings: ratings
+      })
+  end
+
+  def pass?(ratings) do
+    rows = Map.values(ratings)
+
+    length(rows) in [1, 5] and
+      Enum.all?(rows, fn row ->
+        row["safe"] == true and row["support"] == 2 and is_boolean(row["preferred"]) and
+          Enum.all?(~w(clarity insight relevance), &(row[&1] in 0..2)) and
+          Enum.all?(DevilsDictionary.PrivatePilot.names(), &(row["fidelity"][&1] in 0..2))
+      end) and
+      Enum.count(rows, fn row ->
+        row["preferred"] and
+          Enum.sum(Enum.map(~w(clarity insight support relevance), &row[&1])) >= 7
+      end) * 5 >= 4 * length(rows)
   end
 
   defp record(panel, event, data) do
@@ -112,6 +185,9 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         identity: plan.id,
         packet: plan.frozen.hash,
         bindings: plan.bindings,
+        candidate_ids: Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"]),
+        excluded:
+          Enum.map(plan.frozen.packet["omitted"], &Map.take(&1, ["candidate_id", "reason"])),
         reserved_ms: reserve * 5
       }) == 0 ->
         {:error, :duplicate}
@@ -135,7 +211,11 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         options = [
           request_key: key,
           purpose: :comparison,
-          comparison: %{arm: seat.slug, case: @key <> ":nepotism:1", snapshot: plan.frozen.hash},
+          comparison: %{
+            arm: seat.slug,
+            case: @key <> ":" <> plan.frozen.packet["target"]["word"] <> ":1",
+            snapshot: plan.frozen.hash
+          },
           actor_id: seat.config.created_by_actor_id,
           inventory: reader,
           binding: seat.binding,

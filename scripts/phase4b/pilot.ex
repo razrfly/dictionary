@@ -134,7 +134,8 @@ defmodule DevilsDictionary.PrivatePilot do
   end
 
   def seal!(inv, seats, frozen) do
-    %{"word" => "nepotism", "language" => "en", "fixed_lead_id" => lead} = inv.target
+    %{"word" => word, "language" => "en", "fixed_lead_id" => lead} = inv.target
+    true = word in DevilsDictionary.PrivatePanel.pilot()
     [_ | _] = items = frozen.packet["candidates"]
     true = Enum.all?(items, &(&1["candidate_id"] != lead))
     :ok = EvidencePacket.verify(frozen, inv, DateTime.utc_now())

@@ -1,4 +1,4 @@
-for f <- ~w(phase5a/offline phase4b/pilot phase4b/runner),
+for f <- ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner),
     do: Code.require_file("../../scripts/#{f}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePilotTest do
@@ -224,6 +224,40 @@ defmodule DevilsDictionary.PrivatePilotTest do
       refute "started-bierce" in keys or "complete" in keys
       assert {:error, :duplicate} = Runner.rehearsal(p, fn -> i end, adapter, 625_000)
     end
+  end
+
+  test "stage reviews require complete scoring, support and a preference over the control" do
+    row = %{
+      "safe" => true,
+      "support" => 2,
+      "preferred" => true,
+      "clarity" => 2,
+      "insight" => 1,
+      "relevance" => 2,
+      "fidelity" => Map.new(Pilot.names(), &{&1, 1})
+    }
+
+    assert Runner.pass?(%{"nepotism" => row})
+    refute Runner.pass?(%{"nepotism" => Map.delete(row, "fidelity")})
+    refute Runner.pass?(%{"nepotism" => %{row | "support" => 1}})
+    five = Map.new(1..5, &{&1, row})
+    assert Runner.pass?(put_in(five, [1, "preferred"], false))
+    refute Runner.pass?(put_in(five, [1, "safe"], false))
+
+    refute Runner.pass?(
+             five
+             |> put_in([1, "preferred"], false)
+             |> put_in([2, "preferred"], false)
+           )
+  end
+
+  test "the pilot never defaults a new word to the nepotism key" do
+    assert :ok = Runner.stage_ready!("nepotism")
+
+    assert length(Enum.uniq(Enum.map(DevilsDictionary.PrivatePanel.pilot(), &Runner.panel_key/1))) ==
+             25
+
+    assert_raise MatchError, fn -> Runner.panel_key("unapproved") end
   end
 
   @tag :tmp_dir
