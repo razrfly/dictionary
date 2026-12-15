@@ -39,6 +39,9 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
 
   def instruction(%{"slug" => "generic-editor"} = manifest, _contract), do: instruction(manifest)
 
+  def instruction(manifest, "evidence-selection-v17"),
+    do: instruction(manifest, "evidence-selection-v16")
+
   def instruction(%{"slug" => slug} = manifest, "evidence-selection-v16") do
     true = Map.fetch!(@catalog, slug) == manifest
     dossier = manifest["dossier"]

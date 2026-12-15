@@ -67,6 +67,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
   # is a cross-item application invariant; uniqueItems alone cannot express it.
+  def schema(packet, "evidence-selection-v17"), do: schema(packet, "evidence-selection-v16")
   def schema(packet, "evidence-selection-v16"), do: schema(packet, "evidence-selection-v15")
   def schema(packet, "evidence-selection-v15"), do: schema(packet, "evidence-selection-v13")
 
@@ -317,6 +318,26 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v14"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages(messages, "evidence-selection-v17") do
+    [system, user] = guide_messages(messages, "evidence-selection-v16")
+
+    roles = """
+
+    Write the reason as one short sentence, aiming for 12–20 words.
+    Meaning labels and the fixed lead identify the sense only. They are never
+    a speaker’s words or evidence for a claim.
+    Evidence comes only from the cited spans. Start with the speaker or source
+    and the decisive fact. Keep any estimate, unit and uncertainty together
+    before adding context. Attribute each side of a contrast to its own voice.
+    Interpretation is your explanation of why those details matter. Express it
+    through the contrast itself, without copying a definition or naming the lens.
+    Prefer concise paraphrase. Quote only exact words in a cited span.
+    Cut background first. If essential facts cannot fit, abstain.
+    """
+
+    [%{system | content: system.content <> roles}, user]
+  end
+
   def guide_messages(messages, "evidence-selection-v16"),
     do: guide_messages(messages, "evidence-selection-v15")
 
@@ -340,7 +361,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, contract)
-      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16) do
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17) do
     cond do
       response["done"] != true -> ["generation_not_done"]
       response["done_reason"] == "length" -> ["output_limit"]
@@ -376,6 +397,13 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v17") do
+    case diagnostics(output, frozen, inventory, now, "evidence-selection-v16") do
+      [] -> if quotes_supported?(output["selected"], frozen), do: [], else: ["uncited_quotation"]
+      codes -> codes
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, version)
       when version in ~w(evidence-selection-v15 evidence-selection-v16) do
     case diagnostics(output, frozen, inventory, now, "evidence-selection-v14") do
@@ -409,6 +437,17 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
       codes ->
         codes
+    end
+  end
+
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v17") do
+    with {:ok, rows} <-
+           validate_contract(output, frozen, inventory, now, "evidence-selection-v16"),
+         true <- quotes_supported?(rows, frozen) do
+      {:ok, rows}
+    else
+      false -> {:error, :invalid_selection}
+      error -> error
     end
   end
 
@@ -451,6 +490,30 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def validate_contract(_, _, _, _, _), do: {:error, :unsupported_output_contract}
 
   # This is a conservative completeness check, not a semantic grounding verifier.
+  # Exact text only. A matching quotation does not establish correct speaker,
+  # interpretation or context. Never join separate spans to make a quotation.
+  @quotes ~r/"([^"]+)"|“([^”]+)”|«([^»]+)»|‘(.+?)’(?![\p{L}\p{N}])|(?<![\p{L}\p{N}])'(.+?)'(?![\p{L}\p{N}])/us
+  defp quotes_supported?(rows, frozen) do
+    candidates = Map.new(frozen.packet["candidates"], &{&1["candidate_id"], &1["spans"]})
+
+    Enum.all?(rows, fn row ->
+      spans =
+        Enum.filter(
+          Map.fetch!(candidates, row["candidate_id"]),
+          &(&1["evidence_id"] in row["evidence_ids"])
+        )
+
+      Regex.scan(@quotes, row["reason"], capture: :all_but_first)
+      |> Enum.all?(fn groups ->
+        quote = Enum.find(groups, &(&1 != ""))
+
+        Enum.any?(spans, fn span ->
+          is_binary(span["text"]) and String.contains?(span["text"], quote)
+        end)
+      end)
+    end)
+  end
+
   defp unique_candidates?(rows),
     do: length(Enum.uniq_by(rows, & &1["candidate_id"])) == length(rows)
 
