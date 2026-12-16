@@ -260,6 +260,37 @@ defmodule DevilsDictionary.PrivatePilotTest do
     assert_raise MatchError, fn -> Runner.panel_key("unapproved") end
   end
 
+  test "settled invalid content cannot count as a vote or suppress other first responses", %{
+    plan: p,
+    inv: inv
+  } do
+    adapter = fn s, f, o ->
+      {:ok, r} = reply(s, f, o)
+
+      if s.slug == "voltaire" do
+        receive do
+          {:evidence_review, _, _} -> :ok
+        end
+
+        {:ok,
+         Map.merge(r, %{
+           outcome: :refused,
+           refusal_reasons: ["invalid_or_stale_evidence_selection", "reason_incomplete"]
+         })}
+      else
+        {:ok, r}
+      end
+    end
+
+    assert {:incomplete, %{ballots: ballots}} =
+             Runner.rehearsal(p, fn -> inv end, adapter, 625_000)
+
+    assert length(ballots) == 5
+    assert hd(ballots).decision == :refused
+    refute Enum.any?(events(), &(hd(&1) in ["complete", "validated-voltaire"]))
+    assert {:error, :duplicate} = Runner.rehearsal(p, fn -> inv end, adapter, 625_000)
+  end
+
   @tag :tmp_dir
   test "five mocked gateway admissions settle against the ledger with no retries", %{
     plan: p,

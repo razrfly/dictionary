@@ -41,3 +41,9 @@ The staged `prepare.exs` accepts `--plan WORD` and `--verify WORD PACKET REQUEST
 The December 15 offline scan across 25 words and 125 prompts kept 207 of 717 eligible items. The first five cuts were nepotism 8/8, corruption 9/33, hypocrisy 10/11, scandal 9/28 and propaganda 2/2. Evidence counts can change. All future plans must recheck the actual source revisions, eligibility and request fit. Exclude omitted items from ballot denominators and evaluate lost coverage separately.
 
 AI review records contain only scores, safety and preference booleans and packet identifiers. The first and fifth page boundaries require a passing review before further dispatch. No review from this pilot constitutes a public release decision.
+
+## Cold-start regression check
+
+Run `MIX_ENV=test MIX_TEST_PARTITION=p4b1mock DD_NO_OBAN=1 DD_DATABASE_PORT=5434 mix run --no-start scripts/phase4b/check_http.exs` in a fresh VM. It verifies that the private HTTP client starts before service admission without starting the application or sending requests.
+
+A completed response rejected by the evidence validator remains a refusal. The other seats can submit their first responses if eligibility, service state and budget still pass. Any refusal blocks the edition and the next stage. Transport failure, stale evidence, mismatched receipts and unsafe service state halt collection immediately. Service startup accounting is keyed by packet so a previously closed zero-dispatch window stays accounted for. The database claim remains unique per word.

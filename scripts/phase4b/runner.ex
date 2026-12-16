@@ -258,38 +258,61 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
           end
 
         inv = current!(plan, reader)
-        ballot = decode!(receipt, seat, plan.frozen, Enum.at(plan.bindings, index), key, inv)
+        binding = Enum.at(plan.bindings, index)
 
-        1 =
-          record(panel, "validated-" <> seat.slug, %{
-            decision: ballot.decision,
-            votes:
-              Enum.map(ballot.votes, fn v ->
-                Map.put(
-                  Map.delete(v, :reason),
-                  :reason_hash,
-                  if(v.reason, do: Digest.sha256(v.reason))
-                )
-              end)
-          })
+        if receipt.outcome == :refused and receipt.state == :completed and
+             receipt.request_key == key and receipt.transport_retries == 0 and
+             receipt.packet_hash == plan.frozen.hash and receipt.prompt_sha256 == binding.prompt and
+             receipt.model_config_id == seat.config.id and
+             match?(["invalid_or_stale_evidence_selection" | _], receipt.refusal_reasons) do
+          # A settled model answer is an observation, never a valid vote.
+          # The evidence and gateway must still pass before the next seat.
+          %{
+            persona: seat.slug,
+            decision: :refused,
+            votes: [],
+            attempt_id: receipt.attempt_id,
+            refusal_reasons: receipt.refusal_reasons
+          }
+        else
+          ballot = decode!(receipt, seat, plan.frozen, binding, key, inv)
 
-        ballot
+          1 =
+            record(panel, "validated-" <> seat.slug, %{
+              decision: ballot.decision,
+              votes:
+                Enum.map(ballot.votes, fn v ->
+                  Map.put(
+                    Map.delete(v, :reason),
+                    :reason_hash,
+                    if(v.reason, do: Digest.sha256(v.reason))
+                  )
+                end)
+            })
+
+          ballot
+        end
       end
 
     current!(plan, reader)
 
-    counts =
-      for item <- plan.frozen.packet["candidates"], into: %{} do
-        {item["candidate_id"],
-         Enum.count(ballots, fn b ->
-           Enum.any?(b.votes, &(&1.id == item["candidate_id"] and &1.decision == :yes))
-         end)}
-      end
+    if Enum.any?(ballots, &(&1.decision == :refused)) do
+      1 = record(panel, "stopped", %{reason: :invalid})
+      {:incomplete, %{ballots: ballots}}
+    else
+      counts =
+        for item <- plan.frozen.packet["candidates"], into: %{} do
+          {item["candidate_id"],
+           Enum.count(ballots, fn b ->
+             Enum.any?(b.votes, &(&1.id == item["candidate_id"] and &1.decision == :yes))
+           end)}
+        end
 
-    selected = for {id, n} <- counts, n >= 4, do: id
-    1 = record(panel, "complete", %{counts: counts, selected: selected})
-    :ok = verify!(panel)
-    {:ok, %{counts: counts, selected: selected, ballots: ballots}}
+      selected = for {id, n} <- counts, n >= 4, do: id
+      1 = record(panel, "complete", %{counts: counts, selected: selected})
+      :ok = verify!(panel)
+      {:ok, %{counts: counts, selected: selected, ballots: ballots}}
+    end
   catch
     kind, reason ->
       code =

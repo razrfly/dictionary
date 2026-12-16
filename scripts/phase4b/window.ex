@@ -11,6 +11,14 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     max_transport_retries: 0
   ]
 
+  # mix run --no-start does not boot the Req supervision tree.
+  def start_http! do
+    {:ok, _} = Application.ensure_all_started(:req)
+    pid = Process.whereis(Req.FinchSupervisor)
+    true = is_pid(pid) and Process.alive?(pid)
+    :ok
+  end
+
   def budget! do
     {json, 0} = System.cmd("python3", [Path.join(__DIR__, "account.py")])
     Jason.decode!(json)
@@ -80,6 +88,7 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     Application.delete_env(:devils_dictionary, :curation_runtime_req_options)
     Runtime.System = Endpoint.system()
     [] = Endpoint.req_options()
+    :ok = start_http!()
     baseline = memory!(nil)
 
     for s <- seats do
@@ -91,7 +100,9 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     File.mkdir_p!(@opts[:run_dir])
     %{alive: false, listening: []} = ServiceProcess.status(@opts)
     {:ok, _} = Gateway.pause("Private pilot readiness", @opts)
-    base = Path.join(@root, "pilot-" <> word)
+    # Preserve the closed, zero-dispatch startup failure. The database claim
+    # remains unique by word, even if a different packet has been frozen.
+    base = Path.join(@root, "pilot-" <> word <> "-" <> hash)
     t = System.monotonic_time(:millisecond)
 
     write!(base <> "-start.json", %{

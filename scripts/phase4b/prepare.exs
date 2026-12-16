@@ -132,8 +132,15 @@ case System.argv() do
 
   ["--execute", ^word, hash, requests] ->
     case Window.execute!(reader, seats, context, word, hash, requests) do
-      {:ok, result} -> IO.puts(Jason.encode!(result))
-      {:error, code} -> raise "Panel stopped: #{code}"
+      {:ok, result} ->
+        IO.puts(Jason.encode!(result))
+
+      {:incomplete, result} ->
+        IO.puts(Jason.encode!(Map.put(result, :status, :incomplete)))
+        System.halt(2)
+
+      {:error, code} ->
+        raise "Panel stopped: #{code}"
     end
 
   _ ->
