@@ -764,7 +764,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   defp valid_note?(v) when is_binary(v),
     do:
-      String.length(String.trim(v)) in 16..200 and length(String.split(v)) >= 4 and
+      String.length(v) <= 200 and String.length(String.trim(v)) >= 16 and
+        length(String.split(v)) >= 4 and
         complete_reason?(v)
 
   defp valid_note?(_), do: false

@@ -130,6 +130,12 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     base =
       Path.join(@root, if(job, do: "pilot-" <> job, else: "pilot-v24-" <> word <> "-" <> hash))
 
+    if is_nil(job) do
+      receipt = File.read!(receipt_path(hash, requests)) |> Jason.decode!()
+      {:ok, checked, 0} = DateTime.from_iso8601(receipt["verified_at"])
+      true = DateTime.diff(DateTime.utc_now(), checked) in 0..900
+    end
+
     t = System.monotonic_time(:millisecond)
 
     write!(base <> "-start.json", %{
@@ -140,9 +146,10 @@ defmodule DevilsDictionary.PrivatePilot.Window do
       headroom_ms: remaining
     })
 
-    {:ok, server} = ServiceProcess.start(@opts)
+    startup = ServiceProcess.start(@opts)
 
     try do
+      {:ok, server} = startup
       Process.sleep(2000)
       %{alive: true, pid: pid} = ServiceProcess.status(@opts)
       true = server.pid == pid
@@ -173,8 +180,14 @@ defmodule DevilsDictionary.PrivatePilot.Window do
         job
       )
     after
-      {:ok, _} = ServiceProcess.stop(@opts)
-      {:ok, _} = Gateway.pause("Private pilot ended", @opts)
+      try do
+        case startup do
+          {:ok, _} -> {:ok, _} = ServiceProcess.stop(@opts)
+          {:error, _} -> %{alive: false, listening: []} = ServiceProcess.status(@opts)
+        end
+      after
+        {:ok, _} = Gateway.pause("Private pilot ended", @opts)
+      end
 
       [[cost]] =
         Repo.query!(

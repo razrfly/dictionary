@@ -16,7 +16,7 @@ export MIX_ENV=test DD_NO_OBAN=1 DD_DATABASE_PORT=5434
 MIX_TEST_PARTITION=p4b1prep mise exec -- mix run --no-start scripts/phase4b/prepare.exs --mock
 ```
 
-Omit `--mock` to prepare only. These are the only two accepted modes.
+Omit `--mock` to prepare only. Mock and scan modes never create a live plan receipt. See private-v25.md for matched runs.
 The Studio preparation partition was created and migrated separately.
 The script checks its cluster, requires synchronous commits, seeds proposed
 profiles and inactive bot identities, and writes a private journal. It reads
@@ -55,7 +55,7 @@ Inspect the durable journal in devils_dictionary_testp4b1prep on port 5434.
 ```sql
 SELECT panel, event, recorded_at, data
 FROM pilot_events
-WHERE panel LIKE 'mock-verified-%' OR panel = 'private-nepotism-4b1'
+WHERE panel LIKE 'mock-verified-%' OR panel = 'private-nepotism-4b1-v24'
 ORDER BY recorded_at;
 ```
 
@@ -82,6 +82,6 @@ and overhead, verify runtime identity, memory plans and service authority,
 and recheck source eligibility. The local gateway also enforces its budget.
 Five 125-second reservations require 625 seconds before overhead.
 
-The only live panel key is private-nepotism-4b1. Five sequential initial
+The V24 viewer reads private-nepotism-4b1-v24. The original private-nepotism-4b1 remains the frozen baseline. Five sequential initial
 responses are the ceiling. No transport retry, fallback, qualification
 credit or automatic promotion is allowed.

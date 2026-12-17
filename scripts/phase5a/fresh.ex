@@ -125,6 +125,9 @@ defmodule DevilsDictionary.PrivatePanel.Fresh do
         "#{slug} · #{status}"
       end
 
-    Map.merge(packet, %{fresh: true, gaps: coverage ++ Enum.drop(base.gaps, -1)})
+    Map.merge(packet, %{
+      fresh: true,
+      gaps: Enum.uniq(coverage ++ Enum.drop(base.gaps, -1) ++ Enum.drop(packet.gaps, -1))
+    })
   end
 end

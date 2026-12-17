@@ -239,7 +239,8 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         current!(plan, reader)
 
         if String.starts_with?(panel, "matched-v25-") and
-             File.exists?("/Volumes/LLM Models/dictionary/private/STOP-V25"), do: throw(:stale)
+             File.exists?("/Volumes/LLM Models/dictionary/private/STOP-V25"),
+           do: throw(:stale)
 
         unless funded?(available.(), reserve * (length(plan.seats) - index)), do: throw(:budget)
         key = panel <> ":" <> seat.slug
@@ -517,7 +518,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     Enum.sort_by(Map.keys(counts), fn id ->
       score =
         for b <- ballots, v <- b.votes, v.id == id, reduce: 0 do
-          sum -> sum + Map.get(v, :score, 0)
+          sum -> sum + (Map.get(v, :score) || 0)
         end
 
       {-counts[id], -score, id}

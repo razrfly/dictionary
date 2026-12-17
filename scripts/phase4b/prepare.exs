@@ -373,7 +373,8 @@ case System.argv() do
         {now, nil}
       end
 
-    plan = PrivatePilot.freeze!(reader.(), seats, context, at)
+    inventory = reader.()
+    plan = PrivatePilot.freeze!(inventory, seats, context, at)
     true = is_nil(baseline) or plan.frozen.hash == baseline
     true = plan.inventory_hash == DevilsDictionary.Curation.Digest.term(reader.())
 
@@ -381,7 +382,7 @@ case System.argv() do
       mode: "offline",
       verified_at: DateTime.to_iso8601(now),
       word: word,
-      eligible: length(reader.().items),
+      eligible: length(inventory.items),
       id: plan.id,
       bindings: plan.bindings,
       requests: DevilsDictionary.Curation.Digest.term(plan.bindings),
@@ -392,7 +393,11 @@ case System.argv() do
     }
 
     path = Window.receipt_path(plan.frozen.hash, receipt.requests)
-    File.write!(path, Jason.encode!(receipt, pretty: true), [:exclusive])
+
+    unless System.argv() in [["--mock"], ["--scan"]] do
+      File.write!(path, Jason.encode!(receipt, pretty: true), [:exclusive])
+    end
+
     IO.inspect({path, receipt.count, length(seats), receipt.context["all_fit"]})
 
     # Deliberately abstain on every item. Exercise the durable journal without

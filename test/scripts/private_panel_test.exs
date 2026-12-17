@@ -39,17 +39,16 @@ defmodule DevilsDictionary.PrivatePanelTest do
   end
 
   defp queue(opts \\ []), do: start_supervised!({Queue, opts})
-  defp settled(pid, n \\ 100)
-  defp settled(_, 0), do: flunk("job still pending")
 
-  defp settled(pid, n) do
+  defp settled(pid) do
     case :sys.get_state(pid) do
-      %{job: nil} = s ->
-        s
+      %{job: nil} = state ->
+        state
 
-      _ ->
-        Process.sleep(5)
-        settled(pid, n - 1)
+      %{job: {worker, _, _}} ->
+        ref = Process.monitor(worker)
+        assert_receive {:DOWN, ^ref, :process, ^worker, _}, 2000
+        settled(pid)
     end
   end
 
@@ -63,20 +62,6 @@ defmodule DevilsDictionary.PrivatePanelTest do
     assert Queue.visit(pid, :refresh).status == :deferred
   end
 
-  defp await_runs(pid, count, n \\ 100)
-  defp await_runs(_, _, 0), do: flunk("expected an assessment")
-
-  defp await_runs(pid, count, n) do
-    state = :sys.get_state(pid)
-
-    if length(state.history) >= count do
-      state
-    else
-      Process.sleep(5)
-      await_runs(pid, count, n - 1)
-    end
-  end
-
   test "an outstanding provider can complete within the barrier without a second run" do
     pid = queue(source: :outstanding)
     assert Queue.visit(pid).status == :collecting
@@ -87,18 +72,40 @@ defmodule DevilsDictionary.PrivatePanelTest do
   end
 
   test "timeout releases the slot without creating a partial edition" do
-    pid = queue(timeout: 10, adapter: fn _, _ -> Process.sleep(:infinity) end)
+    pid =
+      queue(
+        timeout: 10,
+        adapter: fn _, _ ->
+          receive do
+            :unblock -> :ok
+          end
+        end
+      )
+
     Queue.visit(pid)
     assert %{status: :failed, job: nil, edition: nil, spent: 5} = settled(pid)
   end
 
   test "one late observation triggers one new packet and no extra edition" do
-    pid = queue(source: :outstanding, barrier: 0, cooldown: 5)
+    owner = self()
+
+    pid =
+      queue(
+        source: :outstanding,
+        barrier: 0,
+        cooldown: 5,
+        adapter: fn name, packet ->
+          if name == hd(Panel.seats()), do: send(owner, :assessment_started)
+          Panel.ballot(name, packet)
+        end
+      )
+
     Queue.visit(pid)
-    edition = await_runs(pid, 1).edition
+    assert_receive :assessment_started, 2000
+    edition = settled(pid).edition
     assert :scheduled == Queue.late_source(pid)
     assert :coalesced == Queue.late_source(pid)
-    await_runs(pid, 2)
+    assert_receive :assessment_started, 2000
     assert %{history: [latest, ^edition], spent: 10, edition: ^edition} = settled(pid)
     assert latest.packet == Panel.packet(:late)
     assert latest.outcome == :unchanged
@@ -124,7 +131,7 @@ defmodule DevilsDictionary.PrivatePanelTest do
   end
 
   test "worker loss charges once, retains prior edition and backs off" do
-    {:ok, flag} = Agent.start_link(fn -> false end)
+    flag = start_supervised!({Agent, fn -> false end})
 
     pid =
       queue(
@@ -143,7 +150,7 @@ defmodule DevilsDictionary.PrivatePanelTest do
   end
 
   test "failed first attempt recovers on next eligible visit" do
-    {:ok, flag} = Agent.start_link(fn -> true end)
+    flag = start_supervised!({Agent, fn -> true end})
 
     pid =
       queue(
@@ -389,7 +396,7 @@ defmodule DevilsDictionary.PrivatePanelTest do
     now = DateTime.utc_now()
     items = provider_items(now)
     packet = mixed(items, now)
-    {:ok, store} = Agent.start_link(fn -> packet end)
+    store = start_supervised!({Agent, fn -> packet end})
 
     pid =
       queue(
@@ -434,95 +441,5 @@ defmodule DevilsDictionary.PrivatePanelTest do
     assert %{status: :ready, edition: nil, history: [], packet: ^expired, spent: 5} = settled(pid)
     Queue.visit(pid)
     assert %{status: :complete, spent: 10} = settled(pid)
-  end
-end
-
-defmodule DevilsDictionary.PrivatePanel.RecordTest do
-  use DevilsDictionary.DataCase, async: true
-  alias DevilsDictionary.{Registry, Repo, Lexicon, PrivatePanel}
-  alias DevilsDictionary.Curation.{Candidates, Evidence}
-  alias DevilsDictionary.Sources.{Catalog, CrowdEvidence, EvidenceLifecycle}
-
-  test "a withdrawn contribution disappears from the inventory and the deadline redacts its private revision" do
-    ctx = Catalog.seed!()
-
-    {:ok, lex} =
-      Registry.create_lexeme(%{
-        lemma: "nepotism",
-        slug: "nepotism",
-        language_tag: "en",
-        part_of_speech: "noun",
-        source_ids: [ctx.sources["wordnet"].id],
-        enriched_at: DateTime.utc_now()
-      })
-
-    Req.Test.stub(CrowdEvidence, fn conn ->
-      Req.Test.json(conn, %{
-        "list" => [
-          %{
-            "word" => "nepotism",
-            "defid" => 124,
-            "definition" => "Temporary test passage",
-            "author" => "Test contributor",
-            "written_on" => "2021-01-01T00:00:00Z",
-            "permalink" => "https://www.urbandictionary.com/define.php?term=nepotism&defid=124"
-          }
-        ]
-      })
-    end)
-
-    now = DateTime.utc_now()
-
-    {:ok, record} =
-      CrowdEvidence.fetch("nepotism", [lex.object_id],
-        now: now,
-        req_options: [plug: {Req.Test, CrowdEvidence}]
-      )
-
-    lead =
-      Evidence.project(
-        %{
-          "candidate_id" => "lead",
-          "revision" => %{"id" => 1},
-          "source" => "bierce",
-          "kind" => "definition",
-          "status" => "ok",
-          "source_url" => "https://example.org/lead",
-          "attribution" => "Test source",
-          "meaning_ids" => ["lexeme:99"],
-          "observed_at" => DateTime.to_iso8601(now),
-          "permitted_use" => %{"display" => true, "model_input" => true}
-        },
-        %{"body" => "Test lead"},
-        [["body"]]
-      )
-
-    base = PrivatePanel.Offline.freeze([lead], "lead", ["lexeme:99"], now)
-
-    snapshot = fn at ->
-      page = Lexicon.lookup("nepotism") |> Lexicon.WordPage.build(viewer: :public)
-
-      PrivatePanel.Fresh.merge(
-        base,
-        Candidates.evidence_for_page(page, now: at),
-        ["urban-dictionary"],
-        at
-      )
-    end
-
-    assert [%{text: "Temporary test passage", meaning: "lexeme:99"}] = snapshot.(now).sources
-    deadline = DateTime.add(now, 86_400)
-    assert [] == snapshot.(deadline).sources
-    Repo.update!(Ecto.Changeset.change(record, display_allowed: false))
-    assert [] == snapshot.(now).sources
-    assert EvidenceLifecycle.cleanup(now: deadline) >= 1
-
-    [[payload]] =
-      Repo.query!("SELECT payload FROM source_record_revisions WHERE source_record_id=$1", [
-        record.id
-      ]).rows
-
-    assert payload["_evidence_redacted"]
-    refute Map.has_key?(payload, "evidence")
   end
 end

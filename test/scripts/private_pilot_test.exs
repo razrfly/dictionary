@@ -601,7 +601,8 @@ defmodule DevilsDictionary.PrivatePilotTest do
 
     assert ["b", "a"] =
              Runner.rank(%{"a" => 4, "b" => 4}, [
-               %{votes: [%{id: "a", score: 1}, %{id: "b", score: 3}]}
+               %{votes: [%{id: "a", score: 1}, %{id: "b", score: 3}]},
+               %{votes: [%{id: "a", score: nil}, %{id: "b"}]}
              ])
 
     adapter = fn seat, f, opts ->

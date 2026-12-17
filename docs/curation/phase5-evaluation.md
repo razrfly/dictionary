@@ -30,7 +30,7 @@ mise exec -- mix run --no-start scripts/phase4b/review.exs --check
 mise exec -- mix run --no-start scripts/phase4b/review.exs
 ```
 
-Open http://127.0.0.1:4586/nepotism through a loopback tunnel. The review script also runs from the Studio private directory as phase5-review.exs so the scheduled checkout can stay pinned.
+Open http://127.0.0.1:4586/nepotism through SSH with `-L 127.0.0.1:4586:127.0.0.1:4586` and `-L 127.0.0.1:4585:127.0.0.1:4585` for evidence links. The review script also runs from the Studio private directory as phase5-review.exs so the scheduled checkout can stay pinned.
 
 ## Studio pilot handoff · December 15
 
