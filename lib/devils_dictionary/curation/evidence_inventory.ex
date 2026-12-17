@@ -38,6 +38,36 @@ defmodule DevilsDictionary.Curation.EvidenceInventory do
     }
   end
 
+  @doc "Project installed dictionary revisions without consulting the retrieval ledger."
+  def corpus(candidates, now) do
+    sources = Repo.all(Source) |> Map.new(&{&1.slug, &1})
+
+    candidates.highlights
+    |> Enum.filter(
+      &(&1.kind in [:content, :sense_definition, :sense_quotation] and
+          &1.source.slug in ~w(bierce johnson wordnet wiktionary))
+    )
+    |> Enum.uniq_by(& &1.key)
+    |> Enum.flat_map(fn candidate ->
+      item = from_candidate(candidate, sources, now)
+      [item | examples(candidate, item)]
+    end)
+  end
+
+  defp examples(%{kind: :sense_definition, spec: spec}, %{"source" => "wiktionary"} = item) do
+    rev = Repo.get!(SenseRevision, spec.sense_revision_id)
+
+    for {%{"type" => "example", "text" => text}, index} <- Enum.with_index(rev.examples || []),
+        is_binary(text) and text != "" do
+      attrs =
+        Map.merge(item, %{"candidate_id" => "example-#{rev.id}-#{index}", "kind" => "example"})
+
+      Evidence.project(attrs, %{"examples" => rev.examples}, [["examples", index, "text"]])
+    end
+  end
+
+  defp examples(_, _), do: []
+
   defp from_candidate(c, sources, now) do
     candidate_source = c.source || %{slug: "registry"}
     source = sources[candidate_source.slug]
