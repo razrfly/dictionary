@@ -1,5 +1,5 @@
 # Read-only companion to the isolated Phase 5 preview. Run from the repository root.
-for path <- ~w(phase5a/offline phase5a/fresh phase5a/panel phase4b/pilot),
+for path <- ~w(phase5a/offline phase5a/fresh phase5a/panel phase4b/pilot phase4b/runner),
     do: Code.require_file(Path.expand("../#{path}.ex", __DIR__))
 
 defmodule DevilsDictionary.PrivatePilot.Review do
@@ -11,7 +11,7 @@ defmodule DevilsDictionary.PrivatePilot.Review do
 
   @mark "data:image/png;base64," <>
           Base.encode64(File.read!("priv/static/images/guardian-powered-by.png"))
-  @live "private-nepotism-4b1"
+  @live "private-nepotism-4b1-v24"
   def init(opts), do: opts
 
   def call(conn, _) do
@@ -35,8 +35,8 @@ defmodule DevilsDictionary.PrivatePilot.Review do
 
   defp show(conn) do
     {page, inv} = inventory()
-    {mode, events, charges} = read()
-    report = build(inv, events, mode, charges)
+    {mode, events, charges, diagnostics} = read()
+    report = build(inv, events, mode, charges) |> Map.put(:diagnostics, diagnostics)
     html = render(%{report: report, page: page}) |> Phoenix.HTML.Safe.to_iodata()
     conn |> put_resp_content_type("text/html") |> send_resp(200, html)
   rescue
@@ -81,7 +81,14 @@ defmodule DevilsDictionary.PrivatePilot.Review do
             [@live <> ":%"]
           ).rows
 
-        {:live, Map.new(rows, fn [k, v] -> {k, v} end), charges}
+        diagnostics =
+          Repo.query!(
+            "SELECT arm,refusal_reasons FROM inference_attempts WHERE request_key LIKE $1",
+            [@live <> ":%"]
+          ).rows
+          |> Map.new(fn [arm, codes] -> {arm, codes} end)
+
+        {:live, Map.new(rows, fn [k, v] -> {k, v} end), charges, diagnostics}
       end)
 
     result
@@ -130,6 +137,7 @@ defmodule DevilsDictionary.PrivatePilot.Review do
 
         %{
           name: name,
+          abstention_code: valid && valid["abstention_code"],
           votes: valid && valid["votes"],
           status:
             cond do
@@ -151,13 +159,24 @@ defmodule DevilsDictionary.PrivatePilot.Review do
          end)}
       end)
 
-    selected = for {id, n} <- counts, n >= 4, do: id
     complete = events["complete"]
 
     if complete do
+      {:ok, at, _} = DateTime.from_iso8601(complete["evaluated_at"])
+
+      votes =
+        for s <- seats do
+          %{votes: Enum.map(s.votes, fn v -> %{id: v["id"], score: v["score"]} end)}
+        end
+
+      ranking = PrivatePilot.Runner.rank(counts, votes)
+      edition = PrivatePilot.Runner.highlights(inv.items, ranking, counts, at)
+      current = PrivatePilot.Runner.highlights(inv.items, ranking, counts, DateTime.utc_now())
+
       true =
-        is_nil(events["stopped"]) and Enum.all?(seats, &is_list(&1.votes)) and
-          counts == complete["counts"] and Enum.sort(selected) == Enum.sort(complete["selected"])
+        is_nil(events["stopped"]) and counts == complete["counts"] and
+          ranking == complete["ranking"] and edition.selected == complete["selected"] and
+          edition.reasons == complete["reasons"] and current == edition
     end
 
     %{
@@ -166,12 +185,14 @@ defmodule DevilsDictionary.PrivatePilot.Review do
       mark: @mark,
       seats: seats,
       counts: counts,
-      chosen: if(complete, do: selected, else: []),
+      reasons: (complete && complete["reasons"]) || %{},
+      ranking: (complete && complete["ranking"]) || offered,
+      chosen: if(complete, do: complete["selected"], else: []),
       packet: claim && claim["packet"],
       status:
         cond do
           events["stopped"] -> "Stopped · " <> events["stopped"]["reason"]
-          complete && selected == [] -> "Complete · no consensus"
+          complete && complete["selected"] == [] -> "Complete · no consensus"
           complete -> "Complete · private proposal"
           claim -> "Incomplete · no edition"
           true -> "Awaiting live ballots"
@@ -184,7 +205,7 @@ defmodule DevilsDictionary.PrivatePilot.Review do
 
     [[panel]] =
       Repo.query!(
-        "SELECT panel FROM pilot_events WHERE panel LIKE 'mock-verified-%' AND event='complete' ORDER BY recorded_at DESC LIMIT 1"
+        "SELECT panel FROM pilot_events WHERE panel LIKE 'mock-verified-v24-%' AND event='complete' ORDER BY recorded_at DESC LIMIT 1"
       ).rows
 
     events =
@@ -249,7 +270,7 @@ defmodule DevilsDictionary.PrivatePilot.Review do
       </head>
       <body>
         <header>
-          PRIVATE · {if @report.mode == :live, do: "GRANITE", else: "MOCK REHEARSAL"} · UNPUBLISHED
+          PRIVATE · V24 · {if @report.mode == :live, do: "GRANITE", else: "MOCK REHEARSAL"} · UNPUBLISHED
         </header>
         <h1>nepotism</h1><aside>{@report.status}</aside>
         <p>{@page.lead}</p><small>Bierce · fixed lead outside voting</small>
@@ -258,12 +279,21 @@ defmodule DevilsDictionary.PrivatePilot.Review do
         </p>
         <h2>Proposed highlights</h2>
         <p :if={@report.chosen == []}>No approved highlights.</p>
-        <article :for={item <- @page.sources} :if={item.id in @report.chosen}>
+        <article
+          :for={
+            item <-
+              Enum.sort_by(@page.sources, fn item ->
+                Enum.find_index(@report.chosen, &(&1 == item.id))
+              end)
+          }
+          :if={item.id in @report.chosen}
+        >
           <a :if={item.envelope["source"] == "guardian"} href="https://www.theguardian.com/"><img
             src={@report.mark}
             width="80"
             alt="Powered by The Guardian"
           /></a>
+          <small :if={item.kind == "news"}>Current context · attributed commentary, not independent verification</small>
           <p>{item.text}</p>
           <small><a href={item.envelope["source_url"]} rel="noreferrer">{item.envelope["attribution"]}</a>
           · {item.envelope["published_at"] || item.date}</small>
@@ -283,26 +313,42 @@ defmodule DevilsDictionary.PrivatePilot.Review do
               </tr>
             </thead>
             <tbody>
-              <tr :for={item <- @page.sources}>
+              <tr :for={
+                item <-
+                  Enum.sort_by(@page.sources, fn item ->
+                    Enum.find_index(@report.ranking, &(&1 == item.id))
+                  end)
+              }>
                 <td>
+                  <small>{@report.reasons[item.id]}</small>
                   <a href={"http://127.0.0.1:4585/nepotism#"<>item.id}>{item.envelope["source"]} · {item.id}</a>
                 </td>
                 <td :for={s <- @report.seats}>
                   {if s.votes,
-                    do: Enum.find(s.votes, &(&1["id"] == item.id))["decision"] || "not shown",
+                    do:
+                      (case Enum.find(s.votes, &(&1["id"] == item.id)) do
+                         nil -> "not shown"
+                         v -> Enum.join([v["decision"], v["code"]], " · ")
+                       end),
                     else: "—"}
                 </td>
-                <td>{if item.id in @report.offered, do: @report.counts[item.id], else: "—"}</td>
+                <td>
+                  {if item.id in @report.offered and Enum.any?(@report.seats, &is_list(&1.votes)),
+                    do: @report.counts[item.id],
+                    else: "—"}
+                </td>
               </tr>
             </tbody>
           </table>
         </section>
         <p>
-          Four votes are required. Unselected means omitted. This contract does not record explicit opposition.
+          Four endorsements are required. The edition takes at most one modern dictionary definition, one usage example and one attributed Guardian item from the last 30 days. The table preserves raw judgments. The edition favors common senses and matching sentence examples from the same revision. Ballots are ranked by endorsements, then points for core definitions (3), useful examples (2) and current context (1). Ties use candidate ID. Uncertain means abstention.
         </p>
         <h2>Receipts</h2><small>{@report.packet}</small>
         <article :for={s <- @report.seats}>
           <h3>{s.name} · {s.status}</h3>
+          <small :if={s.abstention_code}>{s.abstention_code}</small>
+          <small :for={code <- get_in(@report, [:diagnostics, s.name]) || []}>{code}</small>
           <small>{if s.ms, do: "#{s.ms} ms charged", else: "No settled charge"}</small>
           <small :for={v <- s.votes || []} :if={v["decision"] == "yes"}>{v["id"]} · {v["relation"]} · {Enum.join(
             v["evidence_ids"],
@@ -350,6 +396,6 @@ case System.argv() do
 
   [] ->
     {:ok, _} = Application.ensure_all_started(:bandit)
-    {:ok, _} = Bandit.start_link(plug: Review, ip: {127, 0, 0, 1}, port: 4586)
+    {:ok, _} = Bandit.start_link(plug: Review, ip: {127, 0, 0, 1}, port: 4591)
     Process.sleep(:infinity)
 end

@@ -1,4 +1,5 @@
-for f <- ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner),
+for f <-
+      ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker),
     do: Code.require_file("../../scripts/#{f}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePilotTest do
@@ -8,7 +9,7 @@ defmodule DevilsDictionary.PrivatePilotTest do
   alias DevilsDictionary.Curation.{Digest, Evidence, Runtime, Agents.PanelDossiers}
   alias Runtime.{ModelConfig, EvidencePacket}
 
-  setup do
+  setup context do
     configs =
       for slug <- Pilot.names() do
         {:ok, d} = PanelDossiers.fetch(slug)
@@ -24,7 +25,7 @@ defmodule DevilsDictionary.PrivatePilotTest do
           struct!(ModelConfig, %{
             attrs
             | slug: "mock-" <> slug,
-              output_contract_version: "evidence-selection-v14",
+              output_contract_version: Map.get(context, :contract, "evidence-selection-v14"),
               config_hash: Digest.term(slug)
           })
         )
@@ -62,6 +63,119 @@ defmodule DevilsDictionary.PrivatePilotTest do
     {:ok, frozen} = EvidencePacket.build(inv, now: DateTime.utc_now())
     plan = Pilot.seal!(inv, seats, frozen)
     %{inv: inv, plan: plan}
+  end
+
+  test "automatic checks suppress unchanged work and replace or withdraw stale generations", %{
+    inv: inv
+  } do
+    alias Pilot.Worker
+    Worker.install!()
+    check = fn current -> Worker.scan!(["nepotism"], "policy-1", fn _ -> current end) end
+    [%{state: "queued", id: id}] = check.(inv)
+    assert Worker.claim!(id, "fixture")
+    refute Worker.claim!(id, "fixture")
+    Worker.finish!(id, "done")
+
+    updated = %{
+      inv
+      | items: Enum.map(inv.items, &Map.put(&1, "observed_at", "2026-03-01T12:00:00Z"))
+    }
+
+    assert [%{state: "done", id: ^id}] = check.(updated)
+    refute Worker.fingerprint(inv, "policy-2") == id
+    assert [%{state: "queued", id: new_id}] = check.(%{inv | items: tl(inv.items)})
+    assert new_id != id
+    assert [%{state: "withdrawn"}] = check.(%{inv | items: []})
+
+    assert [[0]] =
+             Repo.query!("select count(*) from private_v25_jobs where live and state='done'").rows
+
+    assert [%{state: "unavailable"}] =
+             Worker.scan!(["nepotism"], "policy-1", fn _ -> raise "offline" end)
+
+    assert [[0]] = Repo.query!("select count(*) from private_v25_jobs where live").rows
+  end
+
+  test "a budget deferral survives an identical scan and becomes runnable at reset", %{inv: inv} do
+    alias Pilot.Worker
+    Worker.install!()
+    {id, "queued"} = Worker.observe!("nepotism", inv, "v")
+    Worker.defer_until_reset!()
+    {^id, "queued"} = Worker.observe!("nepotism", inv, "v")
+    refute Worker.claim!(id, "early")
+
+    [[true]] =
+      Repo.query!(
+        "SELECT due_at AT TIME ZONE 'UTC'=date_trunc('day',now() AT TIME ZONE 'UTC')+interval '1 day' FROM private_v25_jobs WHERE fingerprint=$1",
+        [id]
+      ).rows
+
+    Repo.query!("UPDATE private_v25_jobs SET due_at=now() WHERE fingerprint=$1", [id])
+    assert Worker.claim!(id, "after-reset")
+    refute Worker.claim!(id, "duplicate")
+  end
+
+  test "current news requires a valid publication date and expires before reuse", %{inv: inv} do
+    alias Pilot.Worker
+    now = ~U[2026-12-16 12:00:00Z]
+
+    news =
+      hd(inv.items)
+      |> Map.merge(%{
+        "kind" => "news",
+        "source" => "guardian",
+        "published_at" => "2026-12-15T00:00:00Z",
+        "expires_at" => "2026-12-16T12:00:01Z"
+      })
+
+    assert Runner.current_news?(news, now)
+    refute Runner.current_news?(news, DateTime.add(now, 1, :second))
+    before = %{inv | items: [news]}
+
+    checked = %{
+      inv
+      | items: [
+          Map.merge(news, %{"observation_id" => 43, "expires_at" => "2026-12-17T00:00:00Z"})
+        ]
+    }
+
+    assert Worker.fingerprint(before, "v") == Worker.fingerprint(checked, "v")
+    refute Worker.fingerprint(before, "v") == Worker.fingerprint(%{inv | items: []}, "v")
+    restricted = %{inv | items: [put_in(news, ["permitted_use", "model_input"], false)]}
+    refute Worker.fingerprint(before, "v") == Worker.fingerprint(restricted, "v")
+  end
+
+  test "a crash is recoverable before dispatch and sealed after claim", %{inv: inv} do
+    alias Pilot.Worker
+    Worker.install!()
+    Repo.query!("CREATE TEMP TABLE pilot_events(panel text,event text,data jsonb)")
+    {id, "queued"} = Worker.observe!("nepotism", inv, "v")
+    assert Worker.claim!(id, "fixture-recovery")
+    Worker.recover!()
+    assert Worker.claim!(id, "fixture-recovery")
+
+    Repo.query!(
+      "INSERT INTO pilot_events(panel,event,data) VALUES ('fixture-recovery','claimed','{}')"
+    )
+
+    Worker.recover!()
+    assert {^id, "failed"} = Worker.observe!("nepotism", inv, "v")
+    refute Worker.claim!(id, "fixture-recovery")
+    refute Worker.enough?(6 * Runtime.Endpoint.reservation_ms() + 29_999)
+    assert Worker.enough?(6 * Runtime.Endpoint.reservation_ms() + 30_000)
+  end
+
+  test "neutral editor is separate from the four-of-five vote", %{inv: inv} do
+    yes = %{votes: [%{id: "a", decision: :yes, score: 3}]}
+    no = %{votes: [%{id: "a", decision: :no, score: 0}]}
+    now = DateTime.utc_now()
+    assert Runner.edition(inv.items, ["a"], [yes], now, 1).selected == ["a"]
+    assert Runner.edition(inv.items, ["a"], [yes, yes, yes, no, no], now, 4).selected == []
+    assert Runner.edition(inv.items, ["a"], [yes, yes, yes, yes, no], now, 4).selected == ["a"]
+
+    assert_raise FunctionClauseError, fn ->
+      Runner.edition(inv.items, ["a"], [yes, yes, yes, no, no, yes], now, 4)
+    end
   end
 
   defp reply(s, f, opts) do
@@ -291,6 +405,237 @@ defmodule DevilsDictionary.PrivatePilotTest do
     assert {:error, :duplicate} = Runner.rehearsal(p, fn -> inv end, adapter, 625_000)
   end
 
+  test "v20 requires a complete abstention and independent news assessment", %{
+    inv: inv,
+    plan: plan
+  } do
+    alias DevilsDictionary.Curation.EvidenceSelection, as: E
+    now = DateTime.utc_now()
+    version = "evidence-selection-v20"
+    empty = %{"decision" => "abstain", "selected" => []}
+    assert {:error, _} = E.validate_contract(empty, plan.frozen, inv, now, version)
+
+    reasoned =
+      Map.put(
+        empty,
+        "abstention_reason",
+        "The examples do not distinguish family connections from friendship."
+      )
+
+    assert {:ok, []} = E.validate_contract(reasoned, plan.frozen, inv, now, version)
+    news = %{inv | items: Enum.map(inv.items, &Map.put(&1, "kind", "news"))}
+    {:ok, f} = EvidencePacket.build(news, now: now)
+    assert length(f.packet["candidates"]) == 2
+    assert ["invalid_news_review"] = E.diagnostics(reasoned, f, news, now, version)
+
+    assert {:ok, []} =
+             E.validate_contract(
+               Map.put(reasoned, "news_review", "The column only repeats the definition."),
+               f,
+               news,
+               now,
+               version
+             )
+
+    assert {:error, _} =
+             E.validate_contract(Map.put(reasoned, "news_review", "   "), f, news, now, version)
+
+    assert {:ok, []} = E.validate_contract(empty, plan.frozen, inv, now, "evidence-selection-v14")
+  end
+
+  test "v21 binds finite abstention codes to the packet without echoing rejected content", %{
+    inv: inv,
+    plan: plan
+  } do
+    alias DevilsDictionary.Curation.EvidenceSelection, as: E
+    v = "evidence-selection-v21"
+    now = DateTime.utc_now()
+    empty = %{"decision" => "abstain", "selected" => []}
+    [yes, no] = E.schema(plan.frozen, v)["oneOf"]
+    refute Map.has_key?(yes["properties"], "abstention_reason")
+    assert "abstention_reason" in no["required"]
+    assert ["missing_abstention_reason"] = E.diagnostics(empty, plan.frozen, inv, now, v)
+
+    for code <- no["properties"]["abstention_reason"]["enum"] do
+      assert {:ok, []} =
+               E.validate_contract(
+                 Map.put(empty, "abstention_reason", code),
+                 plan.frozen,
+                 inv,
+                 now,
+                 v
+               )
+    end
+
+    for {code, error} <- [
+          {nil, "abstention_reason_type"},
+          {" ", "blank_abstention_reason"},
+          {"private prose", "unknown_abstention_code"},
+          {"no_candidates", "abstention_packet_mismatch"}
+        ] do
+      out = Map.put(empty, "abstention_reason", code)
+      assert [^error] = E.diagnostics(out, plan.frozen, inv, now, v)
+      assert {:error, _} = E.validate_contract(out, plan.frozen, inv, now, v)
+    end
+  end
+
+  test "edition keeps a single ranked gloss, example and dated source without promoting weak sources" do
+    now = ~U[2026-12-16 10:00:00Z]
+
+    items =
+      for {id, kind, source} <- [
+            {"crowd", "definition", "urban-dictionary"},
+            {"old", "definition", "johnson"},
+            {"q", "quotation", "wiktionary"},
+            {"n", "news", "guardian"},
+            {"a", "definition", "wiktionary"},
+            {"b", "definition", "wiktionary"},
+            {"e", "example", "wiktionary"},
+            {"other", "example", "wiktionary"}
+          ] do
+        %{
+          "candidate_id" => id,
+          "meaning_ids" => ["sense_revision:1"],
+          "revision" => %{"table" => "sense_revisions", "id" => 1},
+          "kind" => kind,
+          "source" => source,
+          "attribution" => "Author",
+          "published_at" => "2026-11-16T10:00:00Z",
+          "expires_at" => "2026-12-17T00:00:00Z"
+        }
+      end
+
+    ids = Enum.map(items, & &1["candidate_id"])
+    counts = Map.new(ids, &{&1, 5})
+    assert %{selected: ~w(a e n)} = Runner.highlights(items, ids, counts, now)
+    assert %{selected: ~w(b e n)} = Runner.highlights(items, ids, Map.put(counts, "a", 3), now)
+
+    for {field, value} <- [
+          {"published_at", nil},
+          {"published_at", "bad"},
+          {"published_at", "2026-11-16T09:59:59Z"},
+          {"published_at", "2026-12-16T10:00:01Z"},
+          {"attribution", " "},
+          {"expires_at", "2026-12-16T10:00:00Z"},
+          {"source", "unknown"}
+        ] do
+      changed = List.update_at(items, 3, &Map.put(&1, field, value))
+      assert %{selected: ~w(a e)} = Runner.highlights(changed, ids, counts, now)
+    end
+  end
+
+  test "shortlist skips inflections and acronyms, ranks ordinary meanings and binds examples" do
+    make = fn id, kind, text ->
+      %{
+        "candidate_id" => kind <> to_string(id),
+        "source" => "wiktionary",
+        "kind" => kind,
+        "spans" => [%{"text" => text}],
+        "revision" => %{"table" => "sense_revisions", "id" => id},
+        "meaning_ids" => ["sense_revision:#{id}"]
+      }
+    end
+
+    items = for id <- 1..5, do: make.(id, "definition", "Gloss")
+    example = make.(5, "example", "They gave us an example.")
+    mismatch = make.(4, "example", "Different sense")
+
+    lookup = fn id ->
+      %{
+        gloss: if(id == 1, do: "plural of something", else: "Ordinary gloss"),
+        tags: if(id == 2, do: ["abbreviation"], else: []),
+        topics: if(id == 3, do: ["biology"], else: []),
+        position: id
+      }
+    end
+
+    shortlist = Pilot.Cohort.shortlist(items ++ [mismatch, example], lookup, "example")
+
+    assert Enum.map(shortlist, & &1["candidate_id"]) ==
+             ~w(definition5 definition4 definition3 example5 example4)
+
+    ranking = ~w(example4 definition4 definition5 example5)
+    counts = Map.new(ranking, &{&1, 5})
+
+    assert %{selected: ~w(definition5 example5)} =
+             Runner.highlights(shortlist, ranking, counts, DateTime.utc_now())
+
+    assert %{selected: ~w(definition4 example4)} =
+             Runner.highlights(
+               shortlist,
+               ranking,
+               Map.put(counts, "definition5", 3),
+               DateTime.utc_now()
+             )
+
+    refute Runner.paired?(hd(shortlist), mismatch)
+  end
+
+  @tag contract: "evidence-selection-v22"
+  test "individual verdicts cover every candidate, rank ties, preserve opposition and abstention",
+       %{inv: inv, plan: p} do
+    alias DevilsDictionary.Curation.EvidenceSelection, as: E
+    now = DateTime.utc_now()
+    version = "evidence-selection-v22"
+    entry = fn code -> %{"meaning_id" => "lexeme:1", "verdict" => code} end
+    one = %{"a" => entry.("core_definition")}
+    assert ["candidate_coverage"] = E.diagnostics(one, p.frozen, inv, now, version)
+
+    assert {:error, _} =
+             E.validate_contract(
+               Map.put(one, "b", entry.("private")),
+               p.frozen,
+               inv,
+               now,
+               version
+             )
+
+    assert {:error, _} =
+             E.validate_contract(
+               Map.put(one, "b", %{"meaning_id" => "wrong", "verdict" => "uncertain"}),
+               p.frozen,
+               inv,
+               now,
+               version
+             )
+
+    assert ["b", "a"] =
+             Runner.rank(%{"a" => 4, "b" => 4}, [
+               %{votes: [%{id: "a", score: 1}, %{id: "b", score: 3}]}
+             ])
+
+    adapter = fn seat, f, opts ->
+      {:ok, r} = reply(seat, f, opts)
+
+      receive do
+        {:evidence_review, _, _} -> :ok
+      end
+
+      out = %{
+        "a" => entry.(if seat.slug == "vonnegut", do: "uncertain", else: "core_definition"),
+        "b" =>
+          entry.(
+            if seat.slug in ["le-guin", "vonnegut"], do: "weak_support", else: "useful_example"
+          )
+      }
+
+      {:ok, rows} = E.validate_contract(out, f, inv, now, version)
+
+      send(
+        opts[:review_pid],
+        {:evidence_review, r.attempt_id, %{selected: rows, frozen: f, assessments: out}}
+      )
+
+      {:ok, r}
+    end
+
+    assert {:ok, %{selected: ["a"], ranking: ["a", "b"], ballots: bs}} =
+             Runner.rehearsal(p, fn -> inv end, adapter, 625_000)
+
+    assert [%{decision: :abstain}, %{decision: :no}] = List.last(bs).votes
+  end
+
+  @tag contract: "evidence-selection-v21"
   @tag :tmp_dir
   test "five mocked gateway admissions settle against the ledger with no retries", %{
     plan: p,
@@ -315,7 +660,12 @@ defmodule DevilsDictionary.PrivatePilotTest do
 
     Fake.stub_ollama!(hd(p.seats).config,
       chat: fn _ ->
-        {:json, Fake.answer(%{"decision" => "abstain", "selected" => []})}
+        {:json,
+         Fake.answer(%{
+           "decision" => "abstain",
+           "selected" => [],
+           "abstention_reason" => "insufficient_support"
+         })}
       end
     )
 
@@ -332,6 +682,13 @@ defmodule DevilsDictionary.PrivatePilotTest do
              Runner.rehearsal(p, fn -> i end, adapter, 625_000)
 
     assert length(Enum.uniq_by(ballots, & &1.attempt_id)) == 5
+
+    assert Enum.all?(
+             ballots,
+             &(&1.notes["abstention_reason"] == "insufficient_support")
+           )
+
+    assert Jason.encode!(events()) =~ "insufficient_support"
 
     assert Enum.all?(
              Repo.all(Runtime.Attempt),

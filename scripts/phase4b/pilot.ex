@@ -12,11 +12,31 @@ defmodule DevilsDictionary.PrivatePilot do
   @names ~w(voltaire hitchens bierce le-guin vonnegut)
   def names, do: @names
 
-  def bind!(author, configs) do
+  def bind!(author, configs), do: bind!(author, configs, @names)
+
+  def control!(author, config) do
+    alias DevilsDictionary.Curation.Profile
+
+    Profiles.generic_editor() ||
+      Repo.insert!(%Profile{
+        slug: "generic-editor",
+        label: "Generic editor",
+        subject_label: "none",
+        kind: :generic_editor,
+        state: :proposed
+      })
+
+    [seat] = bind!(author, [config], ["generic-editor"])
+    seat
+  end
+
+  defp bind!(author, configs, names) do
     profiles = Map.new(Profiles.seed_proposed!(), &{&1.slug, &1})
 
+    profiles = Map.put(profiles, "generic-editor", Profiles.generic_editor())
+
     seats =
-      for slug <- @names do
+      for slug <- names do
         {:ok, d} = PanelDossiers.fetch(slug)
         p = Map.fetch!(profiles, slug)
         :proposed = p.state
@@ -75,8 +95,19 @@ defmodule DevilsDictionary.PrivatePilot do
   end
 
   def check!(seats) do
-    true = Enum.map(seats, & &1.slug) == @names
-    :ok = SeatBinding.validate_members(Enum.map(seats, & &1.binding))
+    case Enum.map(seats, & &1.slug) do
+      ["generic-editor"] ->
+        true = SeatBinding.valid?(hd(seats).binding)
+
+      @names ->
+        :ok = SeatBinding.validate_members(Enum.map(seats, & &1.binding))
+
+      all ->
+        true = all == @names ++ ["generic-editor"]
+        {panel, [control]} = Enum.split(seats, 5)
+        :ok = check!(panel)
+        :ok = check!([control])
+    end
 
     for s <- seats do
       true = PanelDossiers.fetch(s.slug) == {:ok, s.dossier}

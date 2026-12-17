@@ -36,17 +36,26 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     end
 
     budget = if is_function(available, 0), do: available, else: fn -> available end
-    execute(plan, reader, adapter, budget, "mock-verified-" <> plan.id)
+    execute(plan, reader, adapter, budget, "mock-verified-v24-" <> plan.id)
   end
 
   # No CLI or page invokes this function. Global admission must include other
   # partitions, setup, cleanup and concurrent reservations on every check.
-  def authorized(plan, reader, context, %{
-        approved_packet: hash,
-        approved_requests: requests,
-        day: day,
-        remaining_ms: remaining
-      }) do
+  def authorized(plan, reader, context, approval),
+    do: authorized(plan, reader, context, approval, nil)
+
+  def authorized(
+        plan,
+        reader,
+        context,
+        %{
+          approved_packet: hash,
+          approved_requests: requests,
+          day: day,
+          remaining_ms: remaining
+        },
+        job
+      ) do
     private!()
     false = Repo.in_transaction?()
     [] = Endpoint.req_options()
@@ -70,16 +79,37 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     end
 
     word = plan.frozen.packet["target"]["word"]
-    panel = panel_key(word)
-    :ok = stage_ready!(word)
+
+    panel =
+      if job do
+        true = job == job_key(plan)
+        job
+      else
+        :ok = stage_ready!(word)
+        panel_key(word)
+      end
+
     execute(plan, reader, adapter, available, panel)
   end
 
-  def panel_key("nepotism"), do: @key
+  def job_key(plan) do
+    word = plan.frozen.packet["target"]["word"]
+
+    case Enum.map(plan.seats, & &1.slug) do
+      ["generic-editor"] ->
+        "control-v25-" <> word <> "-" <> plan.frozen.hash
+
+      names ->
+        true = names == PrivatePilot.names() ++ ["generic-editor"]
+        "matched-v25-" <> word <> "-" <> plan.id
+    end
+  end
+
+  def panel_key("nepotism"), do: @key <> "-v24"
 
   def panel_key(word) do
     true = word in DevilsDictionary.PrivatePanel.pilot()
-    "private-" <> word <> "-4b1"
+    "private-" <> word <> "-4b1-v24"
   end
 
   def stage_ready!(word) do
@@ -95,7 +125,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       [[true]] =
         Repo.query!(
           "SELECT EXISTS (SELECT 1 FROM pilot_events WHERE panel=$1 AND event='review-pass')",
-          ["stage-" <> to_string(gate)]
+          ["stage-v24-" <> to_string(gate)]
         ).rows
     end
 
@@ -124,7 +154,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     true = pass?(ratings)
 
     1 =
-      record("stage-" <> to_string(n), "review-pass", %{
+      record("stage-v24-" <> to_string(n), "review-pass", %{
         reviewer: "AI-assisted private evaluation",
         ratings: ratings
       })
@@ -159,10 +189,12 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     inserted
   end
 
-  def verify!(panel) do
+  def verify!(panel), do: verify!(panel, PrivatePilot.names())
+
+  defp verify!(panel, names) do
     expected =
       ["claimed", "complete"] ++
-        for slug <- PrivatePilot.names(),
+        for slug <- names,
             prefix <- ~w(started receipt validated),
             do: prefix <> "-" <> slug
 
@@ -178,7 +210,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     reserve = Endpoint.reservation_ms()
 
     cond do
-      not funded?(available.(), reserve * 5) ->
+      not funded?(available.(), reserve * length(plan.seats)) ->
         {:error, :budget}
 
       record(panel, "claimed", %{
@@ -188,7 +220,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         candidate_ids: Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"]),
         excluded:
           Enum.map(plan.frozen.packet["omitted"], &Map.take(&1, ["candidate_id", "reason"])),
-        reserved_ms: reserve * 5
+        reserved_ms: reserve * length(plan.seats)
       }) == 0 ->
         {:error, :duplicate}
 
@@ -205,7 +237,11 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     ballots =
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
-        unless funded?(available.(), reserve * (5 - index)), do: throw(:budget)
+
+        if String.starts_with?(panel, "matched-v25-") and
+             File.exists?("/Volumes/LLM Models/dictionary/private/STOP-V25"), do: throw(:stale)
+
+        unless funded?(available.(), reserve * (length(plan.seats) - index)), do: throw(:budget)
         key = panel <> ":" <> seat.slug
 
         options = [
@@ -280,6 +316,11 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
           1 =
             record(panel, "validated-" <> seat.slug, %{
               decision: ballot.decision,
+              abstention_code:
+                if(seat.config.output_contract_version == "evidence-selection-v21",
+                  do: ballot.notes["abstention_reason"]
+                ),
+              note_hashes: Map.new(ballot.notes, fn {k, v} -> {k, Digest.sha256(v)} end),
               votes:
                 Enum.map(ballot.votes, fn v ->
                   Map.put(
@@ -294,24 +335,32 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         end
       end
 
-    current!(plan, reader)
+    inv = current!(plan, reader)
 
     if Enum.any?(ballots, &(&1.decision == :refused)) do
       1 = record(panel, "stopped", %{reason: :invalid})
       {:incomplete, %{ballots: ballots}}
     else
-      counts =
-        for item <- plan.frozen.packet["candidates"], into: %{} do
-          {item["candidate_id"],
-           Enum.count(ballots, fn b ->
-             Enum.any?(b.votes, &(&1.id == item["candidate_id"] and &1.decision == :yes))
-           end)}
+      at = DateTime.utc_now()
+      {controls, panel_votes} = Enum.split_with(ballots, &(&1.persona == "generic-editor"))
+      ids = Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
+
+      result =
+        case panel_votes do
+          [] -> %{}
+          votes -> edition(inv.items, ids, votes, at, 4)
         end
 
-      selected = for {id, n} <- counts, n >= 4, do: id
-      1 = record(panel, "complete", %{counts: counts, selected: selected})
-      :ok = verify!(panel)
-      {:ok, %{counts: counts, selected: selected, ballots: ballots}}
+      result =
+        case controls do
+          [] -> result
+          [one] -> Map.put(result, :control, edition(inv.items, ids, [one], at, 1))
+        end
+        |> Map.put(:evaluated_at, DateTime.to_iso8601(at))
+
+      1 = record(panel, "complete", result)
+      :ok = verify!(panel, Enum.map(plan.seats, & &1.slug))
+      {:ok, Map.put(result, :ballots, ballots)}
     end
   catch
     kind, reason ->
@@ -322,6 +371,157 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
 
       record(panel, "stopped", %{reason: code})
       {:error, code}
+  end
+
+  # A use example belongs to one source revision, never just to a spelling.
+  def paired?(
+        %{
+          "revision" => %{"table" => "sense_revisions", "id" => id},
+          "source" => source,
+          "meaning_ids" => ids
+        },
+        %{
+          "revision" => %{"table" => "sense_revisions", "id" => id},
+          "source" => source,
+          "meaning_ids" => ids
+        }
+      )
+      when is_integer(id) and is_list(ids) and ids != [], do: true
+
+  def paired?(_, _), do: false
+
+  def sentence?(item) do
+    text = get_in(item, ["spans", Access.at(0), "text"]) || ""
+
+    not String.contains?(text, ["...", "…"]) and length(String.split(text)) >= 5 and
+      Regex.match?(~r/[.!?]["’”']?$/u, String.trim(text))
+  end
+
+  def edition(items, ids, ballots, now, threshold)
+      when {length(ballots), threshold} in [{1, 1}, {5, 4}] do
+    counts =
+      Map.new(ids, fn id ->
+        {id,
+         Enum.count(ballots, fn b ->
+           Enum.any?(b.votes, &(&1.id == id and &1.decision == :yes))
+         end)}
+      end)
+
+    ranking = rank(counts, ballots)
+
+    Map.merge(highlights(items, ranking, counts, now, threshold), %{
+      counts: counts,
+      ranking: ranking
+    })
+  end
+
+  def highlights(items, ranking, counts, now), do: highlights(items, ranking, counts, now, 4)
+
+  defp highlights(items, ranking, counts, now, threshold) do
+    by_id = Map.new(items, &{&1["candidate_id"], &1})
+
+    approved = for id <- ranking, Map.fetch!(counts, id) >= threshold, do: Map.fetch!(by_id, id)
+    examples = Enum.filter(approved, &(role(&1, now) == :example))
+    # Cohort inventory is in reader priority order, independent of candidate IDs.
+    priority = items |> Enum.with_index() |> Map.new(fn {i, n} -> {i["candidate_id"], n} end)
+
+    ordered =
+      Enum.sort_by(ranking, fn id ->
+        item = Map.fetch!(by_id, id)
+
+        case role(item, now) do
+          :definition ->
+            matched = Enum.filter(examples, &paired?(item, &1))
+
+            {0,
+             cond do
+               Enum.any?(matched, &sentence?/1) -> 0
+               true -> 1
+             end, priority[id]}
+
+          :example ->
+            {1, if(sentence?(item), do: 0, else: 1),
+             if(item["kind"] == "example", do: 0, else: 1)}
+
+          _ ->
+            {2, 0, 0}
+        end
+      end)
+
+    {slots, reasons} =
+      Enum.reduce(ordered, {%{}, %{}}, fn id, {slots, why} ->
+        item = Map.fetch!(by_id, id)
+        role = role(item, now)
+
+        cond do
+          Map.fetch!(counts, id) < threshold ->
+            {slots, Map.put(why, id, "below consensus")}
+
+          is_binary(role) ->
+            {slots, Map.put(why, id, role)}
+
+          role == :example and not paired?(by_id[slots[:definition]], item) ->
+            {slots, Map.put(why, id, "no matching selected sense")}
+
+          Map.has_key?(slots, role) ->
+            {slots, Map.put(why, id, "lower ranked " <> Atom.to_string(role))}
+
+          true ->
+            {Map.put(slots, role, id), Map.put(why, id, "selected " <> Atom.to_string(role))}
+        end
+      end)
+
+    %{
+      selected:
+        for(role <- [:definition, :example, :news], Map.has_key?(slots, role), do: slots[role]),
+      reasons: reasons
+    }
+  end
+
+  defp role(%{"kind" => "definition", "source" => s}, _) when s in ~w(wordnet wiktionary),
+    do: :definition
+
+  defp role(%{"kind" => "example", "source" => "wordnet", "pilot_role" => "wordnet_usage"}, _),
+    do: :example
+
+  defp role(%{"kind" => "example", "source" => "wiktionary"}, _), do: :example
+
+  defp role(%{"kind" => "quotation", "source" => "wiktionary", "pilot_role" => "dated_usage"}, _),
+    do: :example
+
+  defp role(%{"kind" => "quotation"}, _), do: "quotation outside current news"
+
+  defp role(%{"kind" => "news", "source" => "guardian"} = item, now) do
+    with author when is_binary(author) <- item["attribution"],
+         true <- String.trim(author) != "",
+         date when is_binary(date) <- item["published_at"],
+         {:ok, published, _} <- DateTime.from_iso8601(date),
+         expiry when is_binary(expiry) <- item["expires_at"],
+         {:ok, expires, _} <- DateTime.from_iso8601(expiry),
+         true <- DateTime.compare(expires, now) == :gt,
+         true <- DateTime.compare(published, now) != :gt,
+         true <- DateTime.compare(published, DateTime.add(now, -30, :day)) != :lt do
+      :news
+    else
+      _ -> "missing attribution or outside news window"
+    end
+  end
+
+  defp role(%{"source" => "johnson"}, _), do: "historical gloss"
+  defp role(%{"source" => "urban-dictionary"}, _), do: "unverified contribution"
+  defp role(_, _), do: "unsupported source or genre"
+
+  def current_news?(item, now), do: role(item, now) == :news
+
+  def rank(counts, ballots) do
+    Enum.sort_by(Map.keys(counts), fn id ->
+      score =
+        for b <- ballots, v <- b.votes, v.id == id, reduce: 0 do
+          sum -> sum + Map.get(v, :score, 0)
+        end
+
+      {-counts[id], -score, id}
+    end)
   end
 
   defp current!(plan, reader) do
@@ -346,7 +546,16 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
 
     rows = Enum.map(review.selected, &Map.take(&1, @fields))
     decision = if rows == [], do: :abstained, else: :accepted
-    output = %{"decision" => if(rows == [], do: "abstain", else: "select"), "selected" => rows}
+    notes = Map.get(review, :notes, %{})
+
+    output =
+      Map.merge(notes, %{
+        "decision" => if(rows == [], do: "abstain", else: "select"),
+        "selected" => rows
+      })
+
+    graded = seat.config.output_contract_version == "evidence-selection-v22"
+    output = if graded, do: Map.get(review, :assessments), else: output
 
     unless r.state == :completed and r.outcome == decision and r.request_key == key and
              r.transport_retries == 0 and
@@ -354,40 +563,59 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
              r.prompt_sha256 == binding.prompt and
              r.model_config_id == seat.config.id and
              length(Enum.uniq_by(rows, & &1["candidate_id"])) == length(rows) and
-             match?(
-               {:ok, _},
-               EvidenceSelection.validate_contract(
-                 output,
-                 frozen,
-                 inv,
-                 DateTime.utc_now(),
-                 seat.config.output_contract_version
-               )
-             ),
+             is_map(output),
            do: throw(:invalid)
+
+    case EvidenceSelection.validate_contract(
+           output,
+           frozen,
+           inv,
+           DateTime.utc_now(),
+           seat.config.output_contract_version
+         ) do
+      {:ok, checked} when not graded or checked == review.selected -> :ok
+      _ -> throw(:invalid)
+    end
 
     votes =
       for item <- frozen.packet["candidates"] do
-        case Enum.find(rows, &(&1["candidate_id"] == item["candidate_id"])) do
-          nil ->
-            %{
-              id: item["candidate_id"],
-              decision: if(rows == [], do: :abstain, else: :unselected),
-              reason: nil
-            }
+        if graded do
+          entry = output[item["candidate_id"]]
+          code = entry["verdict"]
+          {vote, score} = EvidenceSelection.rating(code)
 
-          row ->
-            %{
-              id: row["candidate_id"],
-              decision: :yes,
-              meaning: row["meaning_id"],
-              evidence_ids: row["evidence_ids"],
-              relation: row["relation"],
-              reason: row["reason"]
-            }
+          %{
+            id: item["candidate_id"],
+            decision: vote,
+            score: score,
+            code: code,
+            reason: code,
+            meaning: entry["meaning_id"],
+            evidence_ids: Enum.map(item["spans"], & &1["evidence_id"]),
+            relation: "literal"
+          }
+        else
+          case Enum.find(rows, &(&1["candidate_id"] == item["candidate_id"])) do
+            nil ->
+              %{
+                id: item["candidate_id"],
+                decision: if(rows == [], do: :abstain, else: :unselected),
+                reason: nil
+              }
+
+            row ->
+              %{
+                id: row["candidate_id"],
+                decision: :yes,
+                meaning: row["meaning_id"],
+                evidence_ids: row["evidence_ids"],
+                relation: row["relation"],
+                reason: row["reason"]
+              }
+          end
         end
       end
 
-    %{persona: seat.slug, attempt_id: id, decision: decision, votes: votes}
+    %{persona: seat.slug, attempt_id: id, decision: decision, votes: votes, notes: notes}
   end
 end

@@ -6,6 +6,31 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   alias DevilsDictionary.Curation.Runtime.EvidencePacket
   alias DevilsDictionary.Curation.FactCoverage
 
+  @abstention_codes ~w(no_relevant_sense insufficient_support redundant_only misleading_context no_candidates)
+
+  @ratings %{
+    "core_definition" => 3,
+    "useful_example" => 2,
+    "current_context" => 1,
+    "redundant" => 0,
+    "weak_support" => 0,
+    "off_topic" => 0,
+    "uncertain" => 0
+  }
+
+  def rating(code) do
+    score = Map.fetch!(@ratings, code)
+
+    decision =
+      cond do
+        score > 0 -> :yes
+        code == "uncertain" -> :abstain
+        true -> :no
+      end
+
+    {decision, score}
+  end
+
   def schema do
     %{
       "type" => "object",
@@ -62,6 +87,77 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
         candidates |> Enum.flat_map(& &1["spans"]) |> Enum.map(& &1["evidence_id"]) |> Enum.uniq()
       )
     end
+  end
+
+  def schema(input, "evidence-selection-v22") do
+    items = Map.get(input, :packet, input)["candidates"]
+
+    fields =
+      Map.new(items, fn c ->
+        {c["candidate_id"],
+         %{
+           "type" => "object",
+           "additionalProperties" => false,
+           "required" => ~w(meaning_id verdict),
+           "properties" => %{
+             "meaning_id" => %{"enum" => c["meaning_ids"]},
+             "verdict" => %{"enum" => Enum.sort(Map.keys(@ratings))}
+           }
+         }}
+      end)
+
+    %{
+      "type" => "object",
+      "additionalProperties" => false,
+      "required" => Enum.map(items, & &1["candidate_id"]),
+      "properties" => fields
+    }
+  end
+
+  def schema(input, "evidence-selection-v21") do
+    packet = Map.get(input, :packet, input)
+    base = schema(packet, "evidence-selection-v14")
+
+    codes =
+      if packet["candidates"] == [],
+        do: ["no_candidates"],
+        else: List.delete(@abstention_codes, "no_candidates")
+
+    add_code = fn branch ->
+      branch
+      |> update_in(["required"], &(&1 ++ ["abstention_reason"]))
+      |> put_in(["properties", "abstention_reason"], %{"type" => "string", "enum" => codes})
+    end
+
+    case base do
+      %{"oneOf" => [yes, no]} -> %{"oneOf" => [yes, add_code.(no)]}
+      no -> add_code.(no)
+    end
+  end
+
+  # Private panel v20. Require an editorial reason on either path. A news
+  # assessment is separate from endorsement and cannot contribute a vote.
+  def schema(input, "evidence-selection-v20") do
+    packet = Map.get(input, :packet, input)
+    base = schema(packet, "evidence-selection-v14")
+    names = note_fields(packet)
+
+    branches =
+      for branch <- Map.get(base, "oneOf", [base]) do
+        [decision] = branch["properties"]["decision"]["enum"]
+
+        Enum.reduce(names.(decision), branch, fn key, acc ->
+          acc
+          |> update_in(["required"], &(&1 ++ [key]))
+          |> put_in(["properties", key], %{
+            "type" => "string",
+            "minLength" => 16,
+            "maxLength" => 200
+          })
+        end)
+      end
+
+    if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
   def schema(packet, "evidence-selection-v14"), do: schema(packet, "evidence-selection-v13")
@@ -321,6 +417,46 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, "evidence-selection-v13"),
     do: guide_messages(messages, "evidence-selection-v11")
 
+  def guide_messages([system, user], "evidence-selection-v22") do
+    guidance = """
+    Judge EVERY record on its own merits for a dictionary reader, through your editorial lens. Use the candidate ID as key, its closest supplied meaning_id and one verdict. Your judgment covers the whole cited record. There is no quota.
+    Endorse a reliable plain gloss as core_definition, a distinct illustration of usage as useful_example, or a dated, attributable contemporary application as current_context. A satirical lead does not replace a literal definition. Check the date and genre of news. Opinion illustrates usage, never proves allegations.
+    Reject with redundant if nothing is added, weak_support for unsupported claims or unreliable origins, off_topic for the wrong subject. Abstain with uncertain only if you cannot decide for this record. Judge each even when another record fails.
+    """
+
+    [%{system | content: system.content <> "\n" <> guidance}, user]
+  end
+
+  def guide_messages([system, user], "evidence-selection-v21") do
+    guidance = """
+    Select 1–3 distinct useful records. Prefer one reliable plain definition alongside the fixed satire. Use your lens to judge examples. For news, check date, genre and attribution. A recent opinion can illustrate usage without proving an allegation. Select it only if it adds a distinct example. Avoid unsupported crowd etymology.
+    For each choice cite exact supplied IDs and explain its value in one short sentence ending with a period. No extra fields.
+    Only if nothing helps, abstain with selected [] and one abstention_reason code. Choose no_relevant_sense for wrong meanings, insufficient_support for weak evidence, redundant_only for duplicates of the lead, misleading_context for misleading examples, no_candidates for an empty packet.
+    """
+
+    [%{system | content: system.content <> "\n" <> guidance}, user]
+  end
+
+  def guide_messages([system, user], "evidence-selection-v20") do
+    packet = Jason.decode!(user.content)
+    news = for item <- packet["candidates"], item["kind"] == "news", do: item["candidate_id"]
+
+    review =
+      if news == [],
+        do: "",
+        else: """
+        Assess the news candidates #{Enum.join(news, ", ")}. In news_review give the specific reason to include or omit recent coverage. Use publication date, attribution, genre and relevance to this sense. Recent commentary can illustrate contemporary usage, not establish guilt or prove a poll. If it earns a place, select its ID as well. Never include a record merely for recency.
+        """
+
+    guidance = """
+    Edit a dictionary page for a reader. Apply your lens to priorities, not as a veto on clear definitions. A fixed satirical lead is not a literal gloss. First look for one dependable plain definition that clarifies the meaning. Then look for distinct applications that add understanding today. Choose up to three useful records independently. Do not duplicate glosses. Do not use a crowd submission to establish an origin. Keep allegations separate from facts and mark analogies.
+    #{review}
+    For every selection write one specific sentence explaining the benefit to this reader, under 150 characters ending in a period. Use exact evidence IDs and only supplied facts. If none qualifies, abstain with an empty list and an abstention_reason stating the strongest available option and what it lacks. Every explanation must be a complete sentence ending in a period.
+    """
+
+    [%{system | content: system.content <> "\n" <> guidance}, user]
+  end
+
   def guide_messages(messages, "evidence-selection-v14"),
     do: guide_messages(messages, "evidence-selection-v11")
 
@@ -401,7 +537,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, contract)
-      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19) do
+      when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 evidence-selection-v20 evidence-selection-v21 evidence-selection-v22) do
     cond do
       response["done"] != true -> ["generation_not_done"]
       response["done_reason"] == "length" -> ["output_limit"]
@@ -437,6 +573,122 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   @doc "Contract-aware structural diagnostics; no generated text and no semantic verdict."
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v22") do
+    items = frozen.packet["candidates"]
+
+    cond do
+      EvidencePacket.verify(frozen, inventory, now) != :ok ->
+        ["packet_stale"]
+
+      not is_map(output) ->
+        ["output_shape"]
+
+      Enum.sort(Map.keys(output)) != Enum.sort(Enum.map(items, & &1["candidate_id"])) ->
+        ["candidate_coverage"]
+
+      true ->
+        Enum.with_index(items, 1)
+        |> Enum.flat_map(fn {item, i} ->
+          row = output[item["candidate_id"]]
+
+          cond do
+            not is_map(row) or Enum.sort(Map.keys(row)) != ~w(meaning_id verdict) ->
+              ["assessment_shape_#{i}"]
+
+            row["meaning_id"] not in item["meaning_ids"] ->
+              ["meaning_mismatch_#{i}"]
+
+            not Map.has_key?(@ratings, row["verdict"]) ->
+              ["invalid_verdict_#{i}"]
+
+            true ->
+              []
+          end
+        end)
+    end
+  end
+
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v21") do
+    cond do
+      not is_map(output) ->
+        ["output_shape"]
+
+      output["decision"] not in ["select", "abstain"] ->
+        ["invalid_decision"]
+
+      not is_list(output["selected"]) ->
+        ["selected_not_array"]
+
+      Map.has_key?(output, "news_review") ->
+        ["unexpected_news_review"]
+
+      output["decision"] == "select" and Map.has_key?(output, "abstention_reason") ->
+        ["unexpected_abstention_reason"]
+
+      output["decision"] == "abstain" ->
+        code = output["abstention_reason"]
+
+        cond do
+          output["selected"] != [] ->
+            ["abstention_has_selections"]
+
+          not Map.has_key?(output, "abstention_reason") ->
+            ["missing_abstention_reason"]
+
+          not is_binary(code) ->
+            ["abstention_reason_type"]
+
+          String.trim(code) == "" ->
+            ["blank_abstention_reason"]
+
+          code not in @abstention_codes ->
+            ["unknown_abstention_code"]
+
+          code == "no_candidates" != (frozen.packet["candidates"] == []) ->
+            ["abstention_packet_mismatch"]
+
+          true ->
+            diagnostics(
+              Map.delete(output, "abstention_reason"),
+              frozen,
+              inventory,
+              now,
+              "evidence-selection-v17"
+            )
+        end
+
+      true ->
+        diagnostics(output, frozen, inventory, now, "evidence-selection-v17")
+    end
+  end
+
+  def diagnostics(output, frozen, inventory, now, "evidence-selection-v20") do
+    if is_map(output) do
+      required = note_fields(frozen.packet).(output["decision"])
+      notes = Map.take(output, ~w(abstention_reason news_review))
+      errors = for key <- required, not valid_note?(notes[key]), do: "invalid_" <> key
+
+      cond do
+        errors != [] ->
+          errors
+
+        map_size(notes) != length(required) ->
+          ["unexpected_note"]
+
+        true ->
+          diagnostics(
+            Map.drop(output, required),
+            frozen,
+            inventory,
+            now,
+            "evidence-selection-v17"
+          )
+      end
+    else
+      ["output_shape"]
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, "evidence-selection-v19") do
     case diagnostics(output, frozen, inventory, now, "evidence-selection-v17") do
       [] -> FactCoverage.citation_checks(output["selected"], frozen)
@@ -497,6 +749,66 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
       codes ->
         codes
+    end
+  end
+
+  defp note_fields(packet) do
+    news =
+      if Enum.any?(packet["candidates"], &(&1["kind"] == "news")), do: ["news_review"], else: []
+
+    fn
+      "abstain" -> ["abstention_reason" | news]
+      _ -> news
+    end
+  end
+
+  defp valid_note?(v) when is_binary(v),
+    do:
+      String.length(String.trim(v)) in 16..200 and length(String.split(v)) >= 4 and
+        complete_reason?(v)
+
+  defp valid_note?(_), do: false
+
+  def validate_contract(output, frozen, inventory, now, "evidence-selection-v22" = contract) do
+    if diagnostics(output, frozen, inventory, now, contract) == [] do
+      rows =
+        for c <- frozen.packet["candidates"],
+            r = output[c["candidate_id"]],
+            elem(rating(r["verdict"]), 0) == :yes do
+          %{
+            "candidate_id" => c["candidate_id"],
+            "meaning_id" => r["meaning_id"],
+            "evidence_ids" => Enum.map(c["spans"], & &1["evidence_id"]),
+            "reason" => r["verdict"],
+            "relation" => "literal"
+          }
+        end
+
+      validate(
+        %{"selected" => rows, "decision" => if(rows == [], do: "abstain", else: "select")},
+        frozen,
+        inventory,
+        now
+      )
+    else
+      {:error, :invalid_selection}
+    end
+  end
+
+  def validate_contract(output, frozen, inventory, now, version)
+      when version in ~w(evidence-selection-v20 evidence-selection-v21) do
+    case diagnostics(output, frozen, inventory, now, version) do
+      [] ->
+        validate_contract(
+          Map.drop(output, ~w(abstention_reason news_review)),
+          frozen,
+          inventory,
+          now,
+          "evidence-selection-v17"
+        )
+
+      _ ->
+        {:error, :invalid_selection}
     end
   end
 

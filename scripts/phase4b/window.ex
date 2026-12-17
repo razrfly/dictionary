@@ -45,14 +45,20 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
   defp elapsed(t), do: System.monotonic_time(:millisecond) - t
 
+  def receipt_path(hash, requests) do
+    true = Enum.all?([hash, requests], &Regex.match?(~r/^[0-9a-f]{64}$/, &1))
+    Path.join(@root, "pilot-v24-" <> hash <> "-" <> requests <> ".json")
+  end
+
   def verify!(reader, seats, context, word, hash, requests) do
     :test = Mix.env()
     "p4b1prep" = System.fetch_env!("MIX_TEST_PARTITION")
     true = Regex.match?(~r/^[0-9a-f]{64}$/, hash)
-    receipt = File.read!(Path.join(@root, "4b1-" <> hash <> ".json")) |> Jason.decode!()
+    receipt = File.read!(receipt_path(hash, requests)) |> Jason.decode!()
     ^requests = receipt["requests"]
     {:ok, time, 0} = DateTime.from_iso8601(receipt["frozen_at"])
-    true = DateTime.diff(DateTime.utc_now(), time) in 0..900
+    {:ok, checked, 0} = DateTime.from_iso8601(receipt["verified_at"])
+    true = DateTime.diff(DateTime.utc_now(), checked) in 0..900
     plan = PrivatePilot.freeze!(reader.(), seats, context, time)
     ^word = plan.frozen.packet["target"]["word"]
     ^hash = plan.frozen.hash
@@ -68,6 +74,21 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     plan = verify!(reader, seats, context, word, hash, requests)
     :ok = Runner.stage_ready!(word)
     panel = Runner.panel_key(word)
+    serve!(reader, plan, context, panel, nil)
+  end
+
+  def matched!(reader, plan, context) do
+    :test = Mix.env()
+    "p4b1prep" = System.fetch_env!("MIX_TEST_PARTITION")
+    key = Runner.job_key(plan)
+    serve!(reader, plan, context, key, key)
+  end
+
+  defp serve!(reader, plan, context, panel, job) do
+    seats = plan.seats
+    hash = plan.frozen.hash
+    word = plan.frozen.packet["target"]["word"]
+    requests = Digest.term(plan.bindings)
     [[0]] = Repo.query!("SELECT count(*) FROM pilot_events WHERE panel=$1", [panel]).rows
 
     [[0]] =
@@ -82,7 +103,11 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
     day = Date.utc_today()
     %{"day" => date, "remaining_ms" => remaining} = budget!()
-    true = date == Date.to_iso8601(day) and remaining >= 655_000
+
+    true =
+      date == Date.to_iso8601(day) and
+        remaining >= 30_000 + length(seats) * Endpoint.reservation_ms()
+
     true = DateTime.diff(DateTime.new!(Date.add(day, 1), ~T[00:00:00]), DateTime.utc_now()) > 1800
     Application.delete_env(:devils_dictionary, :curation_runtime)
     Application.delete_env(:devils_dictionary, :curation_runtime_req_options)
@@ -102,7 +127,9 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     {:ok, _} = Gateway.pause("Private pilot readiness", @opts)
     # Preserve the closed, zero-dispatch startup failure. The database claim
     # remains unique by word, even if a different packet has been frozen.
-    base = Path.join(@root, "pilot-" <> word <> "-" <> hash)
+    base =
+      Path.join(@root, if(job, do: "pilot-" <> job, else: "pilot-v24-" <> word <> "-" <> hash))
+
     t = System.monotonic_time(:millisecond)
 
     write!(base <> "-start.json", %{
@@ -133,12 +160,18 @@ defmodule DevilsDictionary.PrivatePilot.Window do
         max(0, remaining - elapsed(t) - 30000)
       end
 
-      Runner.authorized(plan, reader, context, %{
-        approved_packet: hash,
-        approved_requests: requests,
-        day: day,
-        remaining_ms: available
-      })
+      Runner.authorized(
+        plan,
+        reader,
+        context,
+        %{
+          approved_packet: hash,
+          approved_requests: requests,
+          day: day,
+          remaining_ms: available
+        },
+        job
+      )
     after
       {:ok, _} = ServiceProcess.stop(@opts)
       {:ok, _} = Gateway.pause("Private pilot ended", @opts)
