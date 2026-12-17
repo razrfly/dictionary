@@ -16,7 +16,9 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
 
   def read!(word), do: read!(word, :original)
 
-  def read!(word, mode) do
+  def read!(word, mode), do: elem(with_lead!(word, mode), 0)
+
+  def with_lead!(word, mode) do
     true = word in words() and (mode == :rich or word in tl(words()))
     old = Repo.put_dynamic_repo(Corpus)
 
@@ -111,7 +113,7 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
           ids = Enum.uniq(Enum.flat_map(items, & &1["meaning_ids"]))
           true = length(items) == length(Enum.uniq_by(items, & &1["candidate_id"]))
 
-          %{
+          inventory = %{
             target: %{
               "word" => word,
               "language" => "en",
@@ -132,6 +134,8 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
                 %{"meaning_id" => id, "label" => label}
               end)
           }
+
+          {inventory, lead}
         end)
 
       inv
