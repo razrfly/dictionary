@@ -1,4 +1,4 @@
-# --compact336-v5-check freezes only. --compact336-v5-run is exclusive to stage one.
+# --compact336-v6-check freezes only. --compact336-v6-run is exclusive to stage one.
 for f <-
       ~w(../phase5a/offline.ex ../phase5a/fresh.ex ../phase5a/panel.ex pilot.ex runner.ex cohort.ex window.ex worker.ex),
     do: Code.require_file(f, __DIR__)
@@ -11,7 +11,7 @@ alias DevilsDictionary.Registry.SenseRevision
 :test = Mix.env()
 alias DevilsDictionary.PrivatePilot.{Window, Cohort}
 
-pilot336 = System.argv() in [["--compact336-v5-check"], ["--compact336-v5-run"]]
+pilot336 = System.argv() in [["--compact336-v6-check"], ["--compact336-v6-run"]]
 
 if pilot336 do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -22,7 +22,7 @@ end
 word =
   case System.argv() do
     [mode]
-    when mode in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain --proof-v25) ->
+    when mode in ~w(--compact336-v6-run --compact336-v6-check --scan-v25 --drain --proof-v25) ->
       "nepotism"
 
     [op, w] when op in ~w(--plan --control-check --control --matched-check --compare) ->
@@ -152,7 +152,7 @@ configs =
 
     panel = PrivatePilot.bind!(%{user: user}, local)
 
-    if hd(System.argv() ++ [""]) in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain --proof-v25 --control-check --control --matched-check --compare) do
+    if hd(System.argv() ++ [""]) in ~w(--compact336-v6-run --compact336-v6-check --scan-v25 --drain --proof-v25 --control-check --control --matched-check --compare) do
       attrs =
         hd(local)
         |> Map.from_struct()
@@ -204,7 +204,7 @@ context = [
 reader = if word == "nepotism", do: reader, else: fn -> Cohort.read!(word) end
 
 case System.argv() do
-  [mode] when mode in ~w(--compact336-v5-run --compact336-v5-check) ->
+  [mode] when mode in ~w(--compact336-v6-run --compact336-v6-check) ->
     PrivatePilot.Stage336.start!(mode, seats, context)
 
   ["--proof-v25"] ->
@@ -282,7 +282,7 @@ case System.argv() do
   ["--compare", ^word] ->
     IO.puts(Jason.encode!(PrivatePilot.Worker.compare!(word, seats)))
 
-  [mode] when mode in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain) ->
+  [mode] when mode in ~w(--compact336-v6-run --compact336-v6-check --scan-v25 --drain) ->
     PrivatePilot.Worker.cycle!(seats, context, mode)
 
   [op, ^word] when op in ~w(--control-check --control --matched-check) ->

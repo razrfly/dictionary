@@ -2,7 +2,7 @@ for f <-
       ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker phase4b/journal phase4b/ratings phase4b/browser),
     do: Code.require_file("../#{f}.ex", __DIR__)
 
-archive = System.argv() in [["--v5"], ["--v3"], ["--v4"], ["--v5-cache"]]
+archive = System.argv() in [["--v6"], ["--v5"], ["--v3"], ["--v4"], ["--v6-cache"]]
 
 if archive do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -44,13 +44,14 @@ for {name, db} <- [
 end
 
 case System.argv() do
-  ["--v5-cache"] ->
+  ["--v6-cache"] ->
     DevilsDictionary.PrivatePilot.Stage336.cache!()
 
-  [mode] when mode in ~w(--v3 --v4 --v5) ->
+  [mode] when mode in ~w(--v3 --v4 --v5 --v6) ->
     {port, version} =
       Map.fetch!(
         %{
+          "--v6" => {4601, "pilot-v6"},
           "--v5" => {4600, "pilot-v5"},
           "--v4" => {4599, "pilot-v4"},
           "--v3" => {4598, "pilot-v3"}

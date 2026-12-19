@@ -84,7 +84,10 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
 
     panel =
       if job do
-        true = job == job_key(plan)
+        true =
+          job ==
+            comparison_key!(plan, if(job == "private-336-nepotism-v6", do: :v6, else: :default))
+
         job
       else
         :ok = stage_ready!(word)
@@ -113,6 +116,32 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         true = names == PrivatePilot.names() ++ ["generic-editor"]
         "matched-v25-" <> word <> "-" <> plan.id
     end
+  end
+
+  # V6 is a new first-attempt namespace for the unchanged V5 protocol.
+  def comparison_key!(plan, :default), do: job_key(plan)
+
+  def comparison_key!(plan, :v6) do
+    "private-336-nepotism-v5" = job_key(plan)
+
+    [[prior]] =
+      Repo.query!("SELECT data FROM pilot_events WHERE panel=$1 AND event=$2", [
+        "private-336-nepotism-v5",
+        "claimed"
+      ]).rows
+
+    true = same_inputs?(plan, prior)
+    "private-336-nepotism-v6"
+  end
+
+  def same_inputs?(plan, prior) do
+    fields = ~w(persona binding config dossier model)
+    pins = plan.bindings |> Jason.encode!() |> Jason.decode!()
+
+    prior["packet"] == "e9bcca74e0e3d710739927730abccd0b55037726d4231e1b0bb3e12fdfc3621b" and
+      prior["identity"] == plan.id and
+      prior["candidate_ids"] == Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"]) and
+      Enum.map(prior["bindings"], &Map.take(&1, fields)) == Enum.map(pins, &Map.take(&1, fields))
   end
 
   def panel_key("nepotism"), do: @key <> "-v24"
@@ -254,7 +283,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
 
-        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2 private-336-nepotism-v3 private-336-nepotism-v4 private-336-nepotism-v5) and
+        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2 private-336-nepotism-v3 private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6) and
              File.exists?("/Volumes/LLM Models/dictionary/private/STOP-336"),
            do: throw(:stale)
 
@@ -365,13 +394,18 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
               ballot
             end
 
-          if panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5) do
+          if panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6) do
             true =
               PrivatePilot.Reasons.put!(
                 plan.frozen.hash,
                 seat.slug,
                 ballot.votes,
-                PrivatePilot.Reasons.socket(seat.config.output_contract_version)
+                PrivatePilot.Reasons.socket(
+                  if(panel == "private-336-nepotism-v6",
+                    do: "pilot-v6",
+                    else: seat.config.output_contract_version
+                  )
+                )
               )
           end
 

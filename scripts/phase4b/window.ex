@@ -77,10 +77,10 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     serve!(reader, plan, context, panel, nil)
   end
 
-  def matched!(reader, plan, context) do
+  def matched!(reader, plan, context, mode \\ :default) do
     :test = Mix.env()
     "p4b1prep" = System.fetch_env!("MIX_TEST_PARTITION")
-    key = Runner.job_key(plan)
+    key = Runner.comparison_key!(plan, mode)
     serve!(reader, plan, context, key, key)
   end
 
@@ -118,7 +118,9 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
     for s <- seats do
       expected =
-        if panel == "private-336-nepotism-v5", do: "qwen3.5:9b", else: "granite4.1:3b-q8_0"
+        if panel in ~w(private-336-nepotism-v5 private-336-nepotism-v6),
+          do: "qwen3.5:9b",
+          else: "granite4.1:3b-q8_0"
 
       ^expected = s.config.model_name
       :ok = Residency.memory_admit(s.config, :load, @opts)

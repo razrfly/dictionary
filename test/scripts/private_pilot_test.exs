@@ -735,6 +735,28 @@ defmodule DevilsDictionary.PrivatePilotTest do
     assert Jason.encode!(events()) =~ "missing_terminal_punctuation"
   end
 
+  test "V6 requires the exact V5 evidence, order and configuration pins", %{plan: plan} do
+    prior = %{
+      "identity" => plan.id,
+      "packet" => "e9bcca74e0e3d710739927730abccd0b55037726d4231e1b0bb3e12fdfc3621b",
+      "bindings" => Jason.decode!(Jason.encode!(plan.bindings)),
+      "candidate_ids" => Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
+    }
+
+    assert Runner.same_inputs?(plan, prior)
+
+    for field <- ~w(packet identity bindings candidate_ids) do
+      refute Runner.same_inputs?(plan, Map.put(prior, field, []))
+    end
+
+    refute Runner.same_inputs?(plan, Map.update!(prior, "candidate_ids", &Enum.reverse/1))
+
+    refute Runner.same_inputs?(
+             plan,
+             update_in(prior, ["bindings", Access.at(0), "config"], fn _ -> "changed" end)
+           )
+  end
+
   @tag contract: "pilot-v5"
   @tag :tmp_dir
   test "ranked response passes through the gateway with no raw prose in receipts", %{
