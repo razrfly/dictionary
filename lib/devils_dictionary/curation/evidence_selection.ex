@@ -160,7 +160,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
-  def schema(packet, "pilot-v2"), do: DevilsDictionary.Curation.CompactBallot.schema(packet)
+  def schema(packet, version) when version in ~w(pilot-v2 pilot-v3),
+    do: DevilsDictionary.Curation.CompactBallot.schema(packet)
 
   def schema(packet, "pilot-v1") do
     case schema(packet, "evidence-selection-v17") do
@@ -306,7 +307,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
-  def guide_messages(messages, "pilot-v2"),
+  def guide_messages(messages, version) when version in ~w(pilot-v2 pilot-v3),
     do: DevilsDictionary.Curation.CompactBallot.guide(messages)
 
   def guide_messages([system, user], "pilot-v1") do
@@ -571,7 +572,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
-  def completion_diagnostics(response, version) when version in ~w(pilot-v1 pilot-v2),
+  def completion_diagnostics(response, version) when version in ~w(pilot-v1 pilot-v2 pilot-v3),
     do: completion_diagnostics(response, "evidence-selection-v17")
 
   def completion_diagnostics(response, contract)
@@ -747,25 +748,38 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
-  def diagnostics(output, frozen, inventory, now, "pilot-v2") do
+  def diagnostics(output, frozen, inventory, now, version)
+      when version in ~w(pilot-v2 pilot-v3) do
     case DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
-      {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, "pilot-v1")
+      {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, expanded_contract(version))
       _ -> ["invalid_compact_ballot"]
     end
   end
 
-  def diagnostics(output, frozen, inventory, now, "pilot-v1") do
+  def diagnostics(output, frozen, inventory, now, version)
+      when version in ["pilot-v1", :expanded_v3] do
     case diagnostics(output, frozen, inventory, now) do
       [] ->
         rows = output["selected"]
 
         cond do
-          length(rows) > 6 -> ["selection_limit"]
-          not unique_candidates?(rows) -> ["duplicate_candidate"]
-          not codepoint_lengths?(rows) -> ["reason_codepoint_limit"]
-          not Enum.all?(rows, &complete_reason?(&1["reason"])) -> ["reason_incomplete"]
-          not quotes_supported?(rows, frozen) -> ["uncited_quotation"]
-          true -> []
+          length(rows) > 6 ->
+            ["selection_limit"]
+
+          not unique_candidates?(rows) ->
+            ["duplicate_candidate"]
+
+          not codepoint_lengths?(rows) ->
+            ["reason_codepoint_limit"]
+
+          version == "pilot-v1" and not Enum.all?(rows, &complete_reason?(&1["reason"])) ->
+            ["reason_incomplete"]
+
+          not quotes_supported?(rows, frozen) ->
+            ["uncited_quotation"]
+
+          true ->
+            []
         end
 
       codes ->
@@ -834,20 +848,22 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   defp valid_note?(_), do: false
 
-  def validate_contract(output, frozen, inventory, now, "pilot-v2") do
+  def validate_contract(output, frozen, inventory, now, version)
+      when version in ~w(pilot-v2 pilot-v3) do
     with {:ok, decoded} <- DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
-      validate_contract(decoded, frozen, inventory, now, "pilot-v1")
+      validate_contract(decoded, frozen, inventory, now, expanded_contract(version))
     end
   end
 
-  def validate_contract(output, frozen, inventory, now, "pilot-v1") do
+  def validate_contract(output, frozen, inventory, now, version)
+      when version in ["pilot-v1", :expanded_v3] do
     with {:ok, rows} <- validate(output, frozen, inventory, now),
          true <- length(rows) <= 6 and unique_candidates?(rows) and codepoint_lengths?(rows),
          true <-
            Enum.all?(
              rows,
              &(&1["candidate_id"] != inventory.target["fixed_lead_id"] and
-                 complete_reason?(&1["reason"]))
+                 (version == :expanded_v3 or complete_reason?(&1["reason"])))
            ),
          true <- quotes_supported?(rows, frozen) do
       {:ok, rows}
@@ -1007,6 +1023,15 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   defp codepoint_lengths?(rows),
     do: Enum.all?(rows, &(length(String.codepoints(&1["reason"])) in 1..200))
+
+  def expanded_contract("pilot-v2"), do: "pilot-v1"
+  def expanded_contract("pilot-v3"), do: :expanded_v3
+  def expanded_contract(version), do: version
+
+  def punctuation_flags("pilot-v3", reason),
+    do: if(complete_reason?(reason), do: [], else: ["missing_terminal_punctuation"])
+
+  def punctuation_flags(_, _), do: []
 
   defp complete_reason?(reason) do
     Regex.match?(~r/[.!?]["”’']?$/u, String.trim(reason))

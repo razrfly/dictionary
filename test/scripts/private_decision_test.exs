@@ -150,6 +150,26 @@ defmodule DevilsDictionary.PrivateDecisionTest do
       EvidenceSelection.validate_contract(ballot, c.f, c.inv, c.now, "pilot-v2")
     end
 
+    check3 = fn ballot ->
+      EvidenceSelection.validate_contract(ballot, c.f, c.inv, c.now, "pilot-v3")
+    end
+
+    bare = put_in(answer, ["C1", "why"], "A useful common meaning")
+    assert {:error, _} = check.(bare)
+    assert {:ok, [%{"reason" => "A useful common meaning"}]} = check3.(bare)
+    assert [] == EvidenceSelection.diagnostics(bare, c.f, c.inv, c.now, "pilot-v3")
+    assert [] == EvidenceSelection.punctuation_flags("pilot-v3", "A useful common meaning.")
+
+    assert {:error, _} =
+             EvidenceSelection.validate_contract(
+               bare,
+               c.f,
+               c.inv,
+               DateTime.add(c.now, 172_800),
+               "pilot-v3"
+             )
+
+    assert {:error, _} = check3.(put_in(bare, ["C1", "why"], "The “fabricated” claim"))
     assert {:ok, []} = check.(empty)
     assert {:ok, [row]} = check.(answer)
     first = hd(c.f.packet["candidates"])
@@ -166,6 +186,7 @@ defmodule DevilsDictionary.PrivateDecisionTest do
           put_in(answer, ["C1", "relation"], "reported_event")
         ] do
       assert {:error, _} = check.(bad)
+      assert {:error, _} = check3.(bad)
     end
   end
 end

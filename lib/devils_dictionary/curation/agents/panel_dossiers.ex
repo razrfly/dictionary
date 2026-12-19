@@ -40,7 +40,7 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
   def instruction(%{"slug" => "generic-editor"} = manifest, _contract), do: instruction(manifest)
 
   def instruction(manifest, version)
-      when version in ~w(evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 pilot-v1 pilot-v2),
+      when version in ~w(evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 pilot-v1 pilot-v2 pilot-v3),
       do: instruction(manifest, "evidence-selection-v16")
 
   def instruction(%{"slug" => slug} = manifest, "evidence-selection-v16") do

@@ -4,7 +4,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   alias PrivatePilot.{Browser, Cohort, Decision, Journal, Runner, Window, Worker}
   alias DevilsDictionary.Curation.{Digest, Evidence, Runtime.EvidencePacket}
   @root "/Volumes/LLM Models/dictionary/private/"
-  @key "private-336-nepotism-v2"
+  @key "private-336-nepotism-v3"
 
   defp current do
     false = Worker.stopped?() or File.exists?(@root <> "STOP-336")
@@ -16,7 +16,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
           not Enum.any?(item["spans"], &Decision.ordinary_usage?(&1["text"], "nepotism"))
       end)
 
-    {put_in(%{inv | items: items}, [:target, "edition_policy"], "pilot-v2"), lead}
+    {put_in(%{inv | items: items}, [:target, "edition_policy"], "pilot-v3"), lead}
   end
 
   def start!(mode, seats, context) do
@@ -36,7 +36,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
 
     true = length(candidates) >= 4 and length(plan.bindings) == 6
 
-    if mode == "--compact336-run" do
+    if mode == "--compact336-v3-run" do
       {:ok, _} = Application.ensure_all_started(:bandit)
       {:ok, socket} = :gen_tcp.listen(4597, [:binary, ip: {127, 0, 0, 1}])
       :ok = :gen_tcp.close(socket)
@@ -44,7 +44,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
       case Window.matched!(reader, plan, context) do
         {:ok, %{ballots: ballots}} ->
           :persistent_term.put(__MODULE__, {plan, ballots})
-          p = page("nepotism", "pilot-v2")
+          p = page("nepotism", "pilot-v3")
 
           opts = %{
             dir: @root <> "ratings-336",
@@ -66,7 +66,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
     end
   end
 
-  def page("nepotism", "pilot-v2") do
+  def page("nepotism", "pilot-v3") do
     {plan, ballots} = :persistent_term.get(__MODULE__)
     {inv, lead} = current()
     now = DateTime.utc_now()
@@ -126,7 +126,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
       key: @key,
       exact: true,
       view: Digest.term([@key, claim, result]),
-      version: "pilot-v2",
+      version: "pilot-v3",
       lead: lead,
       plain: plain,
       items: Map.new(plain, &{&1["candidate_id"], &1}),
