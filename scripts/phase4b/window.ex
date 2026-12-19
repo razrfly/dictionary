@@ -118,7 +118,7 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
     for s <- seats do
       expected =
-        if panel in ~w(private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7),
+        if panel in ~w(private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8),
           do: "qwen3.5:9b",
           else: "granite4.1:3b-q8_0"
 

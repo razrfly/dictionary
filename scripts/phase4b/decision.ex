@@ -80,11 +80,45 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
         {b.persona, rows}
       end)
 
-    rank(valid, frozen.packet["candidates"], frozen.packet["target"]["word"], now, threshold)
+    rank(
+      valid,
+      frozen.packet["candidates"],
+      frozen.packet["target"]["word"],
+      now,
+      threshold,
+      frozen.packet["target"]["edition_policy"]
+    )
     |> Map.delete(:ballots)
   end
 
-  defp rank(valid, items, word, now, threshold) do
+  # Only this reviewed example illustrates the shared core of the two senses.
+  # Changed spans, different sources and quotations require separate review.
+  @reviewed [
+    {"sense-107725", "wordnet", "sense_revision:107725",
+     "0bdbf3d56e149190c801ded9823a2f1b7cda38b43596eae32a832e353114fa38"},
+    {"sense-250258", "wiktionary", "sense_revision:250258",
+     "5dc6eaae251510203117964d62076b8825bef2fae156d4fcf99c246588eeb435"},
+    {"example-250258-0", "wiktionary", "sense_revision:250258",
+     "468cc9278728539f17fc20732bb1a50c238a03d683df0d8c7c896e65d5d06cf9"}
+  ]
+  def reviewed_match?(
+        "pilot-v8",
+        "nepotism",
+        %{id: "sense-107725", meaning: "sense_revision:107725"},
+        %{id: "example-250258-0", kind: "example", meaning: "sense_revision:250258"},
+        items
+      ) do
+    Enum.all?(@reviewed, fn {id, source, meaning, hash} ->
+      match?(
+        %{"source" => ^source, "meaning_ids" => [^meaning], "spans" => [%{"sha256" => ^hash}]},
+        items[id]
+      )
+    end)
+  end
+
+  def reviewed_match?(_, _, _, _, _), do: false
+
+  defp rank(valid, items, word, now, threshold, version \\ nil) do
     support =
       for {name, rows} <- valid, row <- rows, reduce: %{} do
         acc -> Map.update(acc, {row["candidate_id"], row["meaning_id"]}, [name], &[name | &1])
@@ -136,7 +170,8 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
               :unverified_usage
 
             item.kind in ~w(example quotation) and primary != nil and
-                item.meaning != primary.meaning ->
+              item.meaning != primary.meaning and
+                not reviewed_match?(version, word, primary, item, by_id) ->
               :different_sense
 
             length(picks) >= 6 ->
@@ -153,7 +188,17 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
           end
 
         {if(status == :chosen, do: picks ++ [item], else: picks),
-         [Map.put(item, :status, status) | log]}
+         [
+           Map.put(
+             if(status == :chosen and reviewed_match?(version, word, primary, item, by_id),
+               do: Map.put(item, :matched_to, primary.id),
+               else: item
+             ),
+             :status,
+             status
+           )
+           | log
+         ]}
       end)
 
     enough = length(chosen) >= 3 and length(Enum.uniq_by(chosen, & &1.kind)) >= 2

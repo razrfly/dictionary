@@ -319,6 +319,17 @@ defmodule DevilsDictionary.PrivateDecisionTest do
     why = "Shows how attitudes differ across generations."
     refute RankedBallot.supported?(news, why, "pilot-v5")
     assert RankedBallot.supported?(news, why, "pilot-v7")
+    assert RankedBallot.supported?(news, why, "pilot-v8")
+
+    for bad <- [
+          "Shows nepotism as a daily reality for young people.",
+          "Reports concerns about everyday nepotism.",
+          "Young people suffer nepotism.",
+          "Reports widespread favoritism as a concern."
+        ] do
+      refute RankedBallot.supported?(news, bad, "pilot-v8")
+    end
+
     refute RankedBallot.supported?(Map.delete(news, "attribution"), why, "pilot-v7")
 
     for bad <- [
@@ -340,5 +351,41 @@ defmodule DevilsDictionary.PrivateDecisionTest do
     assert RankedBallot.relation(item) == "editorial_analogy"
     refute RankedBallot.supported?(item, "A literal case of family hiring.", "pilot-v7")
     refute RankedBallot.supported?(item, "A contemporary case of favoritism.", "pilot-v7")
+  end
+
+  test "V8 only links the reviewed revisions without merging votes" do
+    alias DevilsDictionary.PrivatePilot.Decision
+
+    items =
+      Map.new(
+        [
+          {"sense-107725", "wordnet", "sense_revision:107725",
+           "0bdbf3d56e149190c801ded9823a2f1b7cda38b43596eae32a832e353114fa38"},
+          {"sense-250258", "wiktionary", "sense_revision:250258",
+           "5dc6eaae251510203117964d62076b8825bef2fae156d4fcf99c246588eeb435"},
+          {"example-250258-0", "wiktionary", "sense_revision:250258",
+           "468cc9278728539f17fc20732bb1a50c238a03d683df0d8c7c896e65d5d06cf9"}
+        ],
+        fn {id, source, meaning, hash} ->
+          {id,
+           %{"source" => source, "meaning_ids" => [meaning], "spans" => [%{"sha256" => hash}]}}
+        end
+      )
+
+    a = %{id: "sense-107725", meaning: "sense_revision:107725"}
+    b = %{id: "example-250258-0", kind: "example", meaning: "sense_revision:250258"}
+    assert Decision.reviewed_match?("pilot-v8", "nepotism", a, b, items)
+    refute Decision.reviewed_match?("pilot-v7", "nepotism", a, b, items)
+    refute Decision.reviewed_match?("pilot-v8", "nepotism", a, %{b | kind: "quotation"}, items)
+
+    for id <- Map.keys(items) do
+      refute Decision.reviewed_match?(
+               "pilot-v8",
+               "nepotism",
+               a,
+               b,
+               put_in(items, [id, "spans"], [%{"sha256" => "changed"}])
+             )
+    end
   end
 end

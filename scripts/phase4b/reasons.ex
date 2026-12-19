@@ -3,6 +3,7 @@ defmodule DevilsDictionary.PrivatePilot.Reasons do
   alias DevilsDictionary.Curation.Digest
   @socket "/Volumes/LLM Models/dictionary/private/336-v4/reasons.sock"
   def socket("pilot-v4"), do: @socket
+  def socket("pilot-v8"), do: "/Volumes/LLM Models/dictionary/private/336-v8/reasons.sock"
   def socket("pilot-v7"), do: "/Volumes/LLM Models/dictionary/private/336-v7/reasons.sock"
   def socket("pilot-v6"), do: "/Volumes/LLM Models/dictionary/private/336-v6/reasons.sock"
   def socket("pilot-v5"), do: "/Volumes/LLM Models/dictionary/private/336-v5/reasons.sock"

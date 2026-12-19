@@ -81,7 +81,7 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     """
 
     attribution_guide =
-      if version == "pilot-v7" do
+      if version in ~w(pilot-v7 pilot-v8) do
         """
         The application supplies the verified source, date and usage label.
         Explain why the passage helps readers. Do not repeat metadata.
@@ -97,7 +97,18 @@ defmodule DevilsDictionary.Curation.RankedBallot do
         """
       end
 
-    instruction = instruction <> attribution_guide
+    scope =
+      if version == "pilot-v8" do
+        """
+        For news explain the contrast in reported concern about nepotism across age groups.
+        Describe attitudes only. The frequency of broader inequality cannot be assigned
+        to nepotism. Avoid any frequency or experience claim. For retail describe an analogy.
+        """
+      else
+        ""
+      end
+
+    instruction = instruction <> attribution_guide <> scope
 
     [
       %{system | content: system.content <> "\n" <> instruction},
@@ -131,31 +142,42 @@ defmodule DevilsDictionary.Curation.RankedBallot do
           item["kind"] == "news" ->
         {:error, "overstated_news"}
 
-      version == "pilot-v7" and
+      version in ~w(pilot-v7 pilot-v8) and
           Regex.match?(
             ~r/\b(BBC|Reuters|CNN|New York Times|Financial Times|AP News|Daily Mail)\b/iu,
             why
           ) ->
         {:error, "wrong_source"}
 
-      version == "pilot-v7" and item["kind"] == "news" and
+      version in ~w(pilot-v7 pilot-v8) and item["kind"] == "news" and
           (item["source"] != "guardian" or
              not Regex.match?(~r/\bGuardian\b/iu, item["attribution"] || "") or
              is_nil(item["published_at"])) ->
         {:error, "unverified_news_metadata"}
 
-      version == "pilot-v7" and item["kind"] == "news" and
+      version in ~w(pilot-v7 pilot-v8) and item["kind"] == "news" and
           Regex.match?(
             ~r/\b(caus(?:es?|ed)|incidence|prevalence|more likely to (?:get|receive|be hired)|rising rates?|actual rates?|demonstrates that|older (?:adults|people|workers) (?:are )?more concerned)\b/iu,
             why
           ) ->
         {:error, "overstated_news"}
 
-      version == "pilot-v7" and relation(item) == "editorial_analogy" and
+      version in ~w(pilot-v7 pilot-v8) and relation(item) == "editorial_analogy" and
           Regex.match?(~r/\b(literal(?:ly)?|blood relatives|family hiring)\b/iu, why) ->
         {:error, "analogy_conflict"}
 
-      version == "pilot-v7" ->
+      version == "pilot-v8" and item["kind"] == "news" and
+          (not Regex.match?(
+             ~r/\b(concerns?|attitudes?|perceptions?|opinions?|views?|worr(?:y|ies|ied)|priorities|perceive[sd]?)\b/iu,
+             why
+           ) or
+             Regex.match?(
+               ~r/\b(daily|every[ -]?day|each day|day.to.day|routinely|frequent\w*|commonplace|regularly|reality|experience\w*|widespread|face[sd]?|suffer\w*|encounter\w*|victims?|rampant|most|majority|always|often)\b/iu,
+               why
+             )) ->
+        {:error, "unsupported_news_scope"}
+
+      version in ~w(pilot-v7 pilot-v8) ->
         :ok
 
       relation(item) == "editorial_analogy" and

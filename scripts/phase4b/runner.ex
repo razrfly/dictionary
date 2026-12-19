@@ -98,7 +98,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
   end
 
   def job_key(%{seats: [%{config: %{output_contract_version: version}} | _]} = plan)
-      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7) do
+      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7 pilot-v8) do
     "nepotism" = plan.frozen.packet["target"]["word"]
     true = Enum.map(plan.seats, & &1.slug) == PrivatePilot.names() ++ ["generic-editor"]
     true = Enum.all?(plan.seats, &(&1.config.output_contract_version == version))
@@ -243,7 +243,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
   end
 
   def deadline(%{seats: [%{config: %{output_contract_version: version}} | _]})
-      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7),
+      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7 pilot-v8),
       do: [deadline_ms: 45_000]
 
   def deadline(_), do: []
@@ -283,7 +283,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
 
-        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2 private-336-nepotism-v3 private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7) and
+        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2 private-336-nepotism-v3 private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) and
              File.exists?("/Volumes/LLM Models/dictionary/private/STOP-336"),
            do: throw(:stale)
 
@@ -364,7 +364,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
           ballot = decode!(receipt, seat, plan.frozen, binding, key, inv)
 
           ballot =
-            if seat.config.output_contract_version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7) do
+            if seat.config.output_contract_version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7 pilot-v8) do
               votes =
                 for v <- ballot.votes do
                   flags =
@@ -394,7 +394,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
               ballot
             end
 
-          if panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7) do
+          if panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) do
             true =
               PrivatePilot.Reasons.put!(
                 plan.frozen.hash,
@@ -442,7 +442,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       ids = Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
 
       adjudicate = fn votes, threshold ->
-        if hd(plan.seats).config.output_contract_version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7) do
+        if hd(plan.seats).config.output_contract_version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7 pilot-v8) do
           apply(PrivatePilot.Decision, :edition, [votes, plan.frozen, at, threshold])
         else
           edition(inv.items, ids, votes, at, threshold)
@@ -659,7 +659,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       })
 
     graded = seat.config.output_contract_version == "evidence-selection-v22"
-    ranked = seat.config.output_contract_version in ~w(pilot-v5 pilot-v7)
+    ranked = seat.config.output_contract_version in ~w(pilot-v5 pilot-v7 pilot-v8)
     output = if graded or ranked, do: Map.get(review, :assessments), else: output
 
     unless r.state == :completed and r.outcome == decision and r.request_key == key and
