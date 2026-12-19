@@ -37,7 +37,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     store = Map.get(opts, :store, Journal)
 
     case {conn.method, conn.path_info} do
-      {"GET", ["pilot"]} when conn.port == 4597 ->
+      {"GET", ["pilot"]} when conn.port in [4597, 4598] ->
         conn |> put_resp_header("location", "/pilot/on/nepotism") |> send_resp(303, "")
 
       {"GET", ["pilot"]} ->
@@ -62,7 +62,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
       when section in ["on", "history"] and method in ["GET", "POST"] ->
         if w in Cohort.words() and (conn.port == 4596 or {section, w} == {"on", "nepotism"}) do
           version = if section == "on", do: "v25", else: "v24"
-          p = store.page(w, if(conn.port == 4597, do: "pilot-v3", else: version))
+          p = store.page(w, if(conn.port in [4597, 4598], do: "pilot-v3", else: version))
 
           if method == "POST" do
             save(conn, opts, p)
@@ -230,6 +230,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     ~H"""
     <small>{String.upcase(@p.version)} · English · {String.slice(@p.result["evaluated_at"], 0, 10)}</small>
     <h1>{@p.word}</h1>
+    <p :if={Map.get(@p, :archived, false)} class="warn">
+      Verified receipt view. Original explanation text was session-only. The votes, citations, flags and charges are preserved.
+    </p>
     <nav>
       <a :if={@p.version == "v25"} href={"/pilot/history/"<>@p.word}>V24 comparison</a>
       <a :if={@p.version != "pilot-v3"} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
@@ -273,9 +276,16 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </details>
     <details id="generic">
       <summary>
-        Generic editor · {if @p.result["selected"] == @p.result["control"]["selected"],
-          do: "identical picks",
-          else: "different picks"}
+        Generic editor · {cond do
+          @p.result["selected"] == @p.result["control"]["selected"] ->
+            "identical picks"
+
+          Enum.sort(@p.result["selected"]) == Enum.sort(@p.result["control"]["selected"]) ->
+            "same picks, different order"
+
+          true ->
+            "different picks"
+        end}
       </summary>
       <p :if={@p.result["control"]["selected"] == []}>No selections.</p>
       <.passage :for={id <- @p.result["control"]["selected"]} item={@p.items[id]} />
@@ -302,7 +312,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     <section id="receipt">
       <small>Provenance</small><h2>Receipt</h2>
       <p :if={@p.version == "pilot-v3"}>
-        Four votes for the same meaning qualify a choice. The edition requires three to six highlights across at least two kinds. Omission is neutral. Reasons and completeness flags are available only in this private session.
+        Four votes for the same meaning qualify a choice. The edition requires three to six highlights across at least two kinds. Omission is neutral. Review the citations and flags for each vote.
       </p>
       <p :if={@p.version != "pilot-v3"}>
         Four of five endorsements qualify an item. Ranking and sense matching select at most one definition, one usage and one news item. A missing selection is not an objection. The journal stores reason codes and hashes, not the original prose.
@@ -343,7 +353,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
         <details>
           <summary>Evidence references</summary>
           <p :for={s <- @p.seats}>
-            {label(s.name)} · {s.votes[id]["meaning"]}<code :for={ref <- s.votes[id]["evidence_ids"]}>{ref}</code>
+            {label(s.name)} · {s.votes[id]["meaning"]}<code :for={
+              ref <- s.votes[id]["evidence_ids"] || []
+            }>{ref}</code>
           </p>
         </details>
       </article>

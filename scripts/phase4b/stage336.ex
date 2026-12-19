@@ -67,17 +67,67 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   end
 
   def page("nepotism", "pilot-v3") do
-    {plan, ballots} = :persistent_term.get(__MODULE__)
     {inv, lead} = current()
     now = DateTime.utc_now()
-    true = Digest.term(inv) == plan.inventory_hash
-    :ok = EvidencePacket.verify(plan.frozen, inv, now)
     {events, bills} = Journal.records(@key)
     claim = events["claimed"]
-    true = claim["packet"] == plan.frozen.hash and claim["identity"] == plan.id
-    true = claim["bindings"] == json(plan.bindings)
     ids = claim["candidate_ids"]
-    true = ids == Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
+    true = Enum.map(claim["bindings"], & &1["persona"]) == Journal.names()
+    true = claim["identity"] == Digest.term([inv, Enum.map(claim["bindings"], & &1["binding"])])
+
+    {frozen, ballots, archived} =
+      case :persistent_term.get(__MODULE__, nil) do
+        nil ->
+          items = Map.new(inv.items, &{&1["candidate_id"], &1})
+          candidates = Enum.map(ids, &Map.fetch!(items, &1))
+          true = length(Enum.uniq(ids)) == length(ids)
+
+          ballots =
+            for name <- Journal.names() do
+              valid = events["validated-" <> name]
+              true = valid["decision"] in ~w(accepted abstained)
+              true = Enum.map(valid["votes"], & &1["id"]) == ids
+
+              votes =
+                for v <- valid["votes"] do
+                  item = items[v["id"]]
+
+                  case v["decision"] do
+                    "yes" ->
+                      true =
+                        v["meaning"] in item["meaning_ids"] and
+                          v["evidence_ids"] == Enum.map(item["spans"], & &1["evidence_id"])
+
+                      true =
+                        is_binary(v["reason_hash"]) and
+                          v["relation"] in ~w(literal reported_event editorial_analogy)
+
+                      %{decision: :yes, id: v["id"], meaning: v["meaning"]}
+
+                    skip when skip in ~w(unselected abstain) ->
+                      %{decision: :skip, id: v["id"]}
+                  end
+                end
+
+              %{
+                persona: name,
+                decision: valid["decision"],
+                votes: votes,
+                attempt_id: bills[name].id
+              }
+            end
+
+          {%{packet: %{"candidates" => candidates, "target" => inv.target}}, ballots, true}
+
+        {plan, ballots} ->
+          true = Digest.term(inv) == plan.inventory_hash
+          :ok = EvidencePacket.verify(plan.frozen, inv, now)
+          true = claim["packet"] == plan.frozen.hash and claim["identity"] == plan.id
+          true = claim["bindings"] == json(plan.bindings)
+          true = ids == Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
+          {plan.frozen, ballots, false}
+      end
+
     plain = Enum.filter(inv.items, &(&1["candidate_id"] in ids))
 
     for i <- Enum.reject([lead | plain], &is_nil/1),
@@ -99,10 +149,15 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
         votes =
           Map.new(b.votes, fn v ->
             saved = Enum.find(valid["votes"], &(&1["id"] == v.id))
-            true = Map.delete(saved, "reason_hash") == json(Map.delete(v, :reason))
-            true = saved["reason_hash"] == if(v.reason, do: Digest.sha256(v.reason))
 
-            {v.id, Map.merge(saved, %{"reason" => v.reason, "flags" => v.flags})}
+            if archived do
+              {v.id, saved}
+            else
+              true = Map.delete(saved, "reason_hash") == json(Map.delete(v, :reason))
+              true = saved["reason_hash"] == if(v.reason, do: Digest.sha256(v.reason))
+
+              {v.id, Map.merge(saved, %{"reason" => v.reason, "flags" => v.flags})}
+            end
           end)
 
         %{
@@ -117,15 +172,16 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
 
     result = events["complete"]
     {panel, control} = Enum.split(ballots, 5)
-    edition = Decision.edition(panel, plan.frozen, now, 4)
+    edition = Decision.edition(panel, frozen, now, 4)
     true = json(edition) == Map.drop(result, ["evaluated_at", "control"])
-    true = json(Decision.edition(control, plan.frozen, now, 1)) == result["control"]
+    true = json(Decision.edition(control, frozen, now, 1)) == result["control"]
 
     %{
       word: "nepotism",
       key: @key,
       exact: true,
-      view: Digest.term([@key, claim, result]),
+      archived: archived,
+      view: Digest.term([@key, claim, result, archived]),
       version: "pilot-v3",
       lead: lead,
       plain: plain,

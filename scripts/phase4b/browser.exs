@@ -2,6 +2,13 @@ for f <-
       ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker phase4b/journal phase4b/ratings phase4b/browser),
     do: Code.require_file("../#{f}.ex", __DIR__)
 
+archive = System.argv() == ["--v3"]
+
+if archive do
+  Application.put_env(:devils_dictionary, :pilot336, true)
+  for f <- ~w(decision.ex stage336.ex), do: Code.require_file(f, __DIR__)
+end
+
 alias DevilsDictionary.{Repo, PrivatePilot.Journal}
 :test = Mix.env()
 "p4b1prep" = System.fetch_env!("MIX_TEST_PARTITION")
@@ -12,7 +19,8 @@ for app <- [:ecto_sql, :postgrex], do: Application.ensure_all_started(app)
 for {name, db} <- [
       {Repo, "devils_dictionary_testp4b1prep"},
       {Corpus, "devils_dictionary_v2"},
-      {PilotNews, "devils_dictionary_testp5fresh25"}
+      {PilotNews,
+       if(archive, do: "devils_dictionary_testp336fresh", else: "devils_dictionary_testp5fresh25")}
     ] do
   {:ok, _} =
     Repo.start_link(
@@ -36,6 +44,27 @@ for {name, db} <- [
 end
 
 case System.argv() do
+  ["--v3"] ->
+    {:ok, _} = Application.ensure_all_started(:bandit)
+
+    opts = %{
+      secret: :crypto.strong_rand_bytes(32),
+      dir: Path.expand("../../private/ratings-336"),
+      port: 4598,
+      store: DevilsDictionary.PrivatePilot.Stage336
+    }
+
+    page = opts.store.page("nepotism", "pilot-v3")
+
+    {:ok, _} =
+      Bandit.start_link(
+        plug: {DevilsDictionary.PrivatePilot.Browser, opts},
+        ip: {127, 0, 0, 1},
+        port: 4598
+      )
+
+    Process.sleep(1000 * min(Journal.refresh(page.items, DateTime.utc_now()) || 86400, 86400))
+
   [] ->
     {:ok, _} = Application.ensure_all_started(:bandit)
 

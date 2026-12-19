@@ -40,6 +40,32 @@ defmodule DevilsDictionary.PrivateBrowserTest do
 
   def seat_stats, do: %{}
 
+  def page("nepotism", "pilot-v3") do
+    p = page("nepotism", "v25")
+
+    seat = %{
+      name: "vonnegut",
+      decision: "accepted",
+      abstention: nil,
+      model: "Granite",
+      cost: %{ms: 10, tokens: 1},
+      votes: %{"x" => %{"decision" => "unselected", "flags" => []}}
+    }
+
+    %{
+      p
+      | version: "pilot-v3",
+        seats: [seat],
+        ids: ["x"],
+        result:
+          Map.merge(p.result, %{
+            "ranking" => ["x"],
+            "counts" => %{"x" => 0},
+            "reasons" => %{"x" => "unselected"}
+          })
+    }
+  end
+
   def page("nepotism", v),
     do: %{
       key: "run",
@@ -75,6 +101,18 @@ defmodule DevilsDictionary.PrivateBrowserTest do
     |> put_req_header("content-type", "application/x-www-form-urlencoded")
     |> put_req_header("origin", origin)
     |> Browser.call(opts)
+  end
+
+  test "a skipped choice has no references and still renders", %{opts: opts} do
+    for port <- [4597, 4598] do
+      response = get("http://127.0.0.1:#{port}/pilot/on/nepotism", Map.put(opts, :port, port))
+      assert response.status == 200
+
+      assert [_] =
+               LazyHTML.from_document(response.resp_body)
+               |> LazyHTML.query("#vote-x")
+               |> Enum.to_list()
+    end
   end
 
   test "loopback scoreboard shows both versions and no premature link", %{opts: opts} do
