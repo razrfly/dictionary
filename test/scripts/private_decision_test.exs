@@ -304,4 +304,41 @@ defmodule DevilsDictionary.PrivateDecisionTest do
                "pilot-v5"
              )
   end
+
+  test "V7 binds source and relation without requiring repeated labels" do
+    alias DevilsDictionary.Curation.RankedBallot
+
+    news = %{
+      "kind" => "news",
+      "source" => "guardian",
+      "attribution" => "Author · The Guardian",
+      "published_at" => "2026-11-19",
+      "spans" => [%{"text" => "Younger adults expressed concern."}]
+    }
+
+    why = "Shows how attitudes differ across generations."
+    refute RankedBallot.supported?(news, why, "pilot-v5")
+    assert RankedBallot.supported?(news, why, "pilot-v7")
+    refute RankedBallot.supported?(Map.delete(news, "attribution"), why, "pilot-v7")
+
+    for bad <- [
+          "BBC reports public concern.",
+          "It proves nepotism is rising.",
+          "Concern is at 99%.",
+          "The official committed fraud.",
+          "Older adults are more concerned."
+        ] do
+      refute RankedBallot.supported?(news, bad, "pilot-v7")
+    end
+
+    item = %{
+      "kind" => "quotation",
+      "spans" => [%{"text" => "Retailers call this brand nepotism."}]
+    }
+
+    assert RankedBallot.supported?(item, "Shows how favoritism extends to retail.", "pilot-v7")
+    assert RankedBallot.relation(item) == "editorial_analogy"
+    refute RankedBallot.supported?(item, "A literal case of family hiring.", "pilot-v7")
+    refute RankedBallot.supported?(item, "A contemporary case of favoritism.", "pilot-v7")
+  end
 end

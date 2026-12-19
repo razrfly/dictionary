@@ -40,7 +40,8 @@ defmodule DevilsDictionary.PrivateBrowserTest do
 
   def seat_stats, do: %{}
 
-  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6) do
+  def page("nepotism", version)
+      when version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7) do
     p = page("nepotism", "v25")
 
     seat = %{
@@ -55,6 +56,20 @@ defmodule DevilsDictionary.PrivateBrowserTest do
     %{
       p
       | version: version,
+        items:
+          if(version == "pilot-v7",
+            do: %{
+              "x" => %{
+                "kind" => "news",
+                "source" => "guardian",
+                "source_url" => "https://example.org/article",
+                "attribution" => "Fixture · The Guardian",
+                "published_at" => "2026-11-19T00:00:00Z",
+                "spans" => [%{"text" => "A poll about perceptions.", "evidence_id" => "span"}]
+              }
+            },
+            else: %{}
+          ),
         seats: [seat],
         ids: ["x"],
         result:
@@ -103,8 +118,24 @@ defmodule DevilsDictionary.PrivateBrowserTest do
     |> Browser.call(opts)
   end
 
+  test "V7 renders verified outlet, date and usage in the receipt without model prose", %{
+    opts: opts
+  } do
+    r = get("http://127.0.0.1:4602/pilot/on/nepotism", Map.put(opts, :port, 4602))
+    assert r.status == 200
+
+    labels =
+      LazyHTML.from_document(r.resp_body)
+      |> LazyHTML.query("#vote-x .verified-source")
+      |> LazyHTML.text()
+
+    assert labels =~ "The Guardian"
+    assert labels =~ "2026-11-19"
+    assert labels =~ "Reported opinion"
+  end
+
   test "a skipped choice has no references and still renders", %{opts: opts} do
-    for port <- [4597, 4598, 4599, 4600, 4601] do
+    for port <- [4597, 4598, 4599, 4600, 4601, 4602] do
       response = get("http://127.0.0.1:#{port}/pilot/on/nepotism", Map.put(opts, :port, port))
       assert response.status == 200
 

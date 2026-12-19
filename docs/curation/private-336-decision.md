@@ -58,3 +58,9 @@ Disputed passages remain in the private source record for human review but are e
 ## Stage one · V6 diagnostic comparison
 
 The V6 run uses the V5 contract and existing Qwen model configurations. Before dispatch require the V5 journal identity, ordered candidate IDs, model, configurations, dossiers and seat bindings to match. Recheck eligibility at the new freeze time. The new timestamp changes the packet hash. Keep the prior claim sealed. The independent V6 claim, local explanation cache and loopback reader use private-336-nepotism-v6, --v6-cache and --v6 on port 4601. A failure records the position and rule without storing refused prose. Do not retry.
+
+## V7 · Application attribution
+
+V7 checks the V6 inventory identity and candidate order before freezing. Use --v7-cache and --v7 for the private reader on port 4602 and --compact336-v7-check for preflight. The single approved --compact336-v7-run uses Qwen 3.5 9B on all six requests. The verified source record supplies the byline, outlet, date when available and usage label. A reason need not repeat them. Recheck the recorded relation and reason hash on display. The disputed passage remains outside the model input. The factual checks are regression guards and still need editorial review.
+
+Owner review of nepotism is required before expansion. The owner has authorized progression after that review to five words and then fifteen only as the issue gates pass. No publication or Phase 4 promotion.

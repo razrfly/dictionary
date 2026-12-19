@@ -4,7 +4,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   alias PrivatePilot.{Cohort, Decision, Journal, Runner, Window, Worker}
   alias DevilsDictionary.Curation.{Digest, Evidence, Runtime.EvidencePacket}
   @root "/Volumes/LLM Models/dictionary/private/"
-  @key "private-336-nepotism-v6"
+  @key "private-336-nepotism-v7"
 
   defp current(version) do
     false = Worker.stopped?() or File.exists?(@root <> "STOP-336")
@@ -22,13 +22,27 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   def start!(mode, seats, context) do
     :ok = Runner.verify!(Runner.panel_key("nepotism"))
     false = File.exists?(@root <> "pilot-" <> @key <> "-start.json")
-    reader = fn -> elem(current("pilot-v5"), 0) end
+    reader = fn -> elem(current("pilot-v7"), 0) end
     inv = reader.()
+
+    [[prior]] =
+      DevilsDictionary.Repo.query!("select data from pilot_events where panel=$1 and event=$2", [
+        "private-336-nepotism-v6",
+        "claimed"
+      ]).rows
+
+    baseline = put_in(inv, [:target, "edition_policy"], "pilot-v5")
+
+    true =
+      prior["identity"] == Digest.term([baseline, Enum.map(prior["bindings"], & &1["binding"])])
+
     plan = PrivatePilot.freeze!(inv, seats, context, DateTime.utc_now())
-    @key = Runner.comparison_key!(plan, :v6)
+    @key = Runner.job_key(plan)
     ^inv = reader.()
     :ok = EvidencePacket.verify(plan.frozen, inv, DateTime.utc_now())
     candidates = plan.frozen.packet["candidates"]
+
+    true = prior["candidate_ids"] == Enum.map(candidates, & &1["candidate_id"])
 
     IO.inspect(
       {Enum.frequencies_by(candidates, & &1["kind"]), length(plan.bindings), plan.frozen.hash}
@@ -36,12 +50,12 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
 
     true = length(candidates) >= 4 and length(plan.bindings) == 6
 
-    if mode == "--compact336-v6-run" do
-      true = PrivatePilot.Reasons.ready?(PrivatePilot.Reasons.socket("pilot-v6"))
+    if mode == "--compact336-v7-run" do
+      true = PrivatePilot.Reasons.ready?(PrivatePilot.Reasons.socket("pilot-v7"))
 
-      case Window.matched!(reader, plan, context, :v6) do
+      case Window.matched!(reader, plan, context) do
         {:ok, _} ->
-          p = page("nepotism", "pilot-v6")
+          p = page("nepotism", "pilot-v7")
           IO.inspect({:verified, length(p.seats), length(p.result["selected"])})
 
         {:incomplete, %{ballots: b}} ->
@@ -54,13 +68,14 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   end
 
   def cache! do
-    {inv, _} = current("pilot-v5")
+    {inv, _} = current("pilot-v7")
     now = DateTime.utc_now()
     seconds = Journal.refresh(Map.new(inv.items, &{&1["candidate_id"], &1}), now) || 86400
-    PrivatePilot.Reasons.run!(DateTime.to_unix(now) + min(seconds, 86400), "pilot-v6")
+    PrivatePilot.Reasons.run!(DateTime.to_unix(now) + min(seconds, 86400), "pilot-v7")
   end
 
-  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6) do
+  def page("nepotism", version)
+      when version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7) do
     key = "private-336-nepotism-" <> String.replace_prefix(version, "pilot-", "")
     {inv, lead} = current(if(version == "pilot-v6", do: "pilot-v5", else: version))
     now = DateTime.utc_now()
@@ -140,7 +155,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
                 PrivatePilot.Reasons.socket(version)
               )
 
-        if version in ~w(pilot-v5 pilot-v6) do
+        if version in ~w(pilot-v5 pilot-v6 pilot-v7) do
           selected = Enum.filter(valid["votes"], &(&1["decision"] == "yes"))
 
           true =
@@ -149,9 +164,14 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
 
           for vote <- selected do
             true =
+              vote["relation"] ==
+                DevilsDictionary.Curation.RankedBallot.relation(items[vote["id"]])
+
+            true =
               DevilsDictionary.Curation.RankedBallot.supported?(
                 items[vote["id"]],
-                reasons[vote["id"]]
+                reasons[vote["id"]],
+                version
               )
           end
         end
@@ -189,7 +209,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
       claim: claim,
       seats: seats,
       withheld:
-        if(version in ~w(pilot-v5 pilot-v6),
+        if(version in ~w(pilot-v5 pilot-v6 pilot-v7),
           do:
             for(
               i <- plain,

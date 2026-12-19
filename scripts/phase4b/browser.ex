@@ -37,7 +37,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     store = Map.get(opts, :store, Journal)
 
     case {conn.method, conn.path_info} do
-      {"GET", ["pilot"]} when conn.port in [4597, 4598, 4599, 4600, 4601] ->
+      {"GET", ["pilot"]} when conn.port in [4597, 4598, 4599, 4600, 4601, 4602] ->
         conn |> put_resp_header("location", "/pilot/on/nepotism") |> send_resp(303, "")
 
       {"GET", ["pilot"]} ->
@@ -72,7 +72,8 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
                   4598 => "pilot-v3",
                   4599 => "pilot-v4",
                   4600 => "pilot-v5",
-                  4601 => "pilot-v6"
+                  4601 => "pilot-v6",
+                  4602 => "pilot-v7"
                 },
                 conn.port,
                 version
@@ -250,7 +251,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </p>
     <nav>
       <a :if={@p.version == "v25"} href={"/pilot/history/"<>@p.word}>V24 comparison</a>
-      <a :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6)} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
+      <a :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7)} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
     </nav>
     <p :if={!@p.exact} class="warn" id="partial">
       <b>Partial archive.</b>
@@ -258,7 +259,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </p>
     <section id="lead">
       <small>Current fixed lead · no vote</small>
-      <.passage :if={@p.lead} item={@p.lead} />
+      <.passage :if={@p.lead} version={@p.version} item={@p.lead} />
       <p :if={!@p.lead}>No eligible priority lead.</p>
     </section>
     <section id="edition">
@@ -269,11 +270,11 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
       <p :if={@p.result["selected"] == []}>The panel did not agree on enough highlights.</p>
       <article :for={id <- @p.result["selected"]} class="pick">
         <small>{@p.result["counts"][id]} of 5 · {@p.result["reasons"][id]}</small>
-        <.passage item={@p.items[id]} />
+        <.passage version={@p.version} item={@p.items[id]} />
         <p>
           Chosen by {Enum.take(@p.seats, 5)
           |> Enum.filter(
-            &if @p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6),
+            &if @p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7),
               do: &1.name in @p.result["support"][id],
               else: &1.votes[id]["decision"] == "yes"
           )
@@ -285,9 +286,10 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     <details id="plain">
       <summary>Plain-definition control</summary>
       <p>First eligible dictionary definition in the available shortlist, without votes or news.</p>
-      <.passage item={
-        Enum.find_value(@p.plain, fn item -> if item["kind"] == "definition", do: item end)
-      } />
+      <.passage
+        version={@p.version}
+        item={Enum.find_value(@p.plain, fn item -> if item["kind"] == "definition", do: item end)}
+      />
     </details>
     <details id="generic">
       <summary>
@@ -303,7 +305,11 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
         end}
       </summary>
       <p :if={@p.result["control"]["selected"] == []}>No selections.</p>
-      <.passage :for={id <- @p.result["control"]["selected"]} item={@p.items[id]} />
+      <.passage
+        :for={id <- @p.result["control"]["selected"]}
+        version={@p.version}
+        item={@p.items[id]}
+      />
     </details>
     <section id="materials">
       <small>Objective layer</small><h2>Materials</h2>
@@ -316,7 +322,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
             "reasons"
           ][id]}
         </summary>
-        <.passage item={@p.items[id]} />
+        <.passage version={@p.version} item={@p.items[id]} />
         <code :for={s <- @p.items[id]["spans"] || []}>{s["evidence_id"]}</code>
         <a href={"#vote-"<>id}>Individual votes</a>
       </details>
@@ -326,13 +332,13 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </section>
     <section id="receipt">
       <small>Provenance</small><h2>Receipt</h2>
-      <p :if={@p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6)}>
+      <p :if={@p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7)}>
         Four votes for the same meaning qualify a choice. The edition requires three to six highlights across at least two kinds. Omission is neutral. Review the citations and flags for each vote.
       </p>
-      <p :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6)}>
+      <p :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7)}>
         Four of five endorsements qualify an item. Ranking and sense matching select at most one definition, one usage and one news item. A missing selection is not an objection. The journal stores reason codes and hashes, not the original prose.
       </p>
-      <p :if={@p.version in ~w(pilot-v5 pilot-v6)}>
+      <p :if={@p.version in ~w(pilot-v5 pilot-v6 pilot-v7)}>
         Editors ranked up to four passages. Support comes first, then lower total ranks, then source order.
       </p>
       <code>Packet · {@p.claim["packet"]}</code>
@@ -358,15 +364,20 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
         <p :if={id in Map.get(@p, :withheld, [])} class="warn">
           Excluded before ranking. This passage contains an allegation and requires human review.
         </p>
+        <.source_label :if={@p.version == "pilot-v7" && @p.items[id]} item={@p.items[id]} />
         <div :for={s <- @p.seats} class="ballot">
           <b>{label(s.name)}</b><span>{if s.votes[id]["decision"] == "yes",
             do: if(s.votes[id]["rank"], do: "Rank #{s.votes[id]["rank"]}", else: "Chosen"),
             else: "Not chosen"}</span>
-          <span :if={@p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6)}>{s.votes[id]["reason"] ||
+          <span :if={@p.version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7)}>{s.votes[id][
+            "reason"
+          ] ||
             s.votes[id]["decision"]}
           <small>{s.votes[id]["relation"]}</small>
           <strong :for={flag <- s.votes[id]["flags"]} class="warn">{flag}</strong></span>
-          <span :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6)}>{s.votes[id]["code"]
+          <span :if={@p.version not in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7)}>{s.votes[id][
+            "code"
+          ]
           |> to_string()
           |> String.replace("_", " ")} · {s.votes[id][
             "relation"
@@ -448,14 +459,36 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     """
   end
 
+  defp source_label(assigns) do
+    ~H"""
+    <p class="verified-source">
+      <strong>{DevilsDictionary.Curation.RankedBallot.label(@item)}</strong>
+      ·
+      <a href={@item["source_url"]} target="_blank" rel="noopener noreferrer">{@item["attribution"]}</a>
+      <time :if={@item["published_at"]} datetime={@item["published_at"]}>{String.slice(
+        @item["published_at"],
+        0,
+        10
+      )}</time>
+    </p>
+    """
+  end
+
   defp passage(assigns) do
     assigns = Map.put(assigns, :mark, @mark)
 
     ~H"""
     <div :if={@item} class="passage">
       <p :for={s <- @item["spans"]}>{s["text"]}</p>
-      <a href={@item["source_url"]} target="_blank" rel="noopener noreferrer">{@item["attribution"]} ↗</a>
-      <span>{String.slice(@item["published_at"] || "", 0, 10)}</span>
+      <.source_label :if={@version == "pilot-v7"} item={@item} />
+      <a
+        :if={@version != "pilot-v7"}
+        href={@item["source_url"]}
+        target="_blank"
+        rel="noopener noreferrer"
+      >{@item["attribution"]} ↗</a>
+      <span :if={@version != "pilot-v7"}>{String.slice(@item["published_at"] || "", 0, 10)}</span>
+
       <img :if={@item["source"] == "guardian"} src={@mark} alt="Powered by The Guardian" />
     </div>
     <p :if={!@item} class="warn">No eligible passage available.</p>

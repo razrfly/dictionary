@@ -9,7 +9,7 @@ defmodule DevilsDictionary.Curation.RankedBallot do
   defp text(item), do: Enum.map_join(item["spans"], " ", & &1["text"])
   def disputed?(item), do: Regex.match?(@dispute, text(item))
 
-  defp relation(item) do
+  def relation(item) do
     cond do
       item["kind"] == "news" -> "reported_event"
       Regex.match?(~r/\bbrand nepotism\b/iu, text(item)) -> "editorial_analogy"
@@ -52,7 +52,18 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     }
   end
 
-  def guide([system, user]) do
+  def label(item) do
+    cond do
+      disputed?(item) -> "Allegation · withheld from ranking"
+      relation(item) == "editorial_analogy" -> "Figurative use · analogy"
+      item["kind"] == "news" -> "Reported opinion · public attitudes"
+      item["kind"] == "definition" -> "Dictionary definition"
+      item["kind"] == "example" -> "Usage example"
+      true -> "Source passage"
+    end
+  end
+
+  def guide([system, user], version \\ "pilot-v5") do
     packet = Jason.decode!(user.content)
 
     choices =
@@ -67,10 +78,26 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     genuinely different applications if justified. Omit redundant items. Empty means abstain.
     For why, explain the specific editorial value in one complete sentence under 100 characters.
     Do not copy quotations or invent dates, motives, statistics, wrongdoing or people.
-    Respect each supplied relation. For news name The Guardian and describe only the reported
-    perception or concern. For figurative usage explicitly say analogy or metaphor and
-    respect the historical date. Do not vote on the lead or fill a quota.
     """
+
+    attribution_guide =
+      if version == "pilot-v7" do
+        """
+        The application supplies the verified source, date and usage label.
+        Explain why the passage helps readers. Do not repeat metadata.
+        For news discuss only the reported attitudes. Never imply measured incidence,
+        guilt or causation. Preserve the figurative and historical nature of comparisons.
+        Do not vote on the lead or fill a quota.
+        """
+      else
+        """
+        Respect each supplied relation. For news name The Guardian and describe only the reported
+        perception or concern. For figurative usage explicitly say analogy or metaphor and
+        respect the historical date. Do not vote on the lead or fill a quota.
+        """
+      end
+
+    instruction = instruction <> attribution_guide
 
     [
       %{system | content: system.content <> "\n" <> instruction},
@@ -78,9 +105,9 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     ]
   end
 
-  def supported?(item, why), do: attribution(item, why) == :ok
+  def supported?(item, why, version \\ "pilot-v5"), do: attribution(item, why, version) == :ok
 
-  defp attribution(item, why) do
+  defp attribution(item, why, version) do
     source =
       text(item) <> " " <> (item["attribution"] || "") <> " " <> (item["published_at"] || "")
 
@@ -104,6 +131,33 @@ defmodule DevilsDictionary.Curation.RankedBallot do
           item["kind"] == "news" ->
         {:error, "overstated_news"}
 
+      version == "pilot-v7" and
+          Regex.match?(
+            ~r/\b(BBC|Reuters|CNN|New York Times|Financial Times|AP News|Daily Mail)\b/iu,
+            why
+          ) ->
+        {:error, "wrong_source"}
+
+      version == "pilot-v7" and item["kind"] == "news" and
+          (item["source"] != "guardian" or
+             not Regex.match?(~r/\bGuardian\b/iu, item["attribution"] || "") or
+             is_nil(item["published_at"])) ->
+        {:error, "unverified_news_metadata"}
+
+      version == "pilot-v7" and item["kind"] == "news" and
+          Regex.match?(
+            ~r/\b(caus(?:es?|ed)|incidence|prevalence|more likely to (?:get|receive|be hired)|rising rates?|actual rates?|demonstrates that|older (?:adults|people|workers) (?:are )?more concerned)\b/iu,
+            why
+          ) ->
+        {:error, "overstated_news"}
+
+      version == "pilot-v7" and relation(item) == "editorial_analogy" and
+          Regex.match?(~r/\b(literal(?:ly)?|blood relatives|family hiring)\b/iu, why) ->
+        {:error, "analogy_conflict"}
+
+      version == "pilot-v7" ->
+        :ok
+
       relation(item) == "editorial_analogy" and
           not Regex.match?(~r/\b(analog\w*|metaphor\w*|figurative\w*)\b/iu, why) ->
         {:error, "missing_analogy_label"}
@@ -123,22 +177,24 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     end
   end
 
-  def expand(output, frozen) do
-    case inspect_ranking(output, frozen) do
+  def expand(output, frozen, version \\ "pilot-v5") do
+    case inspect_ranking(output, frozen, version) do
       {:ok, _} = ok -> ok
       _ -> {:error, :invalid_selection}
     end
   end
 
   # Only bounded positions and fixed codes can enter the refusal journal.
-  def inspect_ranking(%{"ranked" => picks} = output, frozen)
+  def inspect_ranking(output, frozen, version \\ "pilot-v5")
+
+  def inspect_ranking(%{"ranked" => picks} = output, frozen, version)
       when map_size(output) == 1 and is_list(picks) and length(picks) <= 4 do
     options = refs(frozen)
 
     {rows, issues} =
       for {pick, index} <- Enum.with_index(picks, 1), reduce: {[], []} do
         {rows, issues} ->
-          case choice(pick, options, rows) do
+          case choice(pick, options, rows, version) do
             {:ok, row} -> {rows ++ [row], issues}
             {:error, code} -> {rows, issues ++ ["rank_#{index}_#{code}"]}
           end
@@ -147,9 +203,9 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     if issues == [], do: finish(rows), else: {:error, issues}
   end
 
-  def inspect_ranking(_, _), do: {:error, ["invalid_ranked_shape_or_limit"]}
+  def inspect_ranking(_, _, _), do: {:error, ["invalid_ranked_shape_or_limit"]}
 
-  defp choice(%{"ref" => ref, "why" => why} = pick, options, rows)
+  defp choice(%{"ref" => ref, "why" => why} = pick, options, rows, version)
        when map_size(pick) == 2 and is_binary(why) do
     with {item, meaning} when is_map(item) <- Map.get(options, ref),
          :ok <-
@@ -157,7 +213,7 @@ defmodule DevilsDictionary.Curation.RankedBallot do
              do: :ok,
              else: {:error, "reason_length"}
            ),
-         :ok <- attribution(item, why),
+         :ok <- attribution(item, why, version),
          false <- Enum.any?(rows, &(&1["candidate_id"] == item["candidate_id"])) do
       {:ok,
        %{
@@ -174,7 +230,7 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     end
   end
 
-  defp choice(_, _, _), do: {:error, "invalid_choice_shape"}
+  defp choice(_, _, _, _), do: {:error, "invalid_choice_shape"}
 
   defp finish(rows),
     do: {:ok, %{"decision" => if(rows == [], do: "abstain", else: "select"), "selected" => rows}}

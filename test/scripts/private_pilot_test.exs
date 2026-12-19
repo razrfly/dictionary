@@ -775,6 +775,24 @@ defmodule DevilsDictionary.PrivatePilotTest do
     assert Jason.encode!(events()) =~ ~s("rank":1)
   end
 
+  @tag contract: "pilot-v7"
+  @tag :tmp_dir
+  test "V7 ranked response passes through the gateway with no raw prose in receipts", %{
+    plan: p,
+    inv: inv,
+    tmp_dir: dir
+  } do
+    verify_private(
+      p,
+      inv,
+      dir,
+      %{"ranked" => [%{"ref" => "C1M1", "why" => "This is a private explanation."}]},
+      "private-336-nepotism-v7"
+    )
+
+    assert Jason.encode!(events()) =~ ~s("rank":1)
+  end
+
   @tag contract: "pilot-v4"
   @tag :tmp_dir
   test "v4 records punctuation warnings without rejecting a grounded choice",
