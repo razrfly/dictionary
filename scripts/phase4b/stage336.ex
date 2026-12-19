@@ -6,14 +6,22 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   @root "/Volumes/LLM Models/dictionary/private/"
   @key "private-336-nepotism-v8"
 
-  defp current(version) do
+  defp current(version, word \\ "nepotism") do
     false = Worker.stopped?() or File.exists?(@root <> "STOP-336")
-    {inv, lead} = Cohort.with_lead!("nepotism", :rich)
+    {inv, lead} = Cohort.with_lead!(word, :rich)
 
     items =
       Enum.reject(inv.items, fn item ->
         item["kind"] == "news" and
-          not Enum.any?(item["spans"], &Decision.ordinary_usage?(&1["text"], "nepotism"))
+          (not Enum.any?(item["spans"], &Decision.ordinary_usage?(&1["text"], word)) or
+             (word != "nepotism" and
+                Enum.any?(
+                  item["spans"],
+                  &Regex.match?(
+                    ~r/['’]s (?:corruption|hypocrisy|scandal)|accus\w*|alleg\w*|indict\w*/iu,
+                    &1["text"]
+                  )
+                )))
       end)
 
     {put_in(%{inv | items: items}, [:target, "edition_policy"], version), lead}
@@ -67,17 +75,75 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
     end
   end
 
-  def cache! do
-    {inv, _} = current("pilot-v8")
-    now = DateTime.utc_now()
-    seconds = Journal.refresh(Map.new(inv.items, &{&1["candidate_id"], &1}), now) || 86400
-    PrivatePilot.Reasons.run!(DateTime.to_unix(now) + min(seconds, 86400), "pilot-v8")
+  @stage2 ~w(corruption hypocrisy scandal propaganda ambition influence fashion morality wisdom)
+  @stage3 ~w(vanity greed envy cowardice fame celebrity privilege truth justice freedom)
+  def cohort!(mode, word, seats, context) when word in @stage2 or word in @stage3 do
+    key = "private-336-#{word}-v8"
+    false = File.exists?(@root <> "pilot-" <> key <> "-start.json")
+    reader = fn -> elem(current("pilot-v8", word), 0) end
+    inv = reader.()
+    plan = PrivatePilot.freeze!(inv, seats, context, DateTime.utc_now())
+    ^key = Runner.job_key(plan)
+    ^inv = reader.()
+    :ok = EvidencePacket.verify(plan.frozen, inv, DateTime.utc_now())
+
+    choices =
+      Enum.reject(
+        plan.frozen.packet["candidates"],
+        &DevilsDictionary.Curation.RankedBallot.disputed?/1
+      )
+
+    IO.inspect(
+      {word, inv.target["fixed_lead_id"], Enum.frequencies_by(choices, & &1["kind"]),
+       length(choices)}
+    )
+
+    cond do
+      length(choices) < 4 ->
+        IO.puts("THIN")
+
+      mode == "--compact336-v8-check" ->
+        IO.puts("READY")
+
+      mode == "--compact336-v8-run" ->
+        true = File.regular?(@root <> "336-v8/approved-stage2")
+        if word in @stage3, do: true = File.regular?(@root <> "336-v8/verified-stage3")
+        true = PrivatePilot.Reasons.ready?(PrivatePilot.Reasons.socket({:v8, word}))
+
+        case Window.matched!(reader, plan, context) do
+          {:ok, _} ->
+            p = page(word, "pilot-v8")
+
+            IO.inspect(
+              {:verified, word, length(p.seats), p.result["selected"],
+               p.result["control"]["selected"]}
+            )
+
+          {:incomplete, %{ballots: b}} ->
+            IO.inspect(Enum.map(b, &Map.take(&1, [:persona, :decision, :refusal_reasons])))
+
+          {:error, code} ->
+            raise "stopped #{inspect(code)}"
+        end
+    end
   end
 
-  def page("nepotism", version)
+  def cache!(word \\ "nepotism") do
+    {inv, _} = current("pilot-v8", word)
+    now = DateTime.utc_now()
+    seconds = Journal.refresh(Map.new(inv.items, &{&1["candidate_id"], &1}), now) || 86400
+
+    PrivatePilot.Reasons.run!(
+      DateTime.to_unix(now) + min(seconds, 86400),
+      PrivatePilot.Reasons.cache_key("pilot-v8", word)
+    )
+  end
+
+  def page(word, version)
       when version in ~w(pilot-v3 pilot-v4 pilot-v5 pilot-v6 pilot-v7 pilot-v8) do
-    key = "private-336-nepotism-" <> String.replace_prefix(version, "pilot-", "")
-    {inv, lead} = current(if(version == "pilot-v6", do: "pilot-v5", else: version))
+    true = word == "nepotism" or (version == "pilot-v8" and word in (@stage2 ++ @stage3))
+    key = "private-336-#{word}-" <> String.replace_prefix(version, "pilot-", "")
+    {inv, lead} = current(if(version == "pilot-v6", do: "pilot-v5", else: version), word)
     now = DateTime.utc_now()
     {events, bills} = Journal.records(key)
     claim = events["claimed"]
@@ -152,7 +218,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
                 claim["packet"],
                 name,
                 valid["votes"],
-                PrivatePilot.Reasons.socket(version)
+                PrivatePilot.Reasons.socket(PrivatePilot.Reasons.cache_key(version, word))
               )
 
         if version in ~w(pilot-v5 pilot-v6 pilot-v7 pilot-v8) do
@@ -196,7 +262,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
     true = json(Decision.edition(control, frozen, now, 1)) == result["control"]
 
     %{
-      word: "nepotism",
+      word: word,
       key: key,
       exact: true,
       archived: archived and version == "pilot-v3",

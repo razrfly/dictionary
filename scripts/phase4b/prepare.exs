@@ -11,7 +11,7 @@ alias DevilsDictionary.Registry.SenseRevision
 :test = Mix.env()
 alias DevilsDictionary.PrivatePilot.{Window, Cohort}
 
-pilot336 = System.argv() in [["--compact336-v8-check"], ["--compact336-v8-run"]]
+pilot336 = Enum.take(System.argv(), 1) in [["--compact336-v8-check"], ["--compact336-v8-run"]]
 
 if pilot336 do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -21,6 +21,9 @@ end
 
 word =
   case System.argv() do
+    [mode, w] when mode in ~w(--compact336-v8-run --compact336-v8-check) ->
+      w
+
     [mode]
     when mode in ~w(--compact336-v8-run --compact336-v8-check --scan-v25 --drain --proof-v25) ->
       "nepotism"
@@ -204,6 +207,9 @@ context = [
 reader = if word == "nepotism", do: reader, else: fn -> Cohort.read!(word) end
 
 case System.argv() do
+  [mode, w] when mode in ~w(--compact336-v8-run --compact336-v8-check) ->
+    PrivatePilot.Stage336.cohort!(mode, w, seats, context)
+
   [mode] when mode in ~w(--compact336-v8-run --compact336-v8-check) ->
     PrivatePilot.Stage336.start!(mode, seats, context)
 

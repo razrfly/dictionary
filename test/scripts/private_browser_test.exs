@@ -61,6 +61,7 @@ defmodule DevilsDictionary.PrivateBrowserTest do
             do: %{
               "x" => %{
                 "kind" => "news",
+                "meaning_ids" => ["pilot_word:nepotism"],
                 "source" => "guardian",
                 "source_url" => "https://example.org/article",
                 "attribution" => "Fixture · The Guardian",

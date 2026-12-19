@@ -99,10 +99,16 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
 
   def job_key(%{seats: [%{config: %{output_contract_version: version}} | _]} = plan)
       when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5 pilot-v7 pilot-v8) do
-    "nepotism" = plan.frozen.packet["target"]["word"]
+    word = plan.frozen.packet["target"]["word"]
+
+    true =
+      word == "nepotism" or
+        (version == "pilot-v8" and
+           word in ~w(corruption hypocrisy scandal propaganda vanity greed envy cowardice fame celebrity privilege truth justice freedom ambition influence fashion morality wisdom))
+
     true = Enum.map(plan.seats, & &1.slug) == PrivatePilot.names() ++ ["generic-editor"]
     true = Enum.all?(plan.seats, &(&1.config.output_contract_version == version))
-    "private-336-nepotism-" <> String.replace_prefix(version, "pilot-", "")
+    "private-336-#{word}-" <> String.replace_prefix(version, "pilot-", "")
   end
 
   def job_key(plan) do
@@ -283,7 +289,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
 
-        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2 private-336-nepotism-v3 private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) and
+        if String.starts_with?(panel, "private-336-") and
              File.exists?("/Volumes/LLM Models/dictionary/private/STOP-336"),
            do: throw(:stale)
 
@@ -394,7 +400,8 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
               ballot
             end
 
-          if panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) do
+          if seat.config.output_contract_version == "pilot-v8" or
+               panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) do
             true =
               PrivatePilot.Reasons.put!(
                 plan.frozen.hash,
@@ -403,7 +410,11 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
                 PrivatePilot.Reasons.socket(
                   if(panel == "private-336-nepotism-v6",
                     do: "pilot-v6",
-                    else: seat.config.output_contract_version
+                    else:
+                      PrivatePilot.Reasons.cache_key(
+                        seat.config.output_contract_version,
+                        plan.frozen.packet["target"]["word"]
+                      )
                   )
                 )
               )

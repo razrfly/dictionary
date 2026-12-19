@@ -37,7 +37,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     store = Map.get(opts, :store, Journal)
 
     case {conn.method, conn.path_info} do
-      {"GET", ["pilot"]} when conn.port in [4597, 4598, 4599, 4600, 4601, 4602, 4603] ->
+      {"GET", ["pilot"]} when conn.port in [4597, 4598, 4599, 4600, 4601, 4602, 4603, 4604] ->
         conn |> put_resp_header("location", "/pilot/on/nepotism") |> send_resp(303, "")
 
       {"GET", ["pilot"]} ->
@@ -60,7 +60,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
 
       {method, ["pilot", section, w]}
       when section in ["on", "history"] and method in ["GET", "POST"] ->
-        if w in Cohort.words() and (conn.port == 4596 or {section, w} == {"on", "nepotism"}) do
+        if w in Cohort.words() and
+             (conn.port == 4596 or (conn.port == 4604 and section == "on") or
+                {section, w} == {"on", "nepotism"}) do
           version = if section == "on", do: "v25", else: "v24"
 
           p =
@@ -73,6 +75,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
                   4599 => "pilot-v4",
                   4600 => "pilot-v5",
                   4601 => "pilot-v6",
+                  4604 => "pilot-v8",
                   4603 => "pilot-v8",
                   4602 => "pilot-v7"
                 },

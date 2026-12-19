@@ -3,7 +3,16 @@ for f <-
     do: Code.require_file("../#{f}.ex", __DIR__)
 
 archive =
-  System.argv() in [["--v8"], ["--v7"], ["--v6"], ["--v5"], ["--v3"], ["--v4"], ["--v8-cache"]]
+  Enum.take(System.argv(), 1) in [
+    ["--cohort"],
+    ["--v8"],
+    ["--v7"],
+    ["--v6"],
+    ["--v5"],
+    ["--v3"],
+    ["--v4"],
+    ["--v8-cache"]
+  ]
 
 if archive do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -45,13 +54,17 @@ for {name, db} <- [
 end
 
 case System.argv() do
+  ["--v8-cache", w] ->
+    DevilsDictionary.PrivatePilot.Stage336.cache!(w)
+
   ["--v8-cache"] ->
     DevilsDictionary.PrivatePilot.Stage336.cache!()
 
-  [mode] when mode in ~w(--v3 --v4 --v5 --v6 --v7 --v8) ->
+  [mode] when mode in ~w(--cohort --v3 --v4 --v5 --v6 --v7 --v8) ->
     {port, version} =
       Map.fetch!(
         %{
+          "--cohort" => {4604, "pilot-v8"},
           "--v8" => {4603, "pilot-v8"},
           "--v7" => {4602, "pilot-v7"},
           "--v6" => {4601, "pilot-v6"},
@@ -71,7 +84,11 @@ case System.argv() do
       store: DevilsDictionary.PrivatePilot.Stage336
     }
 
-    page = opts.store.page("nepotism", version)
+    seconds =
+      if mode == "--cohort",
+        do: 86400,
+        else:
+          Journal.refresh(opts.store.page("nepotism", version).items, DateTime.utc_now()) || 86400
 
     {:ok, _} =
       Bandit.start_link(
@@ -80,7 +97,7 @@ case System.argv() do
         port: port
       )
 
-    Process.sleep(1000 * min(Journal.refresh(page.items, DateTime.utc_now()) || 86400, 86400))
+    Process.sleep(1000 * min(seconds, 86400))
 
   [] ->
     {:ok, _} = Application.ensure_all_started(:bandit)

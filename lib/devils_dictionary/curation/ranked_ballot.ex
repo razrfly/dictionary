@@ -54,12 +54,26 @@ defmodule DevilsDictionary.Curation.RankedBallot do
 
   def label(item) do
     cond do
-      disputed?(item) -> "Allegation · withheld from ranking"
-      relation(item) == "editorial_analogy" -> "Figurative use · analogy"
-      item["kind"] == "news" -> "Reported opinion · public attitudes"
-      item["kind"] == "definition" -> "Dictionary definition"
-      item["kind"] == "example" -> "Usage example"
-      true -> "Source passage"
+      disputed?(item) ->
+        "Allegation · withheld from ranking"
+
+      relation(item) == "editorial_analogy" ->
+        "Figurative use · analogy"
+
+      item["kind"] == "news" and item["meaning_ids"] == ["pilot_word:nepotism"] ->
+        "Reported opinion · public attitudes"
+
+      item["kind"] == "news" ->
+        "News · usage in context"
+
+      item["kind"] == "definition" ->
+        "Dictionary definition"
+
+      item["kind"] == "example" ->
+        "Usage example"
+
+      true ->
+        "Source passage"
     end
   end
 
@@ -108,7 +122,20 @@ defmodule DevilsDictionary.Curation.RankedBallot do
         ""
       end
 
-    instruction = instruction <> attribution_guide <> scope
+    instruction =
+      if version == "pilot-v8" and
+           packet["target"]["word"] in ~w(corruption hypocrisy scandal propaganda vanity greed envy cowardice fame celebrity privilege truth justice freedom ambition influence fashion morality wisdom) do
+        instruction <>
+          """
+          The application supplies exact sources and dates. Explain how each passage illustrates this word.
+          Match examples and dated quotations to the same sense_revision as your chosen definition.
+          For news discuss the language of the passage only. Mention its use of the term or its wording.
+          Never assert wrongdoing, name people, infer causes, or treat a reported claim as established.
+          Do not vote on the fixed lead. Skip weak or repetitive passages.
+          """
+      else
+        instruction <> attribution_guide <> scope
+      end
 
     [
       %{system | content: system.content <> "\n" <> instruction},
@@ -122,8 +149,27 @@ defmodule DevilsDictionary.Curation.RankedBallot do
     source =
       text(item) <> " " <> (item["attribution"] || "") <> " " <> (item["published_at"] || "")
 
+    cohort_news =
+      version == "pilot-v8" and item["kind"] == "news" and
+        Enum.any?(
+          item["meaning_ids"] || [],
+          &(&1 in ~w(pilot_word:corruption pilot_word:hypocrisy pilot_word:scandal pilot_word:propaganda pilot_word:vanity pilot_word:greed pilot_word:envy pilot_word:cowardice pilot_word:fame pilot_word:celebrity pilot_word:privilege pilot_word:truth pilot_word:justice pilot_word:freedom pilot_word:ambition pilot_word:influence pilot_word:fashion pilot_word:morality pilot_word:wisdom))
+        )
+
+    checked =
+      if version == "pilot-v8" and Regex.match?(~r/\bcorruption\b/iu, text(item)),
+        do: Regex.replace(~r/\bcorruption\b/iu, why, "term"),
+        else: why
+
     cond do
-      disputed?(item) or Regex.match?(@misconduct, why) or Regex.match?(@dispute, why) ->
+      checked != why and
+          Regex.match?(
+            ~r/['’]s corruption|\b(committed|exposed|guilty|engaged in|responsible for|involved in|rife with|convicted|accused)\b/iu,
+            why
+          ) ->
+        {:error, "disputed_claim"}
+
+      disputed?(item) or Regex.match?(@misconduct, checked) or Regex.match?(@dispute, why) ->
         {:error, "disputed_claim"}
 
       Regex.match?(~r/\b(Chen|Shanghai|politburo)\b/iu, why) ->
@@ -166,7 +212,14 @@ defmodule DevilsDictionary.Curation.RankedBallot do
           Regex.match?(~r/\b(literal(?:ly)?|blood relatives|family hiring)\b/iu, why) ->
         {:error, "analogy_conflict"}
 
-      version == "pilot-v8" and item["kind"] == "news" and
+      cohort_news and
+          not Regex.match?(
+            ~r/\b(use[sd]?|usage|term|word(?:ing)?|language|phrase|metaphor|framing|describes?|illustrates?|contrasts?|depicts?|context)\b/iu,
+            why
+          ) ->
+        {:error, "missing_usage_context"}
+
+      version == "pilot-v8" and not cohort_news and item["kind"] == "news" and
           (not Regex.match?(
              ~r/\b(concerns?|attitudes?|perceptions?|opinions?|views?|worr(?:y|ies|ied)|priorities|perceive[sd]?)\b/iu,
              why

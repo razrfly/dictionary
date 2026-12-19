@@ -2,6 +2,16 @@ defmodule DevilsDictionary.PrivatePilot.Reasons do
   @moduledoc "Private, write-once, expiring Studio explanation cache. No source or reason files."
   alias DevilsDictionary.Curation.Digest
   @socket "/Volumes/LLM Models/dictionary/private/336-v4/reasons.sock"
+  def cache_key("pilot-v8", word)
+      when word in ~w(corruption hypocrisy scandal propaganda vanity greed envy cowardice fame celebrity privilege truth justice freedom ambition influence fashion morality wisdom),
+      do: {:v8, word}
+
+  def cache_key(version, _word), do: version
+
+  def socket({:v8, word})
+      when word in ~w(corruption hypocrisy scandal propaganda vanity greed envy cowardice fame celebrity privilege truth justice freedom ambition influence fashion morality wisdom),
+      do: "/Volumes/LLM Models/dictionary/private/336-v8-#{word}/reasons.sock"
+
   def socket("pilot-v4"), do: @socket
   def socket("pilot-v8"), do: "/Volumes/LLM Models/dictionary/private/336-v8/reasons.sock"
   def socket("pilot-v7"), do: "/Volumes/LLM Models/dictionary/private/336-v7/reasons.sock"

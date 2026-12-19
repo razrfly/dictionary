@@ -45,6 +45,16 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
 
           lead_ids = for %{lead: {:ok, :priority_source}, key: id} <- candidates.leads, do: id
 
+          lead_ids =
+            if mode == :rich and word != "nepotism" and
+                 Application.get_env(:devils_dictionary, :pilot336, false) and lead_ids == [] do
+              for %{lead: {:ok, :manual_fallback}, status: :ok, key: "content-" <> _ = id} <-
+                    candidates.leads,
+                  do: id
+            else
+              lead_ids
+            end
+
           lead =
             Enum.find(
               records,

@@ -388,4 +388,28 @@ defmodule DevilsDictionary.PrivateDecisionTest do
              )
     end
   end
+
+  test "cohort news explains usage without asserting misconduct or carrying over nepotism guidance" do
+    alias DevilsDictionary.Curation.RankedBallot
+
+    news = %{
+      "kind" => "news",
+      "source" => "guardian",
+      "meaning_ids" => ["pilot_word:corruption"],
+      "attribution" => "Author · The Guardian",
+      "published_at" => "2026-12-19",
+      "spans" => [%{"text" => "A film about corruption."}]
+    }
+
+    assert RankedBallot.supported?(news, "Illustrates corruption as a theme in film.", "pilot-v8")
+    refute RankedBallot.supported?(news, "Illustrates the mayor's corruption.", "pilot-v8")
+    refute RankedBallot.supported?(news, "Proves corruption in the city.", "pilot-v8")
+    packet = %{"target" => %{"word" => "corruption"}, "candidates" => [news]}
+
+    [system, _] =
+      RankedBallot.guide([%{content: ""}, %{content: Jason.encode!(packet)}], "pilot-v8")
+
+    refute system.content =~ "age groups"
+    assert system.content =~ "language of the passage"
+  end
 end

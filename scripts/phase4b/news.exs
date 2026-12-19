@@ -8,7 +8,8 @@ partition = System.get_env("MIX_TEST_PARTITION")
 
 allowed =
   partition == "p5fresh25" or
-    (partition == "p336fresh" and words == ["nepotism"] and
+    (partition == "p336fresh" and length(words) == 1 and
+       hd(words) in ~w(nepotism corruption hypocrisy scandal propaganda vanity greed envy cowardice fame celebrity privilege truth justice freedom ambition influence fashion morality wisdom) and
        not File.exists?("../../private/STOP-336"))
 
 unless Mix.env() == :test and allowed and
