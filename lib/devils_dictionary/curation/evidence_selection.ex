@@ -773,9 +773,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def diagnostics(output, frozen, inventory, now, "pilot-v5") do
-    case DevilsDictionary.Curation.RankedBallot.expand(output, frozen) do
+    case DevilsDictionary.Curation.RankedBallot.inspect_ranking(output, frozen) do
       {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, :expanded_v3)
-      _ -> ["invalid_rank_or_attribution"]
+      {:error, codes} -> codes
     end
   end
 

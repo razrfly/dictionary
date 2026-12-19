@@ -270,4 +270,38 @@ defmodule DevilsDictionary.PrivateDecisionTest do
       refute RankedBallot.supported?(news, why)
     end
   end
+
+  test "rank failures identify rules without storing submitted reasons or identifiers", c do
+    first = %{"ref" => "C1M1", "why" => "A specific reader benefit."}
+
+    answer = %{
+      "ranked" => [
+        first,
+        first,
+        %{"ref" => "private", "why" => "A private detail."},
+        %{"ref" => "C2M1", "why" => "A claim about corruption."}
+      ]
+    }
+
+    assert DevilsDictionary.Curation.EvidenceSelection.diagnostics(
+             answer,
+             c.f,
+             c.inv,
+             c.now,
+             "pilot-v5"
+           ) == [
+             "rank_2_duplicate_candidate",
+             "rank_3_unknown_or_excluded_ref",
+             "rank_4_disputed_claim"
+           ]
+
+    assert {:error, _} =
+             DevilsDictionary.Curation.EvidenceSelection.validate_contract(
+               answer,
+               c.f,
+               c.inv,
+               c.now,
+               "pilot-v5"
+             )
+  end
 end
