@@ -71,7 +71,11 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
         rows =
           for v <- b.votes,
               v.decision == :yes,
-              do: %{"candidate_id" => v.id, "meaning_id" => v.meaning}
+              do: %{
+                "candidate_id" => v.id,
+                "meaning_id" => v.meaning,
+                "rank" => Map.get(v, :rank)
+              }
 
         {b.persona, rows}
       end)
@@ -84,6 +88,17 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
     support =
       for {name, rows} <- valid, row <- rows, reduce: %{} do
         acc -> Map.update(acc, {row["candidate_id"], row["meaning_id"]}, [name], &[name | &1])
+      end
+
+    totals =
+      for {_, rows} <- valid, row <- rows, reduce: %{} do
+        acc ->
+          Map.update(
+            acc,
+            {row["candidate_id"], row["meaning_id"]},
+            row["rank"] || 0,
+            &(&1 + (row["rank"] || 0))
+          )
       end
 
     ranked =
@@ -101,7 +116,7 @@ defmodule DevilsDictionary.PrivatePilot.Decision do
           content: Enum.map(item["spans"], & &1["sha256"])
         }
       end
-      |> Enum.sort_by(&{-length(&1.voters), &1.order, &1.meaning})
+      |> Enum.sort_by(&{-length(&1.voters), totals[{&1.id, &1.meaning}], &1.order, &1.meaning})
 
     by_id = Map.new(items, &{&1["candidate_id"], &1})
     primary = Enum.find(ranked, &(&1.kind == "definition" and length(&1.voters) >= threshold))

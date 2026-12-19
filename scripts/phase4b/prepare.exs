@@ -1,4 +1,4 @@
-# --compact336-v4-check freezes only. --compact336-v4-run is exclusive to stage one.
+# --compact336-v5-check freezes only. --compact336-v5-run is exclusive to stage one.
 for f <-
       ~w(../phase5a/offline.ex ../phase5a/fresh.ex ../phase5a/panel.ex pilot.ex runner.ex cohort.ex window.ex worker.ex),
     do: Code.require_file(f, __DIR__)
@@ -11,7 +11,7 @@ alias DevilsDictionary.Registry.SenseRevision
 :test = Mix.env()
 alias DevilsDictionary.PrivatePilot.{Window, Cohort}
 
-pilot336 = System.argv() in [["--compact336-v4-check"], ["--compact336-v4-run"]]
+pilot336 = System.argv() in [["--compact336-v5-check"], ["--compact336-v5-run"]]
 
 if pilot336 do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -22,7 +22,7 @@ end
 word =
   case System.argv() do
     [mode]
-    when mode in ~w(--compact336-v4-run --compact336-v4-check --scan-v25 --drain --proof-v25) ->
+    when mode in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain --proof-v25) ->
       "nepotism"
 
     [op, w] when op in ~w(--plan --control-check --control --matched-check --compare) ->
@@ -98,11 +98,14 @@ end
 
 configs =
   read.(Archive, fn ->
+    {model, prefix} =
+      if pilot336, do: {"qwen3.5:9b", "p4g1-q9-"}, else: {"granite4.1:3b-q8_0", "p4g1-g-"}
+
     for slug <- PrivatePilot.names() do
       %ModelConfig{
-        model_name: "granite4.1:3b-q8_0",
+        model_name: ^model,
         output_contract_version: "evidence-selection-v14"
-      } = Repo.get_by!(ModelConfig, slug: "p4g1-g-" <> slug)
+      } = Repo.get_by!(ModelConfig, slug: prefix <> slug)
     end
   end)
 
@@ -130,7 +133,7 @@ configs =
           Map.put(
             attrs,
             :output_contract_version,
-            if(pilot336, do: "pilot-v4", else: "evidence-selection-v22")
+            if(pilot336, do: "pilot-v5", else: "evidence-selection-v22")
           )
 
         hash = Digest.term(attrs)
@@ -139,7 +142,7 @@ configs =
           attrs
           |> Map.put(:config_hash, hash)
           |> Map.merge(%{
-            slug: if(pilot336, do: "pilot-336-v4-", else: "pilot-v22-") <> config.slug,
+            slug: if(pilot336, do: "pilot-336-v5-", else: "pilot-v22-") <> config.slug,
             created_by_actor_id: actor.id
           })
 
@@ -149,7 +152,7 @@ configs =
 
     panel = PrivatePilot.bind!(%{user: user}, local)
 
-    if hd(System.argv() ++ [""]) in ~w(--compact336-v4-run --compact336-v4-check --scan-v25 --drain --proof-v25 --control-check --control --matched-check --compare) do
+    if hd(System.argv() ++ [""]) in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain --proof-v25 --control-check --control --matched-check --compare) do
       attrs =
         hd(local)
         |> Map.from_struct()
@@ -167,7 +170,7 @@ configs =
             struct!(
               ModelConfig,
               Map.merge(attrs, %{
-                slug: if(pilot336, do: "pilot-336-v4-neutral", else: "v25-neutral-granite"),
+                slug: if(pilot336, do: "pilot-336-v5-neutral", else: "v25-neutral-granite"),
                 config_hash: hash,
                 created_by_actor_id: actor.id
               })
@@ -201,7 +204,7 @@ context = [
 reader = if word == "nepotism", do: reader, else: fn -> Cohort.read!(word) end
 
 case System.argv() do
-  [mode] when mode in ~w(--compact336-v4-run --compact336-v4-check) ->
+  [mode] when mode in ~w(--compact336-v5-run --compact336-v5-check) ->
     PrivatePilot.Stage336.start!(mode, seats, context)
 
   ["--proof-v25"] ->
@@ -279,7 +282,7 @@ case System.argv() do
   ["--compare", ^word] ->
     IO.puts(Jason.encode!(PrivatePilot.Worker.compare!(word, seats)))
 
-  [mode] when mode in ~w(--compact336-v4-run --compact336-v4-check --scan-v25 --drain) ->
+  [mode] when mode in ~w(--compact336-v5-run --compact336-v5-check --scan-v25 --drain) ->
     PrivatePilot.Worker.cycle!(seats, context, mode)
 
   [op, ^word] when op in ~w(--control-check --control --matched-check) ->

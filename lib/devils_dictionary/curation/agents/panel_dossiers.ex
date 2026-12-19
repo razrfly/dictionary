@@ -39,7 +39,7 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
 
   def instruction(%{"slug" => "generic-editor"} = manifest, _contract), do: instruction(manifest)
 
-  def instruction(%{"slug" => slug} = manifest, "pilot-v4") do
+  def instruction(%{"slug" => slug} = manifest, version) when version in ~w(pilot-v4 pilot-v5) do
     priorities = %{
       "voltaire" =>
         "Favor a contrast between professed fairness and actual privilege. Skip bare scandal without that tension.",

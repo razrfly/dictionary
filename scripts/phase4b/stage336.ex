@@ -4,7 +4,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   alias PrivatePilot.{Cohort, Decision, Journal, Runner, Window, Worker}
   alias DevilsDictionary.Curation.{Digest, Evidence, Runtime.EvidencePacket}
   @root "/Volumes/LLM Models/dictionary/private/"
-  @key "private-336-nepotism-v4"
+  @key "private-336-nepotism-v5"
 
   defp current(version) do
     false = Worker.stopped?() or File.exists?(@root <> "STOP-336")
@@ -22,7 +22,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   def start!(mode, seats, context) do
     :ok = Runner.verify!(Runner.panel_key("nepotism"))
     false = File.exists?(@root <> "pilot-" <> @key <> "-start.json")
-    reader = fn -> elem(current("pilot-v4"), 0) end
+    reader = fn -> elem(current("pilot-v5"), 0) end
     inv = reader.()
     plan = PrivatePilot.freeze!(inv, seats, context, DateTime.utc_now())
     @key = Runner.job_key(plan)
@@ -36,12 +36,12 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
 
     true = length(candidates) >= 4 and length(plan.bindings) == 6
 
-    if mode == "--compact336-v4-run" do
-      true = PrivatePilot.Reasons.ready?()
+    if mode == "--compact336-v5-run" do
+      true = PrivatePilot.Reasons.ready?(PrivatePilot.Reasons.socket("pilot-v5"))
 
       case Window.matched!(reader, plan, context) do
         {:ok, _} ->
-          p = page("nepotism", "pilot-v4")
+          p = page("nepotism", "pilot-v5")
           IO.inspect({:verified, length(p.seats), length(p.result["selected"])})
 
         {:incomplete, %{ballots: b}} ->
@@ -54,14 +54,14 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
   end
 
   def cache! do
-    {inv, _} = current("pilot-v4")
+    {inv, _} = current("pilot-v5")
     now = DateTime.utc_now()
     seconds = Journal.refresh(Map.new(inv.items, &{&1["candidate_id"], &1}), now) || 86400
-    PrivatePilot.Reasons.run!(DateTime.to_unix(now) + min(seconds, 86400))
+    PrivatePilot.Reasons.run!(DateTime.to_unix(now) + min(seconds, 86400), "pilot-v5")
   end
 
-  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4) do
-    key = if version == "pilot-v4", do: @key, else: "private-336-nepotism-v3"
+  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4 pilot-v5) do
+    key = "private-336-nepotism-" <> String.replace_prefix(version, "pilot-", "")
     {inv, lead} = current(version)
     now = DateTime.utc_now()
     {events, bills} = Journal.records(key)
@@ -94,7 +94,7 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
                   is_binary(v["reason_hash"]) and
                     v["relation"] in ~w(literal reported_event editorial_analogy)
 
-                %{decision: :yes, id: v["id"], meaning: v["meaning"]}
+                %{decision: :yes, id: v["id"], meaning: v["meaning"], rank: v["rank"]}
 
               skip when skip in ~w(unselected abstain) ->
                 %{decision: :skip, id: v["id"]}
@@ -132,7 +132,29 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
         reasons =
           if archived,
             do: %{},
-            else: PrivatePilot.Reasons.read!(claim["packet"], name, valid["votes"])
+            else:
+              PrivatePilot.Reasons.read!(
+                claim["packet"],
+                name,
+                valid["votes"],
+                PrivatePilot.Reasons.socket(version)
+              )
+
+        if version == "pilot-v5" do
+          selected = Enum.filter(valid["votes"], &(&1["decision"] == "yes"))
+
+          true =
+            length(selected) <= 4 and
+              Enum.sort(Enum.map(selected, & &1["rank"])) == Enum.to_list(1..length(selected)//1)
+
+          for vote <- selected do
+            true =
+              DevilsDictionary.Curation.RankedBallot.supported?(
+                items[vote["id"]],
+                reasons[vote["id"]]
+              )
+          end
+        end
 
         votes =
           Map.new(valid["votes"], fn v -> {v["id"], Map.put(v, "reason", reasons[v["id"]])} end)
@@ -166,6 +188,16 @@ defmodule DevilsDictionary.PrivatePilot.Stage336 do
       ids: ids,
       claim: claim,
       seats: seats,
+      withheld:
+        if(version == "pilot-v5",
+          do:
+            for(
+              i <- plain,
+              DevilsDictionary.Curation.RankedBallot.disputed?(i),
+              do: i["candidate_id"]
+            ),
+          else: []
+        ),
       result: display(result, ids)
     }
   end

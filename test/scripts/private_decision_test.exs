@@ -189,4 +189,85 @@ defmodule DevilsDictionary.PrivateDecisionTest do
       assert {:error, _} = check3.(bad)
     end
   end
+
+  test "V5 ranks break ties without allowing minority picks through", c do
+    ballots =
+      for {name, i} <- Enum.with_index(PrivatePilot.names()) do
+        ids = if i < 3, do: ~w(c3 c2 c1 c0), else: ~w(c2 c1 c0)
+
+        %{
+          persona: name,
+          votes:
+            for(
+              {id, pos} <- Enum.with_index(ids, 1),
+              do: %{id: id, rank: pos, decision: :yes, meaning: "m"}
+            )
+        }
+      end
+
+    r = Decision.edition(ballots, c.f, c.now, 4)
+    assert r.selected == ~w(c2 c1 c0)
+    assert List.last(r.receipt).status == :proposed
+  end
+
+  test "V5 validates ordered refs, abstention and unsupported quotes", c do
+    pick = %{"ref" => "C2M1", "why" => "A specific reader benefit."}
+
+    check = fn rows ->
+      DevilsDictionary.Curation.EvidenceSelection.validate_contract(
+        %{"ranked" => rows},
+        c.f,
+        c.inv,
+        c.now,
+        "pilot-v5"
+      )
+    end
+
+    assert {:ok, []} = check.([])
+    assert {:ok, [a, b]} = check.([pick, %{pick | "ref" => "C1M1"}])
+
+    assert [a["candidate_id"], b["candidate_id"]] ==
+             Enum.map(Enum.take(c.f.packet["candidates"], 2), & &1["candidate_id"])
+             |> Enum.reverse()
+
+    for bad <- [
+          [pick, pick],
+          [%{pick | "ref" => "C0M1"}],
+          [%{pick | "why" => "This “fabrication” is wrong."}],
+          List.duplicate(pick, 5)
+        ] do
+      assert {:error, _} = check.(bad)
+    end
+  end
+
+  test "V5 excludes disputed passages, dates analogies and requires attributed news" do
+    alias DevilsDictionary.Curation.RankedBallot
+
+    disputed = %{
+      "kind" => "quotation",
+      "spans" => [%{"text" => "An official is accused of favoritism."}],
+      "meaning_ids" => ["m"]
+    }
+
+    refute RankedBallot.supported?(disputed, "The official grants favors.")
+
+    assert RankedBallot.schema(%{"candidates" => [disputed]})["properties"]["ranked"]["maxItems"] ==
+             0
+
+    analogy = %{disputed | "spans" => [%{"text" => "The 1989 article calls it brand nepotism."}]}
+    refute RankedBallot.supported?(analogy, "A contemporary analogy in business.")
+    refute RankedBallot.supported?(analogy, "A 1980 analogy in business.")
+    assert RankedBallot.supported?(analogy, "A 1989 retail analogy.")
+    news = %{"kind" => "news", "spans" => [%{"text" => "Younger adults expressed concern."}]}
+    assert RankedBallot.supported?(news, "The Guardian describes younger readers’ concerns.")
+
+    for why <- [
+          "It describes younger readers’ concerns.",
+          "Guardian proves misconduct despite concerns.",
+          "The Guardian reports 90% are concerned.",
+          "Guardian reports corruption concerns."
+        ] do
+      refute RankedBallot.supported?(news, why)
+    end
+  end
 end

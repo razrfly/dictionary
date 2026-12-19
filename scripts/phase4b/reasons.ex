@@ -2,6 +2,8 @@ defmodule DevilsDictionary.PrivatePilot.Reasons do
   @moduledoc "Private, write-once, expiring Studio explanation cache. No source or reason files."
   alias DevilsDictionary.Curation.Digest
   @socket "/Volumes/LLM Models/dictionary/private/336-v4/reasons.sock"
+  def socket("pilot-v4"), do: @socket
+  def socket("pilot-v5"), do: "/Volumes/LLM Models/dictionary/private/336-v5/reasons.sock"
   @opts [:binary, active: false, packet: 4, packet_size: 65536]
   def listen(path) do
     File.mkdir_p!(Path.dirname(path))
@@ -85,8 +87,8 @@ defmodule DevilsDictionary.PrivatePilot.Reasons do
     rows
   end
 
-  def run!(expiry) do
-    path = @socket
+  def run!(expiry, version) do
+    path = socket(version)
     true = expiry > System.system_time(:second)
     socket = listen(path)
 

@@ -117,7 +117,10 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     baseline = memory!(nil)
 
     for s <- seats do
-      "granite4.1:3b-q8_0" = s.config.model_name
+      expected =
+        if panel == "private-336-nepotism-v5", do: "qwen3.5:9b", else: "granite4.1:3b-q8_0"
+
+      ^expected = s.config.model_name
       :ok = Residency.memory_admit(s.config, :load, @opts)
       :ok = Residency.memory_admit(s.config, :reuse, @opts)
     end

@@ -160,6 +160,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
+  def schema(packet, "pilot-v5"), do: DevilsDictionary.Curation.RankedBallot.schema(packet)
+
   def schema(packet, version) when version in ~w(pilot-v2 pilot-v3 pilot-v4),
     do: DevilsDictionary.Curation.CompactBallot.schema(packet)
 
@@ -307,6 +309,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages(messages, "pilot-v5"),
+    do: DevilsDictionary.Curation.RankedBallot.guide(messages)
+
   def guide_messages(messages, "pilot-v4") do
     [system, user] = DevilsDictionary.Curation.CompactBallot.guide(messages)
 
@@ -591,7 +596,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
   def completion_diagnostics(response, version)
-      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4),
+      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4 pilot-v5),
       do: completion_diagnostics(response, "evidence-selection-v17")
 
   def completion_diagnostics(response, contract)
@@ -767,6 +772,13 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def diagnostics(output, frozen, inventory, now, "pilot-v5") do
+    case DevilsDictionary.Curation.RankedBallot.expand(output, frozen) do
+      {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, :expanded_v3)
+      _ -> ["invalid_rank_or_attribution"]
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, version)
       when version in ~w(pilot-v2 pilot-v3 pilot-v4) do
     case DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
@@ -866,6 +878,12 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
         complete_reason?(v)
 
   defp valid_note?(_), do: false
+
+  def validate_contract(output, frozen, inventory, now, "pilot-v5") do
+    with {:ok, decoded} <- DevilsDictionary.Curation.RankedBallot.expand(output, frozen) do
+      validate_contract(decoded, frozen, inventory, now, :expanded_v3)
+    end
+  end
 
   def validate_contract(output, frozen, inventory, now, version)
       when version in ~w(pilot-v2 pilot-v3 pilot-v4) do
@@ -1047,7 +1065,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def expanded_contract(version) when version in ~w(pilot-v3 pilot-v4), do: :expanded_v3
   def expanded_contract(version), do: version
 
-  def punctuation_flags(version, reason) when version in ~w(pilot-v3 pilot-v4),
+  def punctuation_flags(version, reason) when version in ~w(pilot-v3 pilot-v4 pilot-v5),
     do: if(complete_reason?(reason), do: [], else: ["missing_terminal_punctuation"])
 
   def punctuation_flags(_, _), do: []

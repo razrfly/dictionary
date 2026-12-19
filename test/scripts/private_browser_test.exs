@@ -40,7 +40,7 @@ defmodule DevilsDictionary.PrivateBrowserTest do
 
   def seat_stats, do: %{}
 
-  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4) do
+  def page("nepotism", version) when version in ~w(pilot-v3 pilot-v4 pilot-v5) do
     p = page("nepotism", "v25")
 
     seat = %{
@@ -104,7 +104,7 @@ defmodule DevilsDictionary.PrivateBrowserTest do
   end
 
   test "a skipped choice has no references and still renders", %{opts: opts} do
-    for port <- [4597, 4598, 4599] do
+    for port <- [4597, 4598, 4599, 4600] do
       response = get("http://127.0.0.1:#{port}/pilot/on/nepotism", Map.put(opts, :port, port))
       assert response.status == 200
 
