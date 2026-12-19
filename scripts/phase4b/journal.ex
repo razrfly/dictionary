@@ -116,7 +116,7 @@ defmodule DevilsDictionary.PrivatePilot.Journal do
     project(word, version, inv, lead, key, fp, events, bills)
   end
 
-  defp records(key) do
+  def records(key) do
     events =
       Repo.query!("SELECT event,data FROM pilot_events WHERE panel=$1", [key]).rows
       |> Map.new(fn [k, v] -> {k, v} end)

@@ -4,7 +4,14 @@ Code.require_file("../phase5a/offline.ex", __DIR__)
 Code.require_file("../phase5a/panel.ex", __DIR__)
 words = System.argv()
 
-unless Mix.env() == :test and System.get_env("MIX_TEST_PARTITION") == "p5fresh25" and
+partition = System.get_env("MIX_TEST_PARTITION")
+
+allowed =
+  partition == "p5fresh25" or
+    (partition == "p336fresh" and words == ["nepotism"] and
+       not File.exists?("../../private/STOP-336"))
+
+unless Mix.env() == :test and allowed and
          System.get_env("DD_NO_OBAN") == "1" and is_nil(System.get_env("PHX_SERVER")) and
          words != [] and Enum.all?(words, &(&1 in DevilsDictionary.PrivatePanel.pilot())) and
          Application.fetch_env!(:devils_dictionary, Oban)[:testing] == :manual,
@@ -15,7 +22,9 @@ Logger.configure(level: :error)
 Ecto.Adapters.SQL.Sandbox.mode(Repo, :auto)
 5434 = Repo.config()[:port]
 
-[["devils_dictionary_testp5fresh25", "7693849764459364596"]] =
+expected = "devils_dictionary_test" <> partition
+
+[[^expected, "7693849764459364596"]] =
   Repo.query!("SELECT current_database(), system_identifier::text FROM pg_control_system()").rows
 
 {:ok, installed} =

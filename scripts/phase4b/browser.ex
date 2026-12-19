@@ -24,7 +24,8 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
         "default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
       )
 
-    if conn.host == "127.0.0.1" and conn.remote_ip == {127, 0, 0, 1} and conn.port == 4596 and
+    if conn.host == "127.0.0.1" and conn.remote_ip == {127, 0, 0, 1} and
+         conn.port == Map.get(opts, :port, 4596) and
          conn.scheme == :http do
       dispatch(conn, opts)
     else
@@ -36,6 +37,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     store = Map.get(opts, :store, Journal)
 
     case {conn.method, conn.path_info} do
+      {"GET", ["pilot"]} when conn.port == 4597 ->
+        conn |> put_resp_header("location", "/pilot/on/nepotism") |> send_resp(303, "")
+
       {"GET", ["pilot"]} ->
         rows = store.board()
         ratings = Map.new(Ratings.all(opts.dir), &{&1["key"], &1})
@@ -56,9 +60,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
 
       {method, ["pilot", section, w]}
       when section in ["on", "history"] and method in ["GET", "POST"] ->
-        if w in Cohort.words() do
+        if w in Cohort.words() and (conn.port == 4596 or {section, w} == {"on", "nepotism"}) do
           version = if section == "on", do: "v25", else: "v24"
-          p = store.page(w, version)
+          p = store.page(w, if(conn.port == 4597, do: "pilot-v1", else: version))
 
           if method == "POST" do
             save(conn, opts, p)
@@ -93,7 +97,9 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
   end
 
   defp save(conn, opts, page) do
-    with ["http://127.0.0.1:4596"] <- get_req_header(conn, "origin"),
+    origin = "http://127.0.0.1:#{conn.port}"
+
+    with [^origin] <- get_req_header(conn, "origin"),
          ["application/x-www-form-urlencoded"] <- get_req_header(conn, "content-type"),
          {:ok, body, conn} <- read_body(conn, length: 4096),
          :ok <- Ratings.save(opts.dir, opts.secret, page, URI.decode_query(body)) do
@@ -226,7 +232,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     <h1>{@p.word}</h1>
     <nav>
       <a :if={@p.version == "v25"} href={"/pilot/history/"<>@p.word}>V24 comparison</a>
-      <a href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
+      <a :if={@p.version != "pilot-v1"} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
     </nav>
     <p :if={!@p.exact} class="warn" id="partial">
       <b>Partial archive.</b>
@@ -240,15 +246,19 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     <section id="edition">
       <h2>Curated edition</h2>
       <p :if={length(@p.result["selected"]) < 3} class="warn">
-        Below the three-highlight target. These are the recorded V24/V25 selections.
+        Below the three-highlight target. Open the receipt for individual decisions.
       </p>
-      <p :if={@p.result["selected"] == []}>No highlights selected.</p>
+      <p :if={@p.result["selected"] == []}>The panel did not agree on enough highlights.</p>
       <article :for={id <- @p.result["selected"]} class="pick">
         <small>{@p.result["counts"][id]} of 5 · {@p.result["reasons"][id]}</small>
         <.passage item={@p.items[id]} />
         <p>
           Chosen by {Enum.take(@p.seats, 5)
-          |> Enum.filter(&(&1.votes[id]["decision"] == "yes"))
+          |> Enum.filter(
+            &if @p.version == "pilot-v1",
+              do: &1.name in @p.result["support"][id],
+              else: &1.votes[id]["decision"] == "yes"
+          )
           |> Enum.map_join(", ", &label(&1.name))}
         </p>
         <a href={"#vote-"<>id}>See votes for {id} ↓</a>
@@ -291,7 +301,10 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </section>
     <section id="receipt">
       <small>Provenance</small><h2>Receipt</h2>
-      <p>
+      <p :if={@p.version == "pilot-v1"}>
+        Four votes for the same meaning qualify a choice. The edition requires three to six highlights across at least two kinds. Omission is neutral. Reasons and completeness flags are available only in this private session.
+      </p>
+      <p :if={@p.version != "pilot-v1"}>
         Four of five endorsements qualify an item. Ranking and sense matching select at most one definition, one usage and one news item. A missing selection is not an objection. The journal stores reason codes and hashes, not the original prose.
       </p>
       <code>Packet · {@p.claim["packet"]}</code>
@@ -318,7 +331,12 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
           <b>{label(s.name)}</b><span>{if s.votes[id]["decision"] == "yes",
             do: "Chosen",
             else: "Not chosen"}</span>
-          <span>{s.votes[id]["code"] |> to_string() |> String.replace("_", " ")} · {s.votes[id][
+          <span :if={@p.version == "pilot-v1"}>{s.votes[id]["reason"] || s.votes[id]["decision"]}
+          <small>{s.votes[id]["relation"]}</small>
+          <strong :for={flag <- s.votes[id]["flags"]} class="warn">{flag}</strong></span>
+          <span :if={@p.version != "pilot-v1"}>{s.votes[id]["code"]
+          |> to_string()
+          |> String.replace("_", " ")} · {s.votes[id][
             "relation"
           ]}</span>
         </div>

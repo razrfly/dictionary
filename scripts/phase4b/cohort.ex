@@ -148,12 +148,20 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
     old = Repo.put_dynamic_repo(PilotNews)
 
     try do
-      [["devils_dictionary_testp5fresh25", "7693849764459364596", "on"]] =
+      expected =
+        if Application.get_env(:devils_dictionary, :pilot336, false),
+          do: "devils_dictionary_testp336fresh",
+          else: "devils_dictionary_testp5fresh25"
+
+      [[^expected, "7693849764459364596", "on"]] =
         Repo.query!(
           "SELECT current_database(),system_identifier::text,current_setting('transaction_read_only') FROM pg_control_system()"
         ).rows
 
       case Lexicon.lookup(word) do
+        %{lexemes: []} ->
+          []
+
         nil ->
           []
 

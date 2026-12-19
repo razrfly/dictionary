@@ -160,6 +160,21 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
+  def schema(packet, "pilot-v1") do
+    case schema(packet, "evidence-selection-v17") do
+      %{"oneOf" => [select, abstain]} ->
+        %{
+          "oneOf" => [
+            put_in(select, ["properties", "selected", "maxItems"], 6) |> complete_reason_schema(),
+            abstain
+          ]
+        }
+
+      other ->
+        other
+    end
+  end
+
   def schema(packet, "evidence-selection-v14"), do: schema(packet, "evidence-selection-v13")
 
   # V15 keeps the existing native length/shape contract. Candidate-ID uniqueness
@@ -289,6 +304,21 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages([system, user], "pilot-v1") do
+    instruction = """
+    Private dictionary selection. Choose the most useful ordinary definition, a matching
+    sentence, and complementary quotations or recent usage when justified. Select up to
+    six unique candidates, or abstain with an empty list. Apply your editorial lens.
+    Each reason explains why this evidence helps the reader, in a short complete
+    sentence of at most 200 characters. Never add unsupported facts or repeat a headline.
+    The page supplies citations. Never turn an allegation into fact or omit a denial.
+    Reject product names, incidental mentions and mismatched senses. Keep the fixed lead
+    out of the ballot. Use reported_event only for news. Use the exact IDs provided.
+    """
+
+    [%{system | content: system.content <> "\n" <> instruction}, user]
+  end
+
   def guide_messages([system, user], "evidence-selection-v6") do
     guidance = """
 
@@ -536,6 +566,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
+  def completion_diagnostics(response, "pilot-v1"),
+    do: completion_diagnostics(response, "evidence-selection-v17")
+
   def completion_diagnostics(response, contract)
       when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 evidence-selection-v20 evidence-selection-v21 evidence-selection-v22) do
     cond do
@@ -709,6 +742,25 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def diagnostics(output, frozen, inventory, now, "pilot-v1") do
+    case diagnostics(output, frozen, inventory, now) do
+      [] ->
+        rows = output["selected"]
+
+        cond do
+          length(rows) > 6 -> ["selection_limit"]
+          not unique_candidates?(rows) -> ["duplicate_candidate"]
+          not codepoint_lengths?(rows) -> ["reason_codepoint_limit"]
+          not Enum.all?(rows, &complete_reason?(&1["reason"])) -> ["reason_incomplete"]
+          not quotes_supported?(rows, frozen) -> ["uncited_quotation"]
+          true -> []
+        end
+
+      codes ->
+        codes
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, "evidence-selection-v17") do
     case diagnostics(output, frozen, inventory, now, "evidence-selection-v16") do
       [] -> if quotes_supported?(output["selected"], frozen), do: [], else: ["uncited_quotation"]
@@ -769,6 +821,23 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
         complete_reason?(v)
 
   defp valid_note?(_), do: false
+
+  def validate_contract(output, frozen, inventory, now, "pilot-v1") do
+    with {:ok, rows} <- validate(output, frozen, inventory, now),
+         true <- length(rows) <= 6 and unique_candidates?(rows) and codepoint_lengths?(rows),
+         true <-
+           Enum.all?(
+             rows,
+             &(&1["candidate_id"] != inventory.target["fixed_lead_id"] and
+                 complete_reason?(&1["reason"]))
+           ),
+         true <- quotes_supported?(rows, frozen) do
+      {:ok, rows}
+    else
+      {:error, :packet_stale} = error -> error
+      _ -> {:error, :invalid_selection}
+    end
+  end
 
   def validate_contract(output, frozen, inventory, now, "evidence-selection-v22" = contract) do
     if diagnostics(output, frozen, inventory, now, contract) == [] do

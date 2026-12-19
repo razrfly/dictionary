@@ -1,0 +1,31 @@
+# Private pilot-v1 decision rehearsal
+
+This is an offline development exercise for #336. It does not replace V25, register a model, authorize a run or write an edition. The owner recorded bounded private approval in #336 on 19 December. Earlier packets cannot be treated as owner evaluations.
+
+## Offline verification
+
+Use the external Studio checkout with mise shims on PATH, PostgreSQL on port 5434 and a separate test partition. Never run tests in the receipt database.
+
+```sh
+export MIX_ENV=test MIX_TEST_PARTITION=p336mock DD_NO_OBAN=1 DD_DATABASE_PORT=5434 ERL_FLAGS="+S 6:6"
+unset PHX_SERVER
+mix run --no-start scripts/phase4b/replay336.exs
+mix test test/scripts/private_decision_test.exs
+mix precommit --max-cases 4
+```
+
+The replay uses archived request packets at their recorded freeze times for structural comparison. It cannot verify current rights or semantic accuracy. It emits aggregate verdicts only. The first directory contains eight v15 baseline responses and eight v16 candidate responses. The remaining sets contain eight v17, two v18 and two v19 responses. The five entries in each output tuple correspond to v15 through v19. Only the original v18 responses have the required facts field. Other versions use the projected selection schema. The final tuple element is the proposed outcome. Historical v18 diagnostics and v19 coverage checks remain review flags. Do not equate an accepted shape with a true claim.
+
+## What the decision step establishes
+
+The caller supplies five distinct named seats, a sealed packet, current inventory and the commit time. Eligibility is checked against the packet again. Each seat can abstain or submit one to six unique choices. Each choice uses the existing v17 reference and quotation checks. Generic-editor input is rejected. The fixed lead cannot receive votes.
+
+Support is counted per candidate and meaning. Sort by descending support, frozen order and meaning ID. Keep one dictionary definition, two examples, two quotations and one each of news, visual and crowd usage, at most six overall. Match usage to the primary definition when present. Suppress duplicate spans and record overflow. Below three qualifying highlights the selected list is empty and the receipt remains inspectable.
+
+News uses the existing dated and attributed eligibility check plus a conservative case-sensitive ordinary-use screen. Capitalized-only mentions may be false negatives. A lowercase mention does not establish topical relevance. Keep human review for unsupported interpretations, missing denials, attribution and relevance. This code cannot publish or grant seat qualification.
+
+## Stage one
+
+Private approval covers one sequential first attempt per Granite seat and one matched generic control for nepotism. Each has a 45-second deadline plus a five-second reservation margin. The admission requires 330 seconds of available headroom. The fixed key and exclusive start file survive interruption. Never remove the claim or replay a failed attempt.
+
+The provider cache is a separate migrated test partition p336fresh. The receipt journal is p4b1prep. Do not run tests in either. The operator runs news.exs for nepotism in the cache partition once, then prepare.exs --pilot336-check in the journal partition. This checks the current inventory, count and six bindings without dispatch. Only --pilot336-run starts the bounded window. The review listens on 127.0.0.1:4597/pilot/on/nepotism until expiry or 24 hours, whichever comes first. The review rechecks the packet, claims, costs and decisions on each request. Only flags and hashes of explanations survive the session. A changed inventory closes access. Owner W5 review is required before expansion. Phase 4 remains on HOLD.

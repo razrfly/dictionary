@@ -92,6 +92,13 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     execute(plan, reader, adapter, available, panel)
   end
 
+  def job_key(%{seats: [%{config: %{output_contract_version: "pilot-v1"}} | _]} = plan) do
+    "nepotism" = plan.frozen.packet["target"]["word"]
+    true = Enum.map(plan.seats, & &1.slug) == PrivatePilot.names() ++ ["generic-editor"]
+    true = Enum.all?(plan.seats, &(&1.config.output_contract_version == "pilot-v1"))
+    "private-336-nepotism-v1"
+  end
+
   def job_key(plan) do
     word = plan.frozen.packet["target"]["word"]
 
@@ -203,11 +210,16 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     :ok
   end
 
+  def deadline(%{seats: [%{config: %{output_contract_version: "pilot-v1"}} | _]}),
+    do: [deadline_ms: 45_000]
+
+  def deadline(_), do: []
+
   defp execute(plan, reader, adapter, available, panel) do
     :ok = PrivatePilot.check!(plan.seats)
     inv = reader.()
     ^plan = PrivatePilot.seal!(inv, plan.seats, plan.frozen)
-    reserve = Endpoint.reservation_ms()
+    reserve = Endpoint.reservation_ms(deadline(plan))
 
     cond do
       not funded?(available.(), reserve * length(plan.seats)) ->
@@ -238,6 +250,10 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
 
+        if panel == "private-336-nepotism-v1" and
+             File.exists?("/Volumes/LLM Models/dictionary/private/STOP-336"),
+           do: throw(:stale)
+
         if String.starts_with?(panel, "matched-v25-") and
              File.exists?("/Volumes/LLM Models/dictionary/private/STOP-V25"),
            do: throw(:stale)
@@ -261,7 +277,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         ]
 
         1 = record(panel, "started-" <> seat.slug, %{request_key: key, reserved_ms: reserve})
-        result = adapter.(seat, plan.frozen, options)
+        result = adapter.(seat, plan.frozen, Keyword.merge(options, deadline(plan)))
 
         receipt =
           case result do
@@ -314,6 +330,33 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
         else
           ballot = decode!(receipt, seat, plan.frozen, binding, key, inv)
 
+          ballot =
+            if seat.config.output_contract_version == "pilot-v1" do
+              votes =
+                for v <- ballot.votes do
+                  flags =
+                    if v.reason do
+                      row = %{
+                        "candidate_id" => v.id,
+                        "meaning_id" => v.meaning,
+                        "relation" => v.relation,
+                        "reason" => v.reason,
+                        "evidence_ids" => v.evidence_ids
+                      }
+
+                      DevilsDictionary.Curation.FactCoverage.citation_checks([row], plan.frozen)
+                    else
+                      []
+                    end
+
+                  Map.put(v, :flags, flags)
+                end
+
+              %{ballot | votes: votes}
+            else
+              ballot
+            end
+
           1 =
             record(panel, "validated-" <> seat.slug, %{
               decision: ballot.decision,
@@ -346,16 +389,24 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       {controls, panel_votes} = Enum.split_with(ballots, &(&1.persona == "generic-editor"))
       ids = Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
 
+      adjudicate = fn votes, threshold ->
+        if hd(plan.seats).config.output_contract_version == "pilot-v1" do
+          apply(PrivatePilot.Decision, :edition, [votes, plan.frozen, at, threshold])
+        else
+          edition(inv.items, ids, votes, at, threshold)
+        end
+      end
+
       result =
         case panel_votes do
           [] -> %{}
-          votes -> edition(inv.items, ids, votes, at, 4)
+          votes -> adjudicate.(votes, 4)
         end
 
       result =
         case controls do
           [] -> result
-          [one] -> Map.put(result, :control, edition(inv.items, ids, [one], at, 1))
+          [one] -> Map.put(result, :control, adjudicate.([one], 1))
         end
         |> Map.put(:evaluated_at, DateTime.to_iso8601(at))
 

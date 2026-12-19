@@ -106,7 +106,7 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
     true =
       date == Date.to_iso8601(day) and
-        remaining >= 30_000 + length(seats) * Endpoint.reservation_ms()
+        remaining >= 30_000 + length(seats) * Endpoint.reservation_ms(Runner.deadline(plan))
 
     true = DateTime.diff(DateTime.new!(Date.add(day, 1), ~T[00:00:00]), DateTime.utc_now()) > 1800
     Application.delete_env(:devils_dictionary, :curation_runtime)

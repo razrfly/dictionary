@@ -1,5 +1,5 @@
 for f <-
-      ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker),
+      ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker phase4b/decision phase4b/journal phase4b/ratings phase4b/browser phase4b/stage336),
     do: Code.require_file("../../scripts/#{f}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePilotTest do
@@ -643,41 +643,12 @@ defmodule DevilsDictionary.PrivatePilotTest do
     inv: i,
     tmp_dir: dir
   } do
-    alias DevilsDictionary.RuntimeFixtures, as: Fake
-    assert Runtime.Endpoint.system() == Runtime.FakeSystem
-    assert Runtime.Endpoint.req_options()[:plug] == {Req.Test, Runtime.Ollama}
-    python = Path.join(dir, "token-count")
-
-    File.write!(python, ~S"""
-    #!/bin/sh
-    read input
-    printf '%s' '{"all_fit":true,"models":[{"synthetic":true}]}'
-    """)
-
-    File.chmod!(python, 0o700)
-    key = "private-pilot-test"
-    Fake.bind!(service_key: key)
-    Enum.each(p.seats, &Fake.ready!(&1.config))
-
-    Fake.stub_ollama!(hd(p.seats).config,
-      chat: fn _ ->
-        {:json,
-         Fake.answer(%{
-           "decision" => "abstain",
-           "selected" => [],
-           "abstention_reason" => "insufficient_support"
-         })}
-      end
-    )
-
-    adapter = fn s, f, opts ->
-      Runtime.compare_evidence(
-        s.config,
-        f,
-        s.dossier,
-        Keyword.merge(opts, service_key: key, context_options: [python: python, assets: dir])
-      )
-    end
+    adapter =
+      mock_gateway(p, dir, %{
+        "decision" => "abstain",
+        "selected" => [],
+        "abstention_reason" => "insufficient_support"
+      })
 
     assert {:ok, %{selected: [], ballots: ballots}} =
              Runner.rehearsal(p, fn -> i end, adapter, 625_000)
@@ -706,6 +677,91 @@ defmodule DevilsDictionary.PrivatePilotTest do
       assert amounts.charge >= 0
     end
 
-    assert Runtime.Gateway.budget(Date.utc_today(), service_key: key).reserved_ms == 0
+    assert Runtime.Gateway.budget(Date.utc_today(), service_key: "private-pilot-test").reserved_ms ==
+             0
+  end
+
+  @tag contract: "pilot-v1"
+  @tag :tmp_dir
+  test "private pilot respects the six-call reserve, strips prose and keeps the control separate",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    attrs =
+      hd(p.seats).config
+      |> Map.from_struct()
+      |> Map.drop([:__meta__, :id, :inserted_at])
+      |> Map.merge(%{
+        slug: "mock-neutral",
+        config_hash: Digest.term("neutral"),
+        instruction_version: DevilsDictionary.Curation.Agents.GenericEvidenceControl.version()
+      })
+
+    config = Repo.insert!(struct!(ModelConfig, attrs))
+    control = Pilot.control!(DevilsDictionary.CurationFixtures.account([:contributor]), config)
+    plan = Pilot.seal!(inv, p.seats ++ [control], p.frozen)
+    assert Runner.job_key(plan) == "private-336-nepotism-v1"
+    item = hd(plan.frozen.packet["candidates"])
+
+    answer = %{
+      "decision" => "select",
+      "selected" => [
+        %{
+          "candidate_id" => item["candidate_id"],
+          "meaning_id" => "lexeme:1",
+          "relation" => "literal",
+          "reason" => "This is a private explanation.",
+          "evidence_ids" => [hd(item["spans"])["evidence_id"]]
+        }
+      ]
+    }
+
+    adapter = mock_gateway(plan, dir, answer)
+    assert {:error, :budget} = Runner.rehearsal(plan, fn -> inv end, adapter, 299_999)
+
+    assert {:ok, %{selected: [], receipt: [r], control: %{receipt: [c]}}} =
+             Runner.rehearsal(plan, fn -> inv end, adapter, 300_000)
+
+    assert length(r.voters) == 5
+    assert c.voters == ["generic-editor"]
+    refute Jason.encode!(events()) =~ "private explanation"
+
+    assert Enum.count(
+             Repo.all(Runtime.LedgerEntry),
+             &(&1.kind == :reserve and &1.amount_ms == 50_000)
+           ) == 6
+
+    assert {:error, :duplicate} = Runner.rehearsal(plan, fn -> inv end, adapter, 300_000)
+  end
+
+  defp mock_gateway(p, dir, answer) do
+    alias DevilsDictionary.RuntimeFixtures, as: Fake
+    assert Runtime.Endpoint.system() == Runtime.FakeSystem
+    assert Runtime.Endpoint.req_options()[:plug] == {Req.Test, Runtime.Ollama}
+    python = Path.join(dir, "token-count")
+
+    File.write!(python, ~S"""
+    #!/bin/sh
+    read input
+    printf '%s' '{"all_fit":true,"models":[{"synthetic":true}]}'
+    """)
+
+    File.chmod!(python, 0o700)
+    key = "private-pilot-test"
+    Fake.bind!(service_key: key)
+    Enum.each(p.seats, &Fake.ready!(&1.config))
+
+    Fake.stub_ollama!(hd(p.seats).config,
+      chat: fn _ ->
+        {:json, Fake.answer(answer)}
+      end
+    )
+
+    fn s, f, opts ->
+      Runtime.compare_evidence(
+        s.config,
+        f,
+        s.dossier,
+        Keyword.merge(opts, service_key: key, context_options: [python: python, assets: dir])
+      )
+    end
   end
 end
