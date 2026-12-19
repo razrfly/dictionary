@@ -39,6 +39,24 @@ defmodule DevilsDictionary.Curation.Agents.PanelDossiers do
 
   def instruction(%{"slug" => "generic-editor"} = manifest, _contract), do: instruction(manifest)
 
+  def instruction(%{"slug" => slug} = manifest, "pilot-v4") do
+    priorities = %{
+      "voltaire" =>
+        "Favor a contrast between professed fairness and actual privilege. Skip bare scandal without that tension.",
+      "hitchens" =>
+        "Prefer a dated, checkable exercise of power. Name the source and preserve allegation status. Skip vague rhetoric.",
+      "bierce" =>
+        "Choose the sharpest economy of language and an illuminating reversal. Skip windy repetition and loose analogies.",
+      "le-guin" =>
+        "Seek a perspective missing from the lead. Favor specific differences in opportunity. Skip speculation about absent voices.",
+      "vonnegut" =>
+        "Look for an ordinary person affected by a system. Skip institutional abstractions without a human consequence."
+    }
+
+    instruction(manifest, "evidence-selection-v16") <>
+      "\nFor the optional passages: " <> Map.fetch!(priorities, slug)
+  end
+
   def instruction(manifest, version)
       when version in ~w(evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 pilot-v1 pilot-v2 pilot-v3),
       do: instruction(manifest, "evidence-selection-v16")

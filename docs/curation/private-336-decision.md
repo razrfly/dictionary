@@ -40,3 +40,9 @@ The provider cache is a separate migrated test partition p336fresh. The receipt 
 ## Receipt review after the live window
 
 Run `MIX_ENV=test MIX_TEST_PARTITION=p4b1prep DD_NO_OBAN=1 DD_DATABASE_PORT=5434 mix run --no-start scripts/phase4b/browser.exs --v3` on the Studio. The loopback reader uses read-only connections and port 4598. It verifies the current inventory identity, six receipts and charges, evidence references, and both tallies. The page labels missing original prose explicitly and uses a separate view identity for ratings. Expired or changed evidence closes the view. This command never dispatches inference.
+
+## Stage one · pilot-v4
+
+Use the V3 evidence while eligible. Both arms compare candidates before voting and are asked to prefer one gloss and three or four useful choices when warranted. No enforced minimum or post-hoc deletion of votes. The five seats also apply their individual priorities. Keep the 4/5 threshold, compact schema, quote checks and punctuation warnings. Compare the number of all-item ballots, pairwise differences, distinct reasons and usefulness against the neutral editor.
+
+In the private receipt environment above, browser.exs --v4-cache runs an independent time-limited memory process before dispatch. It opens a user-only local socket, accepts a single reason map per packet and seat, and expires at the earliest evidence deadline or 24 hours. Never restart this process to recover missing data. The journal stores hashes. The reader verifies each explanation against the journal after checking the eligible inventory and packet identity. Restart only the reader with browser.exs --v4 on port 4599. Losing the cache or changing the inventory closes access. The reader and cache cannot start inference. The exclusive --compact336-v4-run window is for one authorized comparison only.

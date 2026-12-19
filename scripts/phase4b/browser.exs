@@ -2,7 +2,7 @@ for f <-
       ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker phase4b/journal phase4b/ratings phase4b/browser),
     do: Code.require_file("../#{f}.ex", __DIR__)
 
-archive = System.argv() == ["--v3"]
+archive = System.argv() in [["--v3"], ["--v4"], ["--v4-cache"]]
 
 if archive do
   Application.put_env(:devils_dictionary, :pilot336, true)
@@ -44,23 +44,27 @@ for {name, db} <- [
 end
 
 case System.argv() do
-  ["--v3"] ->
+  ["--v4-cache"] ->
+    DevilsDictionary.PrivatePilot.Stage336.cache!()
+
+  [mode] when mode in ~w(--v3 --v4) ->
+    {port, version} = if mode == "--v4", do: {4599, "pilot-v4"}, else: {4598, "pilot-v3"}
     {:ok, _} = Application.ensure_all_started(:bandit)
 
     opts = %{
       secret: :crypto.strong_rand_bytes(32),
       dir: Path.expand("../../private/ratings-336"),
-      port: 4598,
+      port: port,
       store: DevilsDictionary.PrivatePilot.Stage336
     }
 
-    page = opts.store.page("nepotism", "pilot-v3")
+    page = opts.store.page("nepotism", version)
 
     {:ok, _} =
       Bandit.start_link(
         plug: {DevilsDictionary.PrivatePilot.Browser, opts},
         ip: {127, 0, 0, 1},
-        port: 4598
+        port: port
       )
 
     Process.sleep(1000 * min(Journal.refresh(page.items, DateTime.utc_now()) || 86400, 86400))

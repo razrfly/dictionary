@@ -37,7 +37,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     store = Map.get(opts, :store, Journal)
 
     case {conn.method, conn.path_info} do
-      {"GET", ["pilot"]} when conn.port in [4597, 4598] ->
+      {"GET", ["pilot"]} when conn.port in [4597, 4598, 4599] ->
         conn |> put_resp_header("location", "/pilot/on/nepotism") |> send_resp(303, "")
 
       {"GET", ["pilot"]} ->
@@ -62,7 +62,16 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
       when section in ["on", "history"] and method in ["GET", "POST"] ->
         if w in Cohort.words() and (conn.port == 4596 or {section, w} == {"on", "nepotism"}) do
           version = if section == "on", do: "v25", else: "v24"
-          p = store.page(w, if(conn.port in [4597, 4598], do: "pilot-v3", else: version))
+
+          p =
+            store.page(
+              w,
+              Map.get(
+                %{4597 => "pilot-v3", 4598 => "pilot-v3", 4599 => "pilot-v4"},
+                conn.port,
+                version
+              )
+            )
 
           if method == "POST" do
             save(conn, opts, p)
@@ -235,7 +244,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </p>
     <nav>
       <a :if={@p.version == "v25"} href={"/pilot/history/"<>@p.word}>V24 comparison</a>
-      <a :if={@p.version != "pilot-v3"} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
+      <a :if={@p.version not in ~w(pilot-v3 pilot-v4)} href="/pilot">← All words</a><a href="#edition">Curated</a><a href="#materials">Materials</a><a href="#receipt">Receipt</a><a href="#review">Rate</a>
     </nav>
     <p :if={!@p.exact} class="warn" id="partial">
       <b>Partial archive.</b>
@@ -258,7 +267,7 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
         <p>
           Chosen by {Enum.take(@p.seats, 5)
           |> Enum.filter(
-            &if @p.version == "pilot-v3",
+            &if @p.version in ~w(pilot-v3 pilot-v4),
               do: &1.name in @p.result["support"][id],
               else: &1.votes[id]["decision"] == "yes"
           )
@@ -311,10 +320,10 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
     </section>
     <section id="receipt">
       <small>Provenance</small><h2>Receipt</h2>
-      <p :if={@p.version == "pilot-v3"}>
+      <p :if={@p.version in ~w(pilot-v3 pilot-v4)}>
         Four votes for the same meaning qualify a choice. The edition requires three to six highlights across at least two kinds. Omission is neutral. Review the citations and flags for each vote.
       </p>
-      <p :if={@p.version != "pilot-v3"}>
+      <p :if={@p.version not in ~w(pilot-v3 pilot-v4)}>
         Four of five endorsements qualify an item. Ranking and sense matching select at most one definition, one usage and one news item. A missing selection is not an objection. The journal stores reason codes and hashes, not the original prose.
       </p>
       <code>Packet · {@p.claim["packet"]}</code>
@@ -341,10 +350,11 @@ defmodule DevilsDictionary.PrivatePilot.Browser do
           <b>{label(s.name)}</b><span>{if s.votes[id]["decision"] == "yes",
             do: "Chosen",
             else: "Not chosen"}</span>
-          <span :if={@p.version == "pilot-v3"}>{s.votes[id]["reason"] || s.votes[id]["decision"]}
+          <span :if={@p.version in ~w(pilot-v3 pilot-v4)}>{s.votes[id]["reason"] ||
+            s.votes[id]["decision"]}
           <small>{s.votes[id]["relation"]}</small>
           <strong :for={flag <- s.votes[id]["flags"]} class="warn">{flag}</strong></span>
-          <span :if={@p.version != "pilot-v3"}>{s.votes[id]["code"]
+          <span :if={@p.version not in ~w(pilot-v3 pilot-v4)}>{s.votes[id]["code"]
           |> to_string()
           |> String.replace("_", " ")} · {s.votes[id][
             "relation"

@@ -160,7 +160,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
-  def schema(packet, version) when version in ~w(pilot-v2 pilot-v3),
+  def schema(packet, version) when version in ~w(pilot-v2 pilot-v3 pilot-v4),
     do: DevilsDictionary.Curation.CompactBallot.schema(packet)
 
   def schema(packet, "pilot-v1") do
@@ -307,6 +307,24 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages(messages, "pilot-v4") do
+    [system, user] = DevilsDictionary.Curation.CompactBallot.guide(messages)
+
+    edit = """
+    Make a short shortlist. Compare the candidates BEFORE filling the slots.
+    Start with every slot null. Retain the single clearest ordinary definition.
+    Skip every competing gloss. Prefer one natural example and only one or two
+    additional passages with different, concrete insights. Aim for three or
+    four choices when justified. Fewer or none is fine. Never fill a quota.
+    Use null for weak, interchangeable or merely topical material. For each
+    retained passage explain the specific detail that earns its place.
+    Label figurative extensions editorial_analogy. Distinguish reported claims
+    from established facts. Do not copy source sentences or invent motives.
+    """
+
+    [%{system | content: system.content <> "\n" <> edit}, user]
+  end
+
   def guide_messages(messages, version) when version in ~w(pilot-v2 pilot-v3),
     do: DevilsDictionary.Curation.CompactBallot.guide(messages)
 
@@ -572,8 +590,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
-  def completion_diagnostics(response, version) when version in ~w(pilot-v1 pilot-v2 pilot-v3),
-    do: completion_diagnostics(response, "evidence-selection-v17")
+  def completion_diagnostics(response, version)
+      when version in ~w(pilot-v1 pilot-v2 pilot-v3 pilot-v4),
+      do: completion_diagnostics(response, "evidence-selection-v17")
 
   def completion_diagnostics(response, contract)
       when contract in ~w(evidence-selection-v14 evidence-selection-v15 evidence-selection-v16 evidence-selection-v17 evidence-selection-v18 evidence-selection-v19 evidence-selection-v20 evidence-selection-v21 evidence-selection-v22) do
@@ -749,7 +768,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   end
 
   def diagnostics(output, frozen, inventory, now, version)
-      when version in ~w(pilot-v2 pilot-v3) do
+      when version in ~w(pilot-v2 pilot-v3 pilot-v4) do
     case DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
       {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, expanded_contract(version))
       _ -> ["invalid_compact_ballot"]
@@ -849,7 +868,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp valid_note?(_), do: false
 
   def validate_contract(output, frozen, inventory, now, version)
-      when version in ~w(pilot-v2 pilot-v3) do
+      when version in ~w(pilot-v2 pilot-v3 pilot-v4) do
     with {:ok, decoded} <- DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
       validate_contract(decoded, frozen, inventory, now, expanded_contract(version))
     end
@@ -1025,10 +1044,10 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     do: Enum.all?(rows, &(length(String.codepoints(&1["reason"])) in 1..200))
 
   def expanded_contract("pilot-v2"), do: "pilot-v1"
-  def expanded_contract("pilot-v3"), do: :expanded_v3
+  def expanded_contract(version) when version in ~w(pilot-v3 pilot-v4), do: :expanded_v3
   def expanded_contract(version), do: version
 
-  def punctuation_flags("pilot-v3", reason),
+  def punctuation_flags(version, reason) when version in ~w(pilot-v3 pilot-v4),
     do: if(complete_reason?(reason), do: [], else: ["missing_terminal_punctuation"])
 
   def punctuation_flags(_, _), do: []

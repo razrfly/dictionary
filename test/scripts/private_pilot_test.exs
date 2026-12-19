@@ -735,6 +735,23 @@ defmodule DevilsDictionary.PrivatePilotTest do
     assert Jason.encode!(events()) =~ "missing_terminal_punctuation"
   end
 
+  @tag contract: "pilot-v4"
+  @tag :tmp_dir
+  test "v4 records punctuation warnings without rejecting a grounded choice",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    answer = %{
+      "C1" => %{
+        "sense" => "M1",
+        "relation" => "literal",
+        "why" => "This is a private explanation"
+      },
+      "C2" => nil
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v4")
+    assert Jason.encode!(events()) =~ "missing_terminal_punctuation"
+  end
+
   defp verify_private(p, inv, dir, answer, key) do
     attrs =
       hd(p.seats).config
