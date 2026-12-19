@@ -92,11 +92,12 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     execute(plan, reader, adapter, available, panel)
   end
 
-  def job_key(%{seats: [%{config: %{output_contract_version: "pilot-v1"}} | _]} = plan) do
+  def job_key(%{seats: [%{config: %{output_contract_version: version}} | _]} = plan)
+      when version in ~w(pilot-v1 pilot-v2) do
     "nepotism" = plan.frozen.packet["target"]["word"]
     true = Enum.map(plan.seats, & &1.slug) == PrivatePilot.names() ++ ["generic-editor"]
-    true = Enum.all?(plan.seats, &(&1.config.output_contract_version == "pilot-v1"))
-    "private-336-nepotism-v1"
+    true = Enum.all?(plan.seats, &(&1.config.output_contract_version == version))
+    "private-336-nepotism-" <> String.replace_prefix(version, "pilot-", "")
   end
 
   def job_key(plan) do
@@ -210,8 +211,9 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
     :ok
   end
 
-  def deadline(%{seats: [%{config: %{output_contract_version: "pilot-v1"}} | _]}),
-    do: [deadline_ms: 45_000]
+  def deadline(%{seats: [%{config: %{output_contract_version: version}} | _]})
+      when version in ~w(pilot-v1 pilot-v2),
+      do: [deadline_ms: 45_000]
 
   def deadline(_), do: []
 
@@ -250,7 +252,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       for {seat, index} <- Enum.with_index(plan.seats) do
         current!(plan, reader)
 
-        if panel == "private-336-nepotism-v1" and
+        if panel in ~w(private-336-nepotism-v1 private-336-nepotism-v2) and
              File.exists?("/Volumes/LLM Models/dictionary/private/STOP-336"),
            do: throw(:stale)
 
@@ -331,7 +333,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
           ballot = decode!(receipt, seat, plan.frozen, binding, key, inv)
 
           ballot =
-            if seat.config.output_contract_version == "pilot-v1" do
+            if seat.config.output_contract_version in ~w(pilot-v1 pilot-v2) do
               votes =
                 for v <- ballot.votes do
                   flags =
@@ -390,7 +392,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
       ids = Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
 
       adjudicate = fn votes, threshold ->
-        if hd(plan.seats).config.output_contract_version == "pilot-v1" do
+        if hd(plan.seats).config.output_contract_version in ~w(pilot-v1 pilot-v2) do
           apply(PrivatePilot.Decision, :edition, [votes, plan.frozen, at, threshold])
         else
           edition(inv.items, ids, votes, at, threshold)
@@ -623,7 +625,10 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
            frozen,
            inv,
            DateTime.utc_now(),
-           seat.config.output_contract_version
+           if(seat.config.output_contract_version == "pilot-v2",
+             do: "pilot-v1",
+             else: seat.config.output_contract_version
+           )
          ) do
       {:ok, checked} when not graded or checked == review.selected -> :ok
       _ -> throw(:invalid)

@@ -160,6 +160,8 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     if length(branches) == 1, do: hd(branches), else: %{"oneOf" => branches}
   end
 
+  def schema(packet, "pilot-v2"), do: DevilsDictionary.Curation.CompactBallot.schema(packet)
+
   def schema(packet, "pilot-v1") do
     case schema(packet, "evidence-selection-v17") do
       %{"oneOf" => [select, abstain]} ->
@@ -304,6 +306,9 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   defp complete_reason_schema(node), do: node
 
   @doc "Versioned development guidance; historical requests remain byte-for-byte unchanged."
+  def guide_messages(messages, "pilot-v2"),
+    do: DevilsDictionary.Curation.CompactBallot.guide(messages)
+
   def guide_messages([system, user], "pilot-v1") do
     instruction = """
     Private dictionary selection. Choose the most useful ordinary definition, a matching
@@ -566,7 +571,7 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
   def guide_messages(messages, _historical_contract), do: messages
 
   @doc "V14 requires explicit normal completion; historical acceptance stays unchanged."
-  def completion_diagnostics(response, "pilot-v1"),
+  def completion_diagnostics(response, version) when version in ~w(pilot-v1 pilot-v2),
     do: completion_diagnostics(response, "evidence-selection-v17")
 
   def completion_diagnostics(response, contract)
@@ -742,6 +747,13 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
     end
   end
 
+  def diagnostics(output, frozen, inventory, now, "pilot-v2") do
+    case DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
+      {:ok, decoded} -> diagnostics(decoded, frozen, inventory, now, "pilot-v1")
+      _ -> ["invalid_compact_ballot"]
+    end
+  end
+
   def diagnostics(output, frozen, inventory, now, "pilot-v1") do
     case diagnostics(output, frozen, inventory, now) do
       [] ->
@@ -821,6 +833,12 @@ defmodule DevilsDictionary.Curation.EvidenceSelection do
         complete_reason?(v)
 
   defp valid_note?(_), do: false
+
+  def validate_contract(output, frozen, inventory, now, "pilot-v2") do
+    with {:ok, decoded} <- DevilsDictionary.Curation.CompactBallot.expand(output, frozen) do
+      validate_contract(decoded, frozen, inventory, now, "pilot-v1")
+    end
+  end
 
   def validate_contract(output, frozen, inventory, now, "pilot-v1") do
     with {:ok, rows} <- validate(output, frozen, inventory, now),

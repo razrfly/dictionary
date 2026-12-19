@@ -683,23 +683,8 @@ defmodule DevilsDictionary.PrivatePilotTest do
 
   @tag contract: "pilot-v1"
   @tag :tmp_dir
-  test "private pilot respects the six-call reserve, strips prose and keeps the control separate",
-       %{plan: p, inv: inv, tmp_dir: dir} do
-    attrs =
-      hd(p.seats).config
-      |> Map.from_struct()
-      |> Map.drop([:__meta__, :id, :inserted_at])
-      |> Map.merge(%{
-        slug: "mock-neutral",
-        config_hash: Digest.term("neutral"),
-        instruction_version: DevilsDictionary.Curation.Agents.GenericEvidenceControl.version()
-      })
-
-    config = Repo.insert!(struct!(ModelConfig, attrs))
-    control = Pilot.control!(DevilsDictionary.CurationFixtures.account([:contributor]), config)
-    plan = Pilot.seal!(inv, p.seats ++ [control], p.frozen)
-    assert Runner.job_key(plan) == "private-336-nepotism-v1"
-    item = hd(plan.frozen.packet["candidates"])
+  test "legacy private ballot reserves six calls", %{plan: p, inv: inv, tmp_dir: dir} do
+    item = hd(p.frozen.packet["candidates"])
 
     answer = %{
       "decision" => "select",
@@ -714,6 +699,40 @@ defmodule DevilsDictionary.PrivatePilotTest do
       ]
     }
 
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v1")
+  end
+
+  @tag contract: "pilot-v2"
+  @tag :tmp_dir
+  test "private pilot respects the six-call reserve, strips prose and keeps the control separate",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    answer = %{
+      "C1" => %{
+        "sense" => "M1",
+        "relation" => "literal",
+        "why" => "This is a private explanation."
+      },
+      "C2" => nil
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v2")
+  end
+
+  defp verify_private(p, inv, dir, answer, key) do
+    attrs =
+      hd(p.seats).config
+      |> Map.from_struct()
+      |> Map.drop([:__meta__, :id, :inserted_at])
+      |> Map.merge(%{
+        slug: "mock-neutral",
+        config_hash: Digest.term("neutral"),
+        instruction_version: DevilsDictionary.Curation.Agents.GenericEvidenceControl.version()
+      })
+
+    config = Repo.insert!(struct!(ModelConfig, attrs))
+    control = Pilot.control!(DevilsDictionary.CurationFixtures.account([:contributor]), config)
+    plan = Pilot.seal!(inv, p.seats ++ [control], p.frozen)
+    assert Runner.job_key(plan) == key
     adapter = mock_gateway(plan, dir, answer)
     assert {:error, :budget} = Runner.rehearsal(plan, fn -> inv end, adapter, 299_999)
 

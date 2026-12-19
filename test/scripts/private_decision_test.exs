@@ -138,4 +138,34 @@ defmodule DevilsDictionary.PrivateDecisionTest do
     refute Decision.ordinary_usage?("injustice", "justice")
     assert Decision.ordinary_usage?("Her ambition was to become a doctor.", "ambition")
   end
+
+  test "compact keys resolve only within a frozen packet and preserve hard checks", c do
+    alias DevilsDictionary.Curation.{CompactBallot, EvidenceSelection}
+    slots = CompactBallot.schema(c.f)["required"]
+    empty = Map.new(slots, &{&1, nil})
+    pick = %{"sense" => "M1", "relation" => "literal", "why" => "A useful common meaning."}
+    answer = Map.put(empty, "C1", pick)
+
+    check = fn ballot ->
+      EvidenceSelection.validate_contract(ballot, c.f, c.inv, c.now, "pilot-v2")
+    end
+
+    assert {:ok, []} = check.(empty)
+    assert {:ok, [row]} = check.(answer)
+    first = hd(c.f.packet["candidates"])
+    assert row["candidate_id"] == first["candidate_id"]
+    assert row["evidence_ids"] == Enum.map(first["spans"], & &1["evidence_id"])
+
+    for bad <- [
+          Map.delete(answer, "C2"),
+          Map.put(answer, "C0", nil),
+          Map.new(slots, &{&1, pick}),
+          put_in(answer, ["C1", "sense"], "M0"),
+          put_in(answer, ["C1", "why"], String.duplicate("x", 120) <> "."),
+          put_in(answer, ["C1", "why"], "The “fabricated” claim."),
+          put_in(answer, ["C1", "relation"], "reported_event")
+        ] do
+      assert {:error, _} = check.(bad)
+    end
+  end
 end
