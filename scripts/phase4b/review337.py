@@ -242,7 +242,7 @@ class Review(BaseHTTPRequestHandler):
     do_POST=do_GET
 
     def route(self):
-        if (self.headers.get("Host")!="127.0.0.1:4605" or self.client_address[0]!="127.0.0.1"
+        if (self.headers.get("Host")!=ORIGIN.removeprefix("http://") or self.client_address[0]!="127.0.0.1"
             or self.headers.get("Sec-Fetch-Site")=="cross-site" and self.command=="POST"):
             return self.send(403)
         if (ROOT/"STOP-337").exists() or (ROOT/"STOP-336").exists():

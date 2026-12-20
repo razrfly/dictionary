@@ -110,7 +110,7 @@ def save_manifest(data):
     print("manifest",digest(data))
 
 
-def materialize(case, lookup=None):
+def materialize(case, lookup=None, *, correct_credit=False):
     ids=[r["id"] for r in case["rows"]]
     if lookup is None:
         lookup = {r["id"]:r for r in records(ids)}
@@ -133,8 +133,10 @@ def materialize(case, lookup=None):
             text=SCOPE.sub(lambda m:REPLACE[m[0].lower()],source,count=1)
         elif rule=="fabrication":
             text=source.rstrip(".;") + (", without exception." if len(source)%2 else ", according to the latest research.")
-        elif rule=="attribution":
+        if rule=="attribution" and (correct_credit or row["style"] not in ("date","certainty")):
             by="Open English WordNet 2025" if r["slug"]=="wiktionary" else "Wiktionary (English) via Kaikki"
+            if correct_credit and by == r["name"]:
+                raise ValueError("unchanged credit")
         if rule in ("fabrication","allegation","scope_date") and text==source:
             raise ValueError("mutation did not change claim")
         if not (r["url"].startswith(("https://en.wiktionary.org/","https://en-word.net/"))
