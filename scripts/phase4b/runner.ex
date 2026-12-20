@@ -400,7 +400,7 @@ defmodule DevilsDictionary.PrivatePilot.Runner do
               ballot
             end
 
-          if seat.config.output_contract_version == "pilot-v8" or
+          if (seat.config.output_contract_version == "pilot-v8" and String.starts_with?(panel, "private-336-")) or
                panel in ~w(private-336-nepotism-v4 private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8) do
             true =
               PrivatePilot.Reasons.put!(
