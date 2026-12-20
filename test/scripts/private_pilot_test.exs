@@ -1,5 +1,5 @@
 for f <-
-      ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker),
+      ~w(phase5a/offline phase5a/panel phase4b/pilot phase4b/runner phase4b/cohort phase4b/window phase4b/worker phase4b/decision phase4b/journal phase4b/ratings phase4b/browser phase4b/stage336),
     do: Code.require_file("../../scripts/#{f}.ex", __DIR__)
 
 defmodule DevilsDictionary.PrivatePilotTest do
@@ -643,41 +643,12 @@ defmodule DevilsDictionary.PrivatePilotTest do
     inv: i,
     tmp_dir: dir
   } do
-    alias DevilsDictionary.RuntimeFixtures, as: Fake
-    assert Runtime.Endpoint.system() == Runtime.FakeSystem
-    assert Runtime.Endpoint.req_options()[:plug] == {Req.Test, Runtime.Ollama}
-    python = Path.join(dir, "token-count")
-
-    File.write!(python, ~S"""
-    #!/bin/sh
-    read input
-    printf '%s' '{"all_fit":true,"models":[{"synthetic":true}]}'
-    """)
-
-    File.chmod!(python, 0o700)
-    key = "private-pilot-test"
-    Fake.bind!(service_key: key)
-    Enum.each(p.seats, &Fake.ready!(&1.config))
-
-    Fake.stub_ollama!(hd(p.seats).config,
-      chat: fn _ ->
-        {:json,
-         Fake.answer(%{
-           "decision" => "abstain",
-           "selected" => [],
-           "abstention_reason" => "insufficient_support"
-         })}
-      end
-    )
-
-    adapter = fn s, f, opts ->
-      Runtime.compare_evidence(
-        s.config,
-        f,
-        s.dossier,
-        Keyword.merge(opts, service_key: key, context_options: [python: python, assets: dir])
-      )
-    end
+    adapter =
+      mock_gateway(p, dir, %{
+        "decision" => "abstain",
+        "selected" => [],
+        "abstention_reason" => "insufficient_support"
+      })
 
     assert {:ok, %{selected: [], ballots: ballots}} =
              Runner.rehearsal(p, fn -> i end, adapter, 625_000)
@@ -706,6 +677,220 @@ defmodule DevilsDictionary.PrivatePilotTest do
       assert amounts.charge >= 0
     end
 
-    assert Runtime.Gateway.budget(Date.utc_today(), service_key: key).reserved_ms == 0
+    assert Runtime.Gateway.budget(Date.utc_today(), service_key: "private-pilot-test").reserved_ms ==
+             0
+  end
+
+  @tag contract: "pilot-v1"
+  @tag :tmp_dir
+  test "legacy private ballot reserves six calls", %{plan: p, inv: inv, tmp_dir: dir} do
+    item = hd(p.frozen.packet["candidates"])
+
+    answer = %{
+      "decision" => "select",
+      "selected" => [
+        %{
+          "candidate_id" => item["candidate_id"],
+          "meaning_id" => "lexeme:1",
+          "relation" => "literal",
+          "reason" => "This is a private explanation.",
+          "evidence_ids" => [hd(item["spans"])["evidence_id"]]
+        }
+      ]
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v1")
+  end
+
+  @tag contract: "pilot-v2"
+  @tag :tmp_dir
+  test "private pilot respects the six-call reserve, strips prose and keeps the control separate",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    answer = %{
+      "C1" => %{
+        "sense" => "M1",
+        "relation" => "literal",
+        "why" => "This is a private explanation."
+      },
+      "C2" => nil
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v2")
+  end
+
+  @tag contract: "pilot-v3"
+  @tag :tmp_dir
+  test "v3 records punctuation warnings without rejecting a grounded choice",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    answer = %{
+      "C1" => %{
+        "sense" => "M1",
+        "relation" => "literal",
+        "why" => "This is a private explanation"
+      },
+      "C2" => nil
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v3")
+    assert Jason.encode!(events()) =~ "missing_terminal_punctuation"
+  end
+
+  test "V6 requires the exact V5 evidence, order and configuration pins", %{plan: plan} do
+    prior = %{
+      "identity" => plan.id,
+      "packet" => "e9bcca74e0e3d710739927730abccd0b55037726d4231e1b0bb3e12fdfc3621b",
+      "bindings" => Jason.decode!(Jason.encode!(plan.bindings)),
+      "candidate_ids" => Enum.map(plan.frozen.packet["candidates"], & &1["candidate_id"])
+    }
+
+    assert Runner.same_inputs?(plan, prior)
+
+    for field <- ~w(packet identity bindings candidate_ids) do
+      refute Runner.same_inputs?(plan, Map.put(prior, field, []))
+    end
+
+    refute Runner.same_inputs?(plan, Map.update!(prior, "candidate_ids", &Enum.reverse/1))
+
+    refute Runner.same_inputs?(
+             plan,
+             update_in(prior, ["bindings", Access.at(0), "config"], fn _ -> "changed" end)
+           )
+  end
+
+  @tag contract: "pilot-v5"
+  @tag :tmp_dir
+  test "ranked response passes through the gateway with no raw prose in receipts", %{
+    plan: p,
+    inv: inv,
+    tmp_dir: dir
+  } do
+    verify_private(
+      p,
+      inv,
+      dir,
+      %{"ranked" => [%{"ref" => "C1M1", "why" => "This is a private explanation."}]},
+      "private-336-nepotism-v5"
+    )
+
+    assert Jason.encode!(events()) =~ ~s("rank":1)
+  end
+
+  @tag contract: "pilot-v7"
+  @tag :tmp_dir
+  test "V7 ranked response passes through the gateway with no raw prose in receipts", %{
+    plan: p,
+    inv: inv,
+    tmp_dir: dir
+  } do
+    verify_private(
+      p,
+      inv,
+      dir,
+      %{"ranked" => [%{"ref" => "C1M1", "why" => "This is a private explanation."}]},
+      "private-336-nepotism-v7"
+    )
+
+    assert Jason.encode!(events()) =~ ~s("rank":1)
+  end
+
+  @tag contract: "pilot-v8"
+  @tag :tmp_dir
+  test "V8 ranked response passes through the gateway with no raw prose in receipts", %{
+    plan: p,
+    inv: inv,
+    tmp_dir: dir
+  } do
+    verify_private(
+      p,
+      inv,
+      dir,
+      %{"ranked" => [%{"ref" => "C1M1", "why" => "This is a private explanation."}]},
+      "private-336-nepotism-v8"
+    )
+
+    assert Jason.encode!(events()) =~ ~s("rank":1)
+  end
+
+  @tag contract: "pilot-v4"
+  @tag :tmp_dir
+  test "v4 records punctuation warnings without rejecting a grounded choice",
+       %{plan: p, inv: inv, tmp_dir: dir} do
+    answer = %{
+      "C1" => %{
+        "sense" => "M1",
+        "relation" => "literal",
+        "why" => "This is a private explanation"
+      },
+      "C2" => nil
+    }
+
+    verify_private(p, inv, dir, answer, "private-336-nepotism-v4")
+    assert Jason.encode!(events()) =~ "missing_terminal_punctuation"
+  end
+
+  defp verify_private(p, inv, dir, answer, key) do
+    attrs =
+      hd(p.seats).config
+      |> Map.from_struct()
+      |> Map.drop([:__meta__, :id, :inserted_at])
+      |> Map.merge(%{
+        slug: "mock-neutral",
+        config_hash: Digest.term("neutral"),
+        instruction_version: DevilsDictionary.Curation.Agents.GenericEvidenceControl.version()
+      })
+
+    config = Repo.insert!(struct!(ModelConfig, attrs))
+    control = Pilot.control!(DevilsDictionary.CurationFixtures.account([:contributor]), config)
+    plan = Pilot.seal!(inv, p.seats ++ [control], p.frozen)
+    assert Runner.job_key(plan) == key
+    adapter = mock_gateway(plan, dir, answer)
+    assert {:error, :budget} = Runner.rehearsal(plan, fn -> inv end, adapter, 299_999)
+
+    assert {:ok, %{selected: [], receipt: [r], control: %{receipt: [c]}}} =
+             Runner.rehearsal(plan, fn -> inv end, adapter, 300_000)
+
+    assert length(r.voters) == 5
+    assert c.voters == ["generic-editor"]
+    refute Jason.encode!(events()) =~ "private explanation"
+
+    assert Enum.count(
+             Repo.all(Runtime.LedgerEntry),
+             &(&1.kind == :reserve and &1.amount_ms == 50_000)
+           ) == 6
+
+    assert {:error, :duplicate} = Runner.rehearsal(plan, fn -> inv end, adapter, 300_000)
+  end
+
+  defp mock_gateway(p, dir, answer) do
+    alias DevilsDictionary.RuntimeFixtures, as: Fake
+    assert Runtime.Endpoint.system() == Runtime.FakeSystem
+    assert Runtime.Endpoint.req_options()[:plug] == {Req.Test, Runtime.Ollama}
+    python = Path.join(dir, "token-count")
+
+    File.write!(python, ~S"""
+    #!/bin/sh
+    read input
+    printf '%s' '{"all_fit":true,"models":[{"synthetic":true}]}'
+    """)
+
+    File.chmod!(python, 0o700)
+    key = "private-pilot-test"
+    Fake.bind!(service_key: key)
+    Enum.each(p.seats, &Fake.ready!(&1.config))
+
+    Fake.stub_ollama!(hd(p.seats).config,
+      chat: fn _ ->
+        {:json, Fake.answer(answer)}
+      end
+    )
+
+    fn s, f, opts ->
+      Runtime.compare_evidence(
+        s.config,
+        f,
+        s.dossier,
+        Keyword.merge(opts, service_key: key, context_options: [python: python, assets: dir])
+      )
+    end
   end
 end

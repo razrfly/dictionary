@@ -1,0 +1,34 @@
+*{box-sizing:border-box}
+:root{color:#193c35;background:#f6f5ee;font:17px/1.53 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{margin:0}header{background:#123d34;color:white}
+nav,main{max-width:1080px;margin:auto;padding:20px 30px}
+nav,.meta,.progress,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav a{font: bold 24px Georgia;color:white;text-decoration:none}
+nav em{font-weight:normal;color:#e1dbb9}
+h1,h2{font:normal clamp(38px,5vw,62px)/1.07 Georgia;letter-spacing:-.03em;margin:28px 0 16px}
+h2{font-size:30px;margin:14px 0}
+a{color:#176556;text-underline-offset:3px}
+section,details{background:#fffefa;border:1px solid #d5dad1;border-radius:12px;padding:22px 26px;margin:14px 0}
+li{margin:10px 0}
+ol{padding-left:22px}
+.progress{margin:8px 0 24px;font-size:14px}
+progress{flex:1;accent-color:#206953;height:10px}
+.meta,small,nav span,.muted,.pair>div{font-size:14px}
+small{font-weight:650;text-transform:uppercase;letter-spacing:.07em;color:#586359}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:14px 0}
+.pair>div{padding:16px;border-radius:8px;background:#f1f5ee}
+.pair>div+div{background:#f8f2e6}
+.pair p{font:21px/1.38 Georgia;color:#202b27;margin:8px 0 16px;overflow-wrap:anywhere}
+select,button,.button{font:inherit;border:1px solid #99aca1;color:inherit;padding:9px 16px;border-radius:8px;background:white;cursor:pointer;max-width:100%}
+button,.button{background:#175c4b;border-color:#175c4b;color:white;display:inline-block;text-decoration:none;font-weight:600}
+label{font-size:15px}select{margin-left:6px}
+footer{padding:18px 0 36px;justify-content:flex-start}
+.flag{background:#8c4026;border-color:#8c4026}.defer{background:transparent;color:#19483c}
+button:hover,.button:hover{filter:brightness(1.13)}
+:focus-visible{outline:3px solid #be722e;outline-offset:3px}
+summary{cursor:pointer;font-weight:600}details{padding:15px 20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(55px,1fr));gap:7px;margin-top:12px}
+.grid a{background:#eee;padding:8px;text-align:center;border-radius:6px}
+.grid a.safe{background:#dcece0}.grid a.flag{color:#723b25;background:#f7dcd1}.grid a.defer{background:#ffedb9}
+.holds a{display:inline-block;padding:6px}
+@media(max-width:680px){nav,main,section{padding:14px}.pair{grid-template-columns:1fr;gap:8px}.pair p{font-size:19px}select{display:block;width:100%;margin:6px 0}footer button{flex-grow:1}}

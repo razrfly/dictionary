@@ -77,10 +77,10 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     serve!(reader, plan, context, panel, nil)
   end
 
-  def matched!(reader, plan, context) do
+  def matched!(reader, plan, context, mode \\ :default) do
     :test = Mix.env()
     "p4b1prep" = System.fetch_env!("MIX_TEST_PARTITION")
-    key = Runner.job_key(plan)
+    key = Runner.comparison_key!(plan, mode)
     serve!(reader, plan, context, key, key)
   end
 
@@ -106,7 +106,7 @@ defmodule DevilsDictionary.PrivatePilot.Window do
 
     true =
       date == Date.to_iso8601(day) and
-        remaining >= 30_000 + length(seats) * Endpoint.reservation_ms()
+        remaining >= 30_000 + length(seats) * Endpoint.reservation_ms(Runner.deadline(plan))
 
     true = DateTime.diff(DateTime.new!(Date.add(day, 1), ~T[00:00:00]), DateTime.utc_now()) > 1800
     Application.delete_env(:devils_dictionary, :curation_runtime)
@@ -117,7 +117,13 @@ defmodule DevilsDictionary.PrivatePilot.Window do
     baseline = memory!(nil)
 
     for s <- seats do
-      "granite4.1:3b-q8_0" = s.config.model_name
+      expected =
+        if s.config.output_contract_version == "pilot-v8" or
+             panel in ~w(private-336-nepotism-v5 private-336-nepotism-v6 private-336-nepotism-v7 private-336-nepotism-v8),
+           do: "qwen3.5:9b",
+           else: "granite4.1:3b-q8_0"
+
+      ^expected = s.config.model_name
       :ok = Residency.memory_admit(s.config, :load, @opts)
       :ok = Residency.memory_admit(s.config, :reuse, @opts)
     end

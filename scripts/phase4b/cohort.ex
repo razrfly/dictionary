@@ -16,7 +16,9 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
 
   def read!(word), do: read!(word, :original)
 
-  def read!(word, mode) do
+  def read!(word, mode), do: elem(with_lead!(word, mode), 0)
+
+  def with_lead!(word, mode) do
     true = word in words() and (mode == :rich or word in tl(words()))
     old = Repo.put_dynamic_repo(Corpus)
 
@@ -42,6 +44,16 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
                   do: "sense_revision:#{spec.sense_revision_id}"
 
           lead_ids = for %{lead: {:ok, :priority_source}, key: id} <- candidates.leads, do: id
+
+          lead_ids =
+            if mode == :rich and word != "nepotism" and
+                 Application.get_env(:devils_dictionary, :pilot336, false) and lead_ids == [] do
+              for %{lead: {:ok, :manual_fallback}, status: :ok, key: "content-" <> _ = id} <-
+                    candidates.leads,
+                  do: id
+            else
+              lead_ids
+            end
 
           lead =
             Enum.find(
@@ -111,7 +123,7 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
           ids = Enum.uniq(Enum.flat_map(items, & &1["meaning_ids"]))
           true = length(items) == length(Enum.uniq_by(items, & &1["candidate_id"]))
 
-          %{
+          inventory = %{
             target: %{
               "word" => word,
               "language" => "en",
@@ -132,6 +144,8 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
                 %{"meaning_id" => id, "label" => label}
               end)
           }
+
+          {inventory, lead}
         end)
 
       inv
@@ -144,12 +158,20 @@ defmodule DevilsDictionary.PrivatePilot.Cohort do
     old = Repo.put_dynamic_repo(PilotNews)
 
     try do
-      [["devils_dictionary_testp5fresh25", "7693849764459364596", "on"]] =
+      expected =
+        if Application.get_env(:devils_dictionary, :pilot336, false),
+          do: "devils_dictionary_testp336fresh",
+          else: "devils_dictionary_testp5fresh25"
+
+      [[^expected, "7693849764459364596", "on"]] =
         Repo.query!(
           "SELECT current_database(),system_identifier::text,current_setting('transaction_read_only') FROM pg_control_system()"
         ).rows
 
       case Lexicon.lookup(word) do
+        %{lexemes: []} ->
+          []
+
         nil ->
           []
 

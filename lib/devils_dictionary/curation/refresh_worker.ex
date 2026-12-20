@@ -41,10 +41,22 @@ defmodule DevilsDictionary.Curation.RefreshWorker do
         args: %{"refresh_state_id" => id, "generation" => generation, "slug" => slug}
       }) do
     with {:ok, claim} <- Refresh.claim(id, generation),
-         {:ok, _row} <- Refresh.check(claim, slug) do
+         {:ok, _row} <- check(claim, slug) do
       :ok
     else
       {:error, reason} -> {:cancel, reason}
     end
+  end
+
+  # The private fixture worker can only be installed in a test build.
+  if Mix.env() == :test do
+    defp check(claim, slug) do
+      case Application.get_env(:devils_dictionary, :preview_338) do
+        {^slug, handler} when is_function(handler, 2) -> handler.(claim, slug)
+        _ -> Refresh.check(claim, slug)
+      end
+    end
+  else
+    defp check(claim, slug), do: Refresh.check(claim, slug)
   end
 end
